@@ -305,6 +305,18 @@ for (const [route, label] of [['/payments', 'Payments'], ['/books', 'Books'], ['
   check('display', label, 'a long list shows at most 50 rows, with Show more', rows <= 52 && (rows < 50 || pager > 0), `${rows} rows, pager ${pager}`);
 }
 
+{
+  // The dashboard's alerts: the most urgent eight, the rest behind Show more.
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  try { await page.waitForLoadState('networkidle', { timeout: 15000 }); } catch { /* polls */ }
+  await page.waitForTimeout(1200);
+  const rows = await page.locator('#alerts .divide-y > div').count();
+  const open = Number(sql(`SELECT count(*) FROM exception_flag WHERE resolved_at IS NULL`));
+  const pager = await page.locator('#alerts').getByText(/^Showing \d+ of \d+$/).count();
+  check('display', 'Dashboard', 'alerts: at most eight shown, the rest behind Show more',
+    rows <= 8 && (open <= 8 || pager > 0), `${rows} shown of ${open} open, pager ${pager}`);
+}
+
 // ---- other roles: what each may see and do --------------------------------
 for (const [who, ip] of [['AUD01', '10.30.0.2'], ['ACC01', '10.30.0.3']]) {
   const c2 = await browser.newContext({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { 'X-Forwarded-For': ip } });

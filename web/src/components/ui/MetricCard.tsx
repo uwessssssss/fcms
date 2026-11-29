@@ -58,17 +58,8 @@ export default function MetricCard({
         }}
       />
 
-      {/* Background glow orb */}
-      <div
-        className="absolute -top-8 -right-8 w-24 h-24 rounded-full opacity-10 blur-2xl pointer-events-none"
-        style={{ backgroundColor: color }}
-      />
-
       <div className="flex items-start justify-between gap-2 relative">
-        <p
-          className="text-xs font-semibold uppercase tracking-widest"
-          style={{ color: 'var(--muted-foreground)', letterSpacing: '0.1em' }}
-        >
+        <p className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
           {label}
         </p>
         {icon && (
@@ -90,7 +81,7 @@ export default function MetricCard({
 
       <div className="flex items-end gap-2 relative">
         <span
-          className={`font-mono-nums font-bold leading-none tracking-tight ${featured ? 'text-hero-xl' : 'text-2xl'}`}
+          className={`font-mono-nums font-bold leading-none tracking-tight ${featured ? 'text-2xl sm:text-hero-xl' : 'text-2xl'}`}
           style={{ color: alert ? '#F43F5E' : warning ? '#F59E0B' : 'var(--foreground)' }}
         >
           {value}

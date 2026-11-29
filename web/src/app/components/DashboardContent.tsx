@@ -1,4 +1,5 @@
 'use client';
+import { usePaged } from '@/lib/usePaged';
 import { cur } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
 import type { AlertRow, DashboardOverview, SiteOverviewRow } from '@/types/api';
@@ -125,6 +126,11 @@ function formatLitres(v: number) {
 
 export default function DashboardContent() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  // Critical first, then as the server sent them (newest first); eight at a
+  // time. Every open alert was drawn at once: 6,000 px of a phone screen.
+  const rank: Record<string, number> = { critical: 0, fault: 1, warning: 2, info: 3 };
+  const { visible: shownAlerts, more: moreAlerts } = usePaged(
+    [...alerts].sort((a, b) => (rank[a.type] ?? 9) - (rank[b.type] ?? 9)), 8);
 
   // The sites, live.
   const [sites, setSites] = useState<Site[]>([]);
@@ -292,32 +298,32 @@ export default function DashboardContent() {
         </div>
       </div>
 
-      {/* Hero KPI Grid — 4 cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-4 gap-4">
+      {/* Today's four figures: two by two on a phone, one row on a wide screen. */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <MetricCard
           featured
-          label="Total Revenue Today"
+          label="Revenue today"
           value={formatCurrency(totalRevenue)}
           subtext={totalTarget > 0 ? `Target: ${formatCurrency(totalTarget)} · ${Math.round((totalRevenue / totalTarget) * 100)}% achieved` : 'No revenue target set'}
           trend={vsYesterday.revenue == null ? undefined : { value: `${vsYesterday.revenue >= 0 ? '+' : ''}${vsYesterday.revenue.toFixed(1)}% vs yesterday`, direction: vsYesterday.revenue >= 0 ? 'up' : 'down', positive: vsYesterday.revenue >= 0 }}
-          icon="CurrencyPoundIcon"
+          icon="BanknotesIcon"
         />
         <MetricCard
-          label="Pump Availability"
+          label="Nozzles on a shift"
           value={`${pumpPct}%`}
           subtext={`${activePumps} active of ${totalPumps} total across all sites`}
           icon="BoltIcon"
           warning={pumpPct < 80}
         />
         <MetricCard
-          label="Critical Tank Alerts"
+          label="Tanks running low"
           value={String(criticalTanks)}
           subtext={lowTanks === 0 ? 'Every site has its tanks above 30%' : `${lowTanks} site${lowTanks === 1 ? ' has a tank' : 's have tanks'} below 30%${criticalTanks ? ' · order now' : ''}`}
           icon="ExclamationTriangleIcon"
           alert={criticalTanks > 0}
         />
         <MetricCard
-          label="Litres Dispensed Today"
+          label="Litres sold today"
           value={formatLitres(totalLitres)}
           subtext={(() => { const active = sites.filter(s => s.litresDispensed > 0).length; return active ? `Across all ${sites.length} sites · avg ${Math.round(totalLitres / active / 100) * 100}L per active site` : `Across all ${sites.length} sites · none has sold yet today`; })()}
           trend={vsYesterday.litres == null ? undefined : { value: `${vsYesterday.litres >= 0 ? '+' : ''}${vsYesterday.litres.toFixed(1)}% vs yesterday`, direction: vsYesterday.litres >= 0 ? 'up' : 'down', positive: vsYesterday.litres >= 0 }}
@@ -526,7 +532,7 @@ export default function DashboardContent() {
               <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>No active alerts across all sites</p>
             </div>
           ) : (
-            alerts.map((alert) => {
+            shownAlerts.map((alert) => {
               const cfg = alertTypeConfig[alert.type] ?? { ...Object.values(alertTypeConfig)[0], label: String(alert.type) };   // unknown value: neutral, not a crash
               return (
                 <div
@@ -541,26 +547,27 @@ export default function DashboardContent() {
                     style={{ backgroundColor: alert.acknowledged ? 'var(--muted-foreground)' : cfg.dot }}
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    {/* What happened first; where, how serious and when beneath it. */}
+                    <p className="text-sm text-foreground leading-snug">{alert.message}</p>
+                    <div className="flex items-center gap-x-2 gap-y-1 flex-wrap mt-1">
                       <span
                         className="text-xs font-semibold"
                         style={{ color: alert.acknowledged ? 'var(--muted-foreground)' : cfg.textColor }}
                       >
                         {alert.siteName}
                       </span>
-                      <span className="text-xs uppercase font-medium px-1.5 py-0.5 rounded" style={{ backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }}>
+                      <span className="text-xs font-medium px-1.5 py-0.5 rounded capitalize" style={{ backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }}>
                         {alert.type}
                       </span>
+                      <span className="text-xs tabular-nums" style={{ color: 'var(--muted-foreground)' }}>
+                        {alert.time}
+                      </span>
                       {alert.acknowledged && (
-                        <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>· Acknowledged</span>
+                        <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Hidden</span>
                       )}
                     </div>
-                    <p className="text-xs mt-0.5 text-foreground leading-relaxed">{alert.message}</p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>
-                      {alert.time}
-                    </span>
+                  <div className="flex items-center gap-1 shrink-0">
                     {!alert.acknowledged && (
                       <button
                         onClick={() => acknowledgeAlert(alert.id)}
@@ -583,6 +590,7 @@ export default function DashboardContent() {
             })
           )}
         </div>
+        {moreAlerts}
       </div>
     </div>
   );
