@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
 import type { ProductRow } from '@/types/api';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
@@ -65,7 +66,7 @@ const EMPTY_FORM = {
 };
 
 function fmt(n: number) { return n.toLocaleString('en-UG'); }
-function fmtUGX(n: number) { return 'UGX ' + fmt(n); }
+function fmtUGX(n: number) { return `${cur()} ` + fmt(n); }
 
 export default function ProductsContent() {
   // A form's problem stays beside its save button until fixed (FormProblem).
@@ -157,16 +158,16 @@ export default function ProductsContent() {
     const c = new Checker();
     const v = c.number('price', newPrice, 'The new price per litre', { positive: true, optional: true });
     if (v !== null && priceFor) {
-      const cur = priceFor.sellingPrice;
-      if (cur > 0) {
-        const ratio = v / cur;
+      const current = priceFor.sellingPrice;
+      if (current > 0) {
+        const ratio = v / current;
         if (Math.abs(ratio - 10) < 0.5 || Math.abs(ratio - 0.1) < 0.005)
-          c.warn('price', `UGX ${v.toLocaleString()} is about ${ratio > 1 ? 'TEN TIMES' : 'A TENTH OF'} the current UGX ${cur.toLocaleString()} - a zero added or missed?`);
+          c.warn('price', `${cur()} ${v.toLocaleString()} is about ${ratio > 1 ? 'TEN TIMES' : 'A TENTH OF'} the current ${cur()} ${current.toLocaleString()} - a zero added or missed?`);
         else if (Math.abs(ratio - 1) > 0.15)
-          c.warn('price', `${ratio > 1 ? '+' : ''}${Math.round((ratio - 1) * 100)}% on the current UGX ${cur.toLocaleString()} - check before it goes on the pumps`);
+          c.warn('price', `${ratio > 1 ? '+' : ''}${Math.round((ratio - 1) * 100)}% on the current ${cur()} ${current.toLocaleString()} - check before it goes on the pumps`);
       }
       if (priceFor.costPrice > 0 && v < priceFor.costPrice)
-        c.warn('price', `Below the cost of UGX ${priceFor.costPrice.toLocaleString()} - every litre would sell at a loss`);
+        c.warn('price', `Below the cost of ${cur()} ${priceFor.costPrice.toLocaleString()} - every litre would sell at a loss`);
     }
     if (priceFrom && new Date(priceFrom) < new Date())
       c.warn('from', 'That time has passed - it takes effect as soon as the shift is cut for it');
@@ -324,7 +325,7 @@ export default function ProductsContent() {
           { label: 'Total Products', value: products.length, icon: 'ArchiveBoxIcon', color: '#3b82f6' },
           { label: 'Active', value: products.filter(p => p.status === 'active').length, icon: 'CheckCircleIcon', color: '#22c55e' },
           { label: 'Low Stock', value: lowStock, icon: 'ExclamationTriangleIcon', color: '#f59e0b' },
-          { label: 'Stock Value', value: `UGX ${(totalValue / 1000000).toFixed(1)}M`, icon: 'BanknotesIcon', color: '#8b5cf6' },
+          { label: 'Stock Value', value: `${cur()} ${(totalValue / 1000000).toFixed(1)}M`, icon: 'BanknotesIcon', color: '#8b5cf6' },
         ].map(card => (
           <div key={card.label} className="rounded-2xl p-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <div className="flex items-center gap-3">
@@ -455,11 +456,11 @@ export default function ProductsContent() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Cost Price (UGX)</label>
+                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Cost Price ({cur()})</label>
                   <input type="number" className={inputCls} style={inputStyle} value={form.costPrice} onChange={e => setForm(p => ({ ...p, costPrice: Number(e.target.value) }))} min={0} />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Selling Price (UGX)</label>
+                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Selling Price ({cur()})</label>
                   <input type="number" className={inputCls} style={inputStyle} value={form.sellingPrice} onChange={e => setForm(p => ({ ...p, sellingPrice: Number(e.target.value) }))} min={0} />
                 </div>
               </div>

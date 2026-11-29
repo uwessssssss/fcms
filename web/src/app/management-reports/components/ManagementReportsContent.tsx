@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 import { businessToday } from '@/lib/dates';
 import { useHasDepot } from '@/lib/useHasDepot';
@@ -198,22 +199,22 @@ export default function ManagementReportsContent() {
         <>
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}>
             {([
-              ['Revenue', `UGX ${fmt(pack.revenue)}`, false],
-              ['Gross margin', `UGX ${fmt(pack.grossMargin)}`, pack.grossMargin < 0],
-              ['Net position', `UGX ${fmt(pack.netPosition)}`, pack.netPosition < 0],
-              ['Margin per litre', `UGX ${fmt(pack.marginPerLitre)}`, pack.marginPerLitre < 0],
+              ['Revenue', `${cur()} ${fmt(pack.revenue)}`, false],
+              ['Gross margin', `${cur()} ${fmt(pack.grossMargin)}`, pack.grossMargin < 0],
+              ['Net position', `${cur()} ${fmt(pack.netPosition)}`, pack.netPosition < 0],
+              ['Margin per litre', `${cur()} ${fmt(pack.marginPerLitre)}`, pack.marginPerLitre < 0],
               ['Litres sold', `${fmt(pack.totalLitres)} L`, false],
               // negative is fuel missing (the server's sign): said in words, red when lost
               [pack.stockLossLitres < 0 ? 'Stock lost' : 'Stock gained',
                `${fmt(Math.abs(pack.stockLossLitres))} L${pack.stockLossPct !== null ? ` (${Math.abs(pack.stockLossPct).toFixed(2)}%)` : ''}`, pack.stockLossLitres < -0.5],
-              ['Owed to us', `UGX ${fmt(pack.receivables)}`, false],
-              ['Owed to us, past terms', `UGX ${fmt(pack.receivablesPastTerms)}`, pack.receivablesPastTerms > 0],
-              ['We owe', `UGX ${fmt(pack.payables)}`, false],
-              ['We owe, overdue', `UGX ${fmt(pack.payablesOverdue)}`, pack.payablesOverdue > 0],
-              ['Cash on hand', `UGX ${fmt(pack.cashOnHand)}`, false],
-              ['Working capital', `UGX ${fmt(pack.workingCapital)}`, pack.workingCapital < 0],
+              ['Owed to us', `${cur()} ${fmt(pack.receivables)}`, false],
+              ['Owed to us, past terms', `${cur()} ${fmt(pack.receivablesPastTerms)}`, pack.receivablesPastTerms > 0],
+              ['We owe', `${cur()} ${fmt(pack.payables)}`, false],
+              ['We owe, overdue', `${cur()} ${fmt(pack.payablesOverdue)}`, pack.payablesOverdue > 0],
+              ['Cash on hand', `${cur()} ${fmt(pack.cashOnHand)}`, false],
+              ['Working capital', `${cur()} ${fmt(pack.workingCapital)}`, pack.workingCapital < 0],
               ['Open exceptions', `${pack.openExceptions} (${pack.criticalExceptions} critical)`, pack.criticalExceptions > 0],
-              ['Loads below cost', `${pack.loadsBelowCost} · UGX ${fmt(pack.belowCostValue)}`, pack.loadsBelowCost > 0],
+              ['Loads below cost', `${pack.loadsBelowCost} · ${cur()} ${fmt(pack.belowCostValue)}`, pack.loadsBelowCost > 0],
             ] as [string, string, boolean][]).map(([k, v, bad]) => (
               <div key={k} className="rounded-xl border p-3" style={box}>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{k}</p>

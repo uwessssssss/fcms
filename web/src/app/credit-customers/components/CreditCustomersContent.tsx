@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { ApiError, api } from '@/lib/api';
 import type { AgeingRow, CustomerLedgerRow, CustomerView, StatementLineRow } from '@/types/api';
@@ -247,7 +248,7 @@ export default function CreditCustomersContent() {
     const amt = c.number('amount', payAmount, 'The amount received', { positive: true, optional: true });
     if (amt !== null && payFor && amt > Math.max(0, payFor.balance))
       c.warn('amount', payFor.balance > 0
-        ? `UGX ${amt.toLocaleString()} is more than the UGX ${payFor.balance.toLocaleString()} ${payFor.name} owes - the extra will be held as paid ahead`
+        ? `${cur()} ${amt.toLocaleString()} is more than the ${cur()} ${payFor.balance.toLocaleString()} ${payFor.name} owes - the extra will be held as paid ahead`
         : `${payFor.name} owes nothing - all of this will be held as paid ahead`);
     return c.issues;
   }, [payAmount, payFor]);
@@ -391,8 +392,8 @@ export default function CreditCustomersContent() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total Customers', value: String(filteredCustomers.length), icon: 'UsersIcon', color: 'var(--primary)' },
-          { label: 'Total Outstanding', value: `UGX ${fmt(totalBalance)}`, icon: 'BanknotesIcon', color: '#ef4444' },
-          { label: 'Total Credit Limit', value: `UGX ${fmt(totalLimit)}`, icon: 'CreditCardIcon', color: '#3b82f6' },
+          { label: 'Total Outstanding', value: `${cur()} ${fmt(totalBalance)}`, icon: 'BanknotesIcon', color: '#ef4444' },
+          { label: 'Total Credit Limit', value: `${cur()} ${fmt(totalLimit)}`, icon: 'CreditCardIcon', color: '#3b82f6' },
           { label: 'Overdue Accounts', value: String(filteredCustomers.filter(c => c.status === 'overdue').length), icon: 'ExclamationTriangleIcon', color: '#f59e0b' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
@@ -466,10 +467,10 @@ export default function CreditCustomersContent() {
                       <td className="px-4 py-3 text-xs text-foreground">{c.company}</td>
                       <td className="px-4 py-3 text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>{c.phone}</td>
                       <td className="px-4 py-3 text-xs text-foreground">{c.site}</td>
-                      <td className="px-4 py-3 font-mono-nums text-xs text-foreground">UGX {fmt(c.creditLimit)}</td>
+                      <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{cur()} {fmt(c.creditLimit)}</td>
                       <td className="px-4 py-3">
                         <div>
-                          <span className="font-mono-nums text-xs font-semibold" style={{ color: utilisation > 90 ? '#ef4444' : utilisation > 70 ? '#f59e0b' : '#22c55e' }}>{c.balance < 0 ? `UGX ${fmt(-c.balance)} paid ahead` : `UGX ${fmt(c.balance)}`}</span>
+                          <span className="font-mono-nums text-xs font-semibold" style={{ color: utilisation > 90 ? '#ef4444' : utilisation > 70 ? '#f59e0b' : '#22c55e' }}>{c.balance < 0 ? `${cur()} ${fmt(-c.balance)} paid ahead` : `${cur()} ${fmt(c.balance)}`}</span>
                           <div className="w-20 h-1.5 rounded-full mt-1" style={{ backgroundColor: 'var(--muted)' }}>
                             <div className="h-full rounded-full" style={{ width: `${Math.min(utilisation, 100)}%`, backgroundColor: utilisation > 90 ? '#ef4444' : utilisation > 70 ? '#f59e0b' : '#22c55e' }} />
                           </div>
@@ -552,7 +553,7 @@ export default function CreditCustomersContent() {
                       <td className="px-4 py-3 text-xs text-foreground">{t.description}</td>
                       <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{t.litres > 0 ? `${t.litres} L` : '—'}</td>
                       <td className="px-4 py-3 font-mono-nums text-xs font-semibold" style={{ color: t.type === 'purchase' ? '#ef4444' : '#22c55e' }}>
-                        {t.type === 'purchase' ? '-' : '+'}UGX {fmt(t.amount)}
+                        {t.type === 'purchase' ? '-' : '+'}{cur()} {fmt(t.amount)}
                       </td>
                       <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{t.shift}</td>
                     </tr>
@@ -710,7 +711,7 @@ export default function CreditCustomersContent() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Credit Limit (UGX)</label>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Credit Limit ({cur()})</label>
               <input type="number" value={customerForm.creditLimit || ''} onChange={e => setCustomerForm(f => ({ ...f, creditLimit: Number(e.target.value) }))} className="input-field w-full text-sm" placeholder="0" min="0" />
             </div>
             <div>
@@ -772,7 +773,7 @@ export default function CreditCustomersContent() {
               </div>
             )}
             <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Amount (UGX)</label>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Amount ({cur()})</label>
               <input type="number" value={txForm.amount || ''} onChange={e => setTxForm(f => ({ ...f, amount: Number(e.target.value) }))} className="input-field w-full text-sm" placeholder="0" min="0" />
             </div>
           </div>

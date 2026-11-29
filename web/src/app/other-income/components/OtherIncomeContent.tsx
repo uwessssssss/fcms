@@ -1,4 +1,5 @@
 'use client';
+import { cur, moneyPlaces } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { api, ApiError } from '@/lib/api';
 import type { IncomeCategoryRow, IncomeRow } from '@/types/api';
@@ -277,7 +278,7 @@ export default function OtherIncomeContent() {
                   <input type="number" value={form.quantity || ''} onChange={e => updateForm('quantity', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" min="1" />
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Unit Price (UGX)</label>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Unit Price ({cur()})</label>
                   <input type="number" value={form.unitPrice || ''} onChange={e => updateForm('unitPrice', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" min="0" />
                 </div>
                 <div>
@@ -296,7 +297,7 @@ export default function OtherIncomeContent() {
                 </div>
               </div>
               <div className="p-3 rounded-lg" style={{ backgroundColor: 'rgba(0,212,160,0.08)', border: '1px solid rgba(0,212,160,0.15)' }}>
-                <p className="text-sm font-bold" style={{ color: 'var(--primary)' }}>Total: UGX {fmt(form.quantity * form.unitPrice)}</p>
+                <p className="text-sm font-bold" style={{ color: 'var(--primary)' }}>Total: {cur()} {fmt(form.quantity * form.unitPrice, moneyPlaces())}</p>
               </div>
             </div>
             <div className="px-6 py-4 border-t flex gap-3 justify-end" style={{ borderColor: 'var(--border)' }}>
@@ -333,7 +334,7 @@ export default function OtherIncomeContent() {
               </div>
               <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{c.cat}</span>
             </div>
-            <p className="text-lg font-bold font-mono-nums text-foreground">UGX {fmt(c.total / 1000)}k</p>
+            <p className="text-lg font-bold font-mono-nums text-foreground">{cur()} {fmt(c.total / 1000, moneyPlaces())}k</p>
             <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>{c.count} transactions</p>
           </div>
         ))}
@@ -366,7 +367,7 @@ export default function OtherIncomeContent() {
           <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
         </div>
         <div className="ml-auto font-bold text-sm" style={{ color: 'var(--primary)' }}>
-          Total: UGX {fmt(totalRevenue)}
+          Total: {cur()} {fmt(totalRevenue, moneyPlaces())}
         </div>
       </div>
 
@@ -392,7 +393,7 @@ export default function OtherIncomeContent() {
                   </td>
                   <td className="px-4 py-3 text-xs font-mono-nums text-foreground">{item.quantity}</td>
                   <td className="px-4 py-3 text-xs font-mono-nums text-foreground">{fmt(item.unitPrice)}</td>
-                  <td className="px-4 py-3 text-xs font-mono-nums font-bold" style={{ color: '#22c55e' }}>UGX {fmt(item.total)}</td>
+                  <td className="px-4 py-3 text-xs font-mono-nums font-bold" style={{ color: '#22c55e' }}>{cur()} {fmt(item.total, moneyPlaces())}</td>
                   <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.paymentMethod}</td>
                   <td className="px-4 py-3 text-xs text-foreground">{item.attendant}</td>
                   <td className="px-4 py-3">
@@ -415,7 +416,7 @@ export default function OtherIncomeContent() {
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
                   <td colSpan={6} className="px-4 py-3 text-xs font-bold text-foreground">TOTAL REVENUE</td>
-                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#22c55e' }}>UGX {fmt(totalRevenue)}</td>
+                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#22c55e' }}>{cur()} {fmt(totalRevenue, moneyPlaces())}</td>
                   <td colSpan={3} />
                 </tr>
               </tfoot>

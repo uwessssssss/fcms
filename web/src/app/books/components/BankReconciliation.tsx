@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 /**
  * Bank and mobile money against their statements (migration 630).
@@ -46,7 +47,7 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 const money = (s: string) => {
-  const t = s.replace(/[,\s]|UGX/gi, '');
+  const t = s.replace(/[,\s]|{cur()}/gi, '');
   if (t === '' || t === '-') return 0;
   const neg = /^\(.*\)$/.test(t);
   const v = Number(t.replace(/[()]/g, ''));

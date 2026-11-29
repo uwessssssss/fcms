@@ -1,4 +1,5 @@
 'use client';
+import { cur, moneyPlaces } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
 import type {
   CashDropList,
@@ -121,7 +122,7 @@ const INIT_DISCOUNTS: Discount[] = [];
 const EXPENSE_CATEGORIES = ['Utilities', 'Cleaning', 'Maintenance', 'Stationery', 'Other'];
 
 function fmt(n: number, dec = 0) { return n.toLocaleString('en-UG', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
-function fmtUGX(n: number) { return 'UGX ' + fmt(n); }
+function fmtUGX(n: number) { return `${cur()} ` + fmt(n, moneyPlaces()); }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 /** The colour of a grade's pump handle -- the same everywhere in the app. */
@@ -1317,7 +1318,7 @@ export default function ShiftClosureContent() {
                           <p className="text-xs flex items-center justify-between" style={{ color: 'var(--muted-foreground)' }}>
                             <span>Already dropped in the safe</span>
                             <span>
-                              {dr ? `UGX ${fmt(dr.dropped)} · ${dr.drops} drop${dr.drops === 1 ? '' : 's'}` : 'none'}
+                              {dr ? `${cur()} ${fmt(dr.dropped, moneyPlaces())} · ${dr.drops} drop${dr.drops === 1 ? '' : 's'}` : 'none'}
                             </span>
                           </p>
                         );
@@ -1341,7 +1342,7 @@ export default function ShiftClosureContent() {
                           it happens, so the supervisor can record any drop not yet entered. */}
                       {dropList && dropList.cap > 0 && (d.cash || 0) > dropList.cap && (
                         <p className="text-[11px]" style={{ color: '#F59E0B' }}>
-                          ⚠ UGX {fmt(d.cash || 0)} carried since the last drop is more than the UGX {fmt(dropList.cap)} cap
+                          ⚠ {cur()} {fmt(d.cash || 0, moneyPlaces())} carried since the last drop is more than the {cur()} {fmt(dropList.cap, moneyPlaces())} cap
                           and will be flagged. If some of it went into the safe, record that drop first.
                         </p>
                       )}
@@ -1372,16 +1373,16 @@ export default function ShiftClosureContent() {
                             ['Metered (manual)', `${fmt(pc.meteredLitres, 1)} L`],
                             ['less pump tests, own use, returned to tank', `-${fmt(pc.testLitres + pc.ownUseLitres + pc.returnedLitres, 1)} L`],
                             ['= litres sold', `${fmt(pc.soldLitres, 1)} L`],
-                            ['Fuel sold', `UGX ${fmt(pc.fuelValue)}`],
-                            ['+ shop sales', `UGX ${fmt(pc.shopValue)}`],
-                            ['- mobile money', `UGX ${fmt(pc.mobileMoney)}`],
-                            ['- card and vouchers', `UGX ${fmt(pc.cardAndVouchers)}`],
-                            ['- credit sales', `UGX ${fmt(pc.creditTotal)}`],
-                            ['- agreed prices', `UGX ${fmt(pc.agreedPrices)}`],
-                            ['- discounts', `UGX ${fmt(pc.discountTotal)}`],
-                            ['- dropped in the safe', `UGX ${fmt(pc.cashDropped)}`],
-                            ['= cash expected now', `UGX ${fmt(pc.expectedCash)}`],
-                            ['cash counted', `UGX ${fmt(pc.cashAtClose)}`],
+                            ['Fuel sold', `${cur()} ${fmt(pc.fuelValue, moneyPlaces())}`],
+                            ['+ shop sales', `${cur()} ${fmt(pc.shopValue, moneyPlaces())}`],
+                            ['- mobile money', `${cur()} ${fmt(pc.mobileMoney, moneyPlaces())}`],
+                            ['- card and vouchers', `${cur()} ${fmt(pc.cardAndVouchers, moneyPlaces())}`],
+                            ['- credit sales', `${cur()} ${fmt(pc.creditTotal, moneyPlaces())}`],
+                            ['- agreed prices', `${cur()} ${fmt(pc.agreedPrices, moneyPlaces())}`],
+                            ['- discounts', `${cur()} ${fmt(pc.discountTotal, moneyPlaces())}`],
+                            ['- dropped in the safe', `${cur()} ${fmt(pc.cashDropped, moneyPlaces())}`],
+                            ['= cash expected now', `${cur()} ${fmt(pc.expectedCash, moneyPlaces())}`],
+                            ['cash counted', `${cur()} ${fmt(pc.cashAtClose, moneyPlaces())}`],
                           ].map(([k, v]) => (
                             <div key={k} className="flex justify-between" style={{ color: k.startsWith('=') ? 'var(--foreground)' : 'var(--muted-foreground)', fontWeight: k.startsWith('=') ? 600 : 400 }}>
                               <span>{k}</span><span className="font-mono-nums">{v}</span>
@@ -1389,7 +1390,7 @@ export default function ShiftClosureContent() {
                           ))}
                           <div className="flex justify-between font-bold pt-1" style={{ color: pc.isBalanced ? '#22c55e' : '#ef4444' }}>
                             <span>{pc.isBalanced ? 'Balances' : pc.unallocated > 0 ? 'Short' : 'Over'}</span>
-                            <span className="font-mono-nums">{pc.isBalanced ? '—' : `UGX ${fmt(Math.abs(pc.unallocated))}`}</span>
+                            <span className="font-mono-nums">{pc.isBalanced ? '—' : `${cur()} ${fmt(Math.abs(pc.unallocated), moneyPlaces())}`}</span>
                           </div>
                         </div>
                       )}
@@ -1421,7 +1422,7 @@ export default function ShiftClosureContent() {
                   ].map(row => (
                     <div key={row.label} className="flex justify-between items-center">
                       <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.label}</span>
-                      <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>UGX {fmt(row.value)}</span>
+                      <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>{cur()} {fmt(row.value, moneyPlaces())}</span>
                     </div>
                   ))}
                 </div>
@@ -1444,14 +1445,14 @@ export default function ShiftClosureContent() {
                 ].map(row => (
                   <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}>
                     <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.label}</span>
-                    <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>UGX {fmt(row.value)}</span>
+                    <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>{cur()} {fmt(row.value, moneyPlaces())}</span>
                   </div>
                 ))}
                 <div className="p-3 rounded-lg mt-2" style={{ backgroundColor: isShort ? 'rgba(239,68,68,0.08)' : 'rgba(34,197,94,0.08)', border: `1px solid ${isShort ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)'}` }}>
                   <div className="flex items-center gap-2">
                     <Icon name={isShort ? 'ExclamationTriangleIcon' : 'CheckCircleIcon'} size={14} style={{ color: isShort ? '#ef4444' : '#22c55e' } as React.CSSProperties} />
                     <span className="text-xs font-semibold" style={{ color: isShort ? '#ef4444' : '#22c55e' }}>
-                      {isShort ? `SHORT: UGX ${fmt(cashShort)} — Requires investigation` : 'Cash balanced — No short'}
+                      {isShort ? `SHORT: ${cur()} ${fmt(cashShort, moneyPlaces())} — Requires investigation` : 'Cash balanced — No short'}
                     </span>
                   </div>
                 </div>
@@ -1489,7 +1490,7 @@ export default function ShiftClosureContent() {
                 {expenses.length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No expenses recorded</p>}
                 <div className="flex justify-between items-center pt-2 border-t font-semibold" style={{ borderColor: 'var(--border)' }}>
                   <span className="text-xs text-foreground">Total Expenses</span>
-                  <span className="text-sm font-bold font-mono-nums" style={{ color: '#f59e0b' }}>UGX {fmt(totalExpenses)}</span>
+                  <span className="text-sm font-bold font-mono-nums" style={{ color: '#f59e0b' }}>{cur()} {fmt(totalExpenses, moneyPlaces())}</span>
                 </div>
               </div>
             </div>
@@ -1518,7 +1519,7 @@ export default function ShiftClosureContent() {
                 {discounts.length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No discounts recorded</p>}
                 <div className="flex justify-between items-center pt-2 border-t font-semibold" style={{ borderColor: 'var(--border)' }}>
                   <span className="text-xs text-foreground">Total Discounts</span>
-                  <span className="text-sm font-bold font-mono-nums" style={{ color: '#8b5cf6' }}>UGX {fmt(totalDiscounts)}</span>
+                  <span className="text-sm font-bold font-mono-nums" style={{ color: '#8b5cf6' }}>{cur()} {fmt(totalDiscounts, moneyPlaces())}</span>
                 </div>
               </div>
             </div>
@@ -1538,7 +1539,7 @@ export default function ShiftClosureContent() {
                   { label: 'Electronic Meter Total', value: `${fmt(totalElecSold, 1)} L`, color: 'var(--primary)' },
                   { label: 'Dipping Consumed Total', value: dipsPending ? '\u2014' : `${fmt(totalDipConsumed, 1)} L`, color: 'var(--foreground)' },
                   { label: 'Daily Gain/Loss (Volume)', value: dipsPending ? '\u2014 (dip every tank)' : `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L`, color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' },
-                  { label: 'Daily Gain/Loss (Value)', value: dipsPending ? '\u2014' : `${totalGainLossValue < 0 ? '-' : '+'}UGX ${fmt(Math.abs(totalGainLossValue))}`, color: totalGainLossValue >= 0 ? '#22c55e' : '#ef4444' },
+                  { label: 'Daily Gain/Loss (Value)', value: dipsPending ? '\u2014' : `${totalGainLossValue < 0 ? '-' : '+'}${cur()} ${fmt(Math.abs(totalGainLossValue), moneyPlaces())}`, color: totalGainLossValue >= 0 ? '#22c55e' : '#ef4444' },
                 ].map(row => (
                   <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}>
                     <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.label}</span>
@@ -1564,7 +1565,7 @@ export default function ShiftClosureContent() {
                       </div>
                       <div className="flex justify-between text-xs" style={{ color: 'var(--muted-foreground)' }}>
                         <span>Elec: {fmt(g.elecTotal, 1)} L | Dip: {fmt(g.dipConsumed, 1)} L</span>
-                        <span style={{ color: g.glValue >= 0 ? '#22c55e' : '#ef4444' }}>{g.glValue >= 0 ? '+' : ''}UGX {fmt(Math.abs(g.glValue))}</span>
+                        <span style={{ color: g.glValue >= 0 ? '#22c55e' : '#ef4444' }}>{g.glValue >= 0 ? '+' : ''}{cur()} {fmt(Math.abs(g.glValue), moneyPlaces())}</span>
                       </div>
                       <div className="w-full h-2 rounded-full" style={{ backgroundColor: 'var(--muted)' }}>
                         <div className="h-full rounded-full" style={{ width: `${Math.min(100, (g.dipConsumed / (g.elecTotal || 1)) * 100)}%`, backgroundColor: gradeColor }} />
@@ -1622,21 +1623,21 @@ export default function ShiftClosureContent() {
             <h2 className="font-bold text-sm mb-2 border-b">SALES & PAYMENTS</h2>
             <div className="grid grid-cols-2 gap-4">
               {[['Physical Cash', cashPhysical], ['Actual Counted', actualCashCounted], ['MTN MM', mtnMM], ['Airtel Money', airtelMM], ['M-Pesa', mpesaMM], ['Visa/Card', visaAmount], ['Credit Sales', creditSales]].map(([l, v]) => (
-                <div key={String(l)} className="flex justify-between text-xs py-0.5"><span>{l}</span><span>UGX {fmt(Number(v))}</span></div>
+                <div key={String(l)} className="flex justify-between text-xs py-0.5"><span>{l}</span><span>{cur()} {fmt(Number(v), moneyPlaces())}</span></div>
               ))}
-              <div className="flex justify-between text-sm font-bold border-t pt-1 col-span-2"><span>TOTAL SALES</span><span>UGX {fmt(totalSales)}</span></div>
+              <div className="flex justify-between text-sm font-bold border-t pt-1 col-span-2"><span>TOTAL SALES</span><span>{cur()} {fmt(totalSales, moneyPlaces())}</span></div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-8 mb-4">
             <div>
               <h2 className="font-bold text-sm mb-2 border-b">EXPENSES</h2>
-              {expenses.map(e => <div key={e.id} className="flex justify-between text-xs py-0.5"><span>{e.description}</span><span>UGX {fmt(e.amount)}</span></div>)}
-              <div className="flex justify-between text-sm font-bold border-t mt-1 pt-1"><span>TOTAL</span><span>UGX {fmt(totalExpenses)}</span></div>
+              {expenses.map(e => <div key={e.id} className="flex justify-between text-xs py-0.5"><span>{e.description}</span><span>{cur()} {fmt(e.amount, moneyPlaces())}</span></div>)}
+              <div className="flex justify-between text-sm font-bold border-t mt-1 pt-1"><span>TOTAL</span><span>{cur()} {fmt(totalExpenses, moneyPlaces())}</span></div>
             </div>
             <div>
               <h2 className="font-bold text-sm mb-2 border-b">GAIN / LOSS</h2>
               {gradeGainLoss.map(g => <div key={g.grade} className="flex justify-between text-xs py-0.5"><span>{g.grade}</span><span>{g.gl >= 0 ? '+' : ''}{fmt(g.gl, 2)} L</span></div>)}
-              <div className="flex justify-between text-xs py-0.5"><span>Cash Short</span><span>UGX {fmt(cashShort)}</span></div>
+              <div className="flex justify-between text-xs py-0.5"><span>Cash Short</span><span>{cur()} {fmt(cashShort, moneyPlaces())}</span></div>
             </div>
           </div>
           <div className="mt-8 grid grid-cols-3 gap-8 text-xs">

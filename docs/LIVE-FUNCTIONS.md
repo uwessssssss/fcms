@@ -10,8 +10,8 @@ copies it -- never an older copy.
 |---|---|---|---|
 | `fn_close_shift` | function | `730_close_everything_in.sql` | 14 |
 | `fn_close_depot_day` | function | `720_depot_day_local_date.sql` | 4 |
+| `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
 | `v_site_performance` | view | `720_depot_day_local_date.sql` | 4 |
-| `fn_gl_controls_checked` | function | `690_station_records.sql` | 3 |
 | `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
 | `fn_weighted_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
@@ -25,6 +25,7 @@ copies it -- never an older copy.
 | `fn_execute_price_break` | function | `400_price_break_timing.sql` | 2 |
 | `fn_gl_close_period` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_close_year` | function | `650_security_hardening.sql` | 2 |
+| `fn_gl_controls` | function | `770_company_currency.sql` | 2 |
 | `fn_gl_manual_journal` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_post_banking` | function | `630_bank_reconciliation.sql` | 2 |
 | `fn_gl_post_fuel_movement` | function | `700_returns_booked_once.sql` | 2 |
@@ -73,7 +74,6 @@ copies it -- never an older copy.
 | `fn_dry_sign` | function | `045_dry_stock.sql` | 1 |
 | `fn_gl_account_ledger` | function | `620_books_reports.sql` | 1 |
 | `fn_gl_backfill` | function | `610_general_ledger.sql` | 1 |
-| `fn_gl_controls` | function | `620_books_reports.sql` | 1 |
 | `fn_gl_item_avg` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_money_account` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_post_bulk_sale` | function | `610_general_ledger.sql` | 1 |
@@ -116,6 +116,7 @@ copies it -- never an older copy.
 | `fn_set_password` | function | `090_admin.sql` | 1 |
 | `fn_shift_price` | function | `042_pricing.sql` | 1 |
 | `fn_station_scope_ok` | function | `530_station_scope.sql` | 1 |
+| `fn_tenant_currency` | function | `770_company_currency.sql` | 1 |
 | `fn_void_cash_drop` | function | `580_cash_drop.sql` | 1 |
 | `fn_water_litres` | function | `190_dips_in_litres.sql` | 1 |
 | `trg_append_only` | function | `650_security_hardening.sql` | 1 |

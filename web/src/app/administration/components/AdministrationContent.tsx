@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 import { FormProblem, IssueSummary } from '@/components/ui/Issues';
 import { Checker, hasErrors } from '@/lib/checks';
@@ -34,15 +35,15 @@ const POLICY_FIELDS: Field[] = [
   // be set low to quieten noise -- and every shift would be flagged.
   ['shiftVarianceLitres', 'Most litres a shift may lose (L)', 'Beyond this it is an exception, whatever the percentage: on a busy day a large loss hides inside a small one.'],
   ['monthlyVariancePct', 'Monthly loss tolerance (%)', 'A grade losing more than this share of what it sold is shown in red on the reports.'],
-  ['maxShortageCarry', 'Most an attendant may owe (UGX)', 'Putting someone who owes more on a nozzle raises a warning. It does not stop them working.'],
+  ['maxShortageCarry', `Most an attendant may owe (${cur()})`, 'Putting someone who owes more on a nozzle raises a warning. It does not stop them working.'],
   ['meterPairToleranceLitres', 'Meters may disagree by (L)', 'Electronic against manual litres on each nozzle at a close. Beyond this the close needs a reason and goes to the manager flagged.'],
   ['pumpTestTolerancePct', 'Pump test tolerance (%)', 'A test can outside this means the pump needs calibrating.'],
   ['transitLossPct', 'Allowed transit loss (%)', 'Between the depot note and the dips at the station.'],
   ['waterAlarmMm', 'Water alarm (mm)', 'Water above this in a tank raises a critical exception.'],
   ['waterAlarmLitres', 'Water alarm (L)', 'The same, in litres. Tune to tank size - litres do not scale like millimetres.'],
   ['postDecantSettleMin', 'Settle after a delivery (minutes)', 'Dipping before fuel settles reads high.'],
-  ['cashVarianceAlert', 'Cash variance alert (UGX)', 'A cash-up further off than this is flagged.'],
-  ['attendantCashCap', 'Most cash carried between drops (UGX)', 'Attendants drop cash in the safe, witnessed, before reaching this. A drop or a cash-up bigger than this shows someone carried too much, and is flagged. 0 turns the check off.'],
+  ['cashVarianceAlert', `Cash variance alert (${cur()})`, 'A cash-up further off than this is flagged.'],
+  ['attendantCashCap', `Most cash carried between drops (${cur()})`, 'Attendants drop cash in the safe, witnessed, before reaching this. A drop or a cash-up bigger than this shows someone carried too much, and is flagged. 0 turns the check off.'],
   ['dipNoiseLitres', 'Dipstick noise (L)', 'A tank this close to the books is within what the stick can read, and is not raised however quiet the shift.'],
 ];
 
@@ -91,7 +92,7 @@ export default function AdministrationContent() {
     pct(policy.transitLossPct, 'Transit loss allowed'); 
     if (policy.shiftVarianceLitres > 500) c.warn('policy', `A shift could lose ${policy.shiftVarianceLitres.toLocaleString()} L before it is an exception`);
     if (policy.shiftVarianceLitres === 0) c.warn('policy', 'A litres cap of 0 makes every shift an exception');
-    if (policy.maxShortageCarry > 2000000) c.warn('policy', `An attendant could owe UGX ${policy.maxShortageCarry.toLocaleString()} before a warning`);
+    if (policy.maxShortageCarry > 2000000) c.warn('policy', `An attendant could owe ${cur()} ${policy.maxShortageCarry.toLocaleString()} before a warning`);
     return c.issues;
   }, [policy]);
 

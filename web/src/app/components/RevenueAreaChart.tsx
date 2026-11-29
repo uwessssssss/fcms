@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
@@ -72,7 +73,7 @@ export default function RevenueAreaChart({ days = 7 }: { days?: number }) {
           width={44}
         />
         <Tooltip
-          formatter={(v: number, name: string) => [`UGX ${v.toLocaleString()}`, name]}
+          formatter={(v: number, name: string) => [`${cur()} ${v.toLocaleString()}`, name]}
           contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', fontSize: 12 }}
         />
         {/* Its own legend, from the same series as the lines: the dashboard's

@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { shiftLabelName } from '@/lib/shiftLabel';
 import React from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -48,7 +49,7 @@ export default function ShiftSalesChart({ rows }: { rows: ShiftSalesPoint[] }) {
                   <p className="font-semibold text-foreground">{d.name} · {d.when}</p>
                   {d.open
                     ? <p style={{ color: 'var(--muted-foreground)' }}>Still open - counted when it closes</p>
-                    : <><p>UGX {d.revenue.toLocaleString()}</p><p>{d.litres.toLocaleString()} L</p></>}
+                    : <><p>{cur()} {d.revenue.toLocaleString()}</p><p>{d.litres.toLocaleString()} L</p></>}
                 </div>
               );
             }}
@@ -63,7 +64,7 @@ export default function ShiftSalesChart({ rows }: { rows: ShiftSalesPoint[] }) {
             <p style={{ color: 'var(--muted-foreground)' }}>{d.when}</p>
             {d.open
               ? <p style={{ color: '#F59E0B' }}>Open - counted at close</p>
-              : <p className="font-mono-nums text-foreground">UGX {d.revenue.toLocaleString()} · {d.litres.toLocaleString()} L</p>}
+              : <p className="font-mono-nums text-foreground">{cur()} {d.revenue.toLocaleString()} · {d.litres.toLocaleString()} L</p>}
           </div>
         ))}
       </div>

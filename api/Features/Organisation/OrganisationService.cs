@@ -77,6 +77,8 @@ public sealed class CompanyRow
     public string? RegistrationNo { get; set; }
     public string CountryCode { get; set; } = "";
     public string BaseCurrency { get; set; } = "";
+    /// <summary>The company's clock: a new site takes it unless told otherwise.</summary>
+    public string Timezone { get; set; } = "";
     public Guid? HeadOfficeId { get; set; }
     public string? HeadOfficeName { get; set; }
     public int SiteCount { get; set; }
@@ -144,6 +146,7 @@ public sealed class OrganisationService
                    registration_no  AS RegistrationNo,
                    country_code     AS CountryCode,
                    base_currency    AS BaseCurrency,
+                   default_tz       AS Timezone,
                    head_office_id   AS HeadOfficeId,
                    head_office_name AS HeadOfficeName,
                    site_count       AS SiteCount,
@@ -172,6 +175,15 @@ public sealed class OrganisationService
             throw new DomainException("HEAD_OFFICE_REQUIRED",
                 "A company is created with its head office. Without one there is "
                 + "nobody who may appoint its managers.", 422);
+        if (!EastAfrica.Countries.TryGetValue(req.CountryCode ?? "", out var country))
+            throw new DomainException("COUNTRY_NOT_SUPPORTED",
+                "Choose Uganda, Kenya, Tanzania, Rwanda, Burundi, South Sudan or DR Congo.", 422);
+        // Blank currency or clock: the country's own. Otherwise one we support.
+        var currency = string.IsNullOrWhiteSpace(req.BaseCurrency) ? country.Currency : req.BaseCurrency.Trim().ToUpperInvariant();
+        if (!EastAfrica.Currencies.Contains(currency))
+            throw new DomainException("CURRENCY_NOT_SUPPORTED",
+                $"{currency} is not a currency FCMS keeps books in. Choose {string.Join(", ", EastAfrica.Currencies)}.", 422);
+        var timezone = string.IsNullOrWhiteSpace(req.Timezone) ? country.Timezone : req.Timezone.Trim();
 
         var conn = await _uow.ConnectionAsync(ct);
 
@@ -193,7 +205,7 @@ public sealed class OrganisationService
                 new
                 {
                     req.Name, req.LegalName, req.RegistrationNo, req.TaxId,
-                    req.CountryCode, req.BaseCurrency, req.Timezone,
+                    CountryCode = req.CountryCode!.ToUpperInvariant(), BaseCurrency = currency, Timezone = timezone,
                     req.HeadOfficeName, req.HeadOfficeAddress,
                     req.HeadOfficeEmployeeNo, req.HeadOfficeManagerName, req.HeadOfficePhone,
                 },
@@ -252,6 +264,14 @@ public sealed class OrganisationService
                 "A company has exactly one head office, created with the company. "
                 + "This endpoint adds trading sites: STATION or DEPOT.", 422);
 
+        // No clock given: the company's. Sites were all created on Kampala time,
+        // an hour off for a Rwandan station's night shift.
+        var timezone = string.IsNullOrWhiteSpace(req.Timezone)
+            ? (await CompaniesAsync(ct)).FirstOrDefault(c => c.Id == req.CompanyId)?.Timezone
+            : req.Timezone.Trim();
+        if (string.IsNullOrWhiteSpace(timezone))
+            throw new DomainException("COMPANY_NOT_FOUND", "No such company.", 404);
+
         var conn = await _uow.ConnectionAsync(ct);
         try
         {
@@ -265,7 +285,7 @@ public sealed class OrganisationService
                 new
                 {
                     req.CompanyId, req.Code, req.Name, req.Kind, req.Address,
-                    req.Timezone, req.DayStartsAt, req.RevenueTarget,
+                    Timezone = timezone, req.DayStartsAt, req.RevenueTarget,
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
         }

@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 import { businessToday } from '@/lib/dates';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
@@ -783,7 +784,7 @@ export default function ShiftOperationsContent() {
                   {creditSales.slice(0, 5).map((c) => (
                     <p key={c.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
                       <span className="text-foreground">{c.customerName}</span> · {c.litres.toLocaleString()} L {c.productCode}
-                      {' '}· UGX {c.amount.toLocaleString()} · {c.attendantName}
+                      {' '}· {cur()} {c.amount.toLocaleString()} · {c.attendantName}
                     </p>
                   ))}
                 </div>
@@ -844,7 +845,7 @@ export default function ShiftOperationsContent() {
                 <option value="">Item...</option>
                 {items.map((i) => (
                   <option key={i.itemId} value={i.itemId}>
-                    {i.name}{i.unitPrice ? ` - UGX ${i.unitPrice.toLocaleString()}` : ''} ({i.onHand} in stock)
+                    {i.name}{i.unitPrice ? ` - ${cur()} ${i.unitPrice.toLocaleString()}` : ''} ({i.onHand} in stock)
                   </option>
                 ))}
               </select>
@@ -874,7 +875,7 @@ export default function ShiftOperationsContent() {
               </button>
               {tillSales.length > 0 && (
                 <p className="text-xs pt-2 border-t" style={{ borderColor: 'var(--border)', color: 'var(--muted-foreground)' }}>
-                  {tillSales.length} sale(s) this shift · UGX {tillSales.reduce((t, x) => t + x.totalAmount, 0).toLocaleString()}
+                  {tillSales.length} sale(s) this shift · {cur()} {tillSales.reduce((t, x) => t + x.totalAmount, 0).toLocaleString()}
                 </p>
               )}
             </div>
@@ -936,7 +937,7 @@ export default function ShiftOperationsContent() {
             <div>
               <p className="text-xs font-semibold text-foreground">{s.businessDate} · {s.label}</p>
               <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                UGX {fmt(s.salesValue)} · {fmt(s.salesLitres)} L
+                {cur()} {fmt(s.salesValue)} · {fmt(s.salesLitres)} L
                 {s.openExceptions > 0 ? ` · ${s.openExceptions} exception(s) open` : ''}
               </p>
             </div>

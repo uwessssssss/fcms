@@ -110,6 +110,20 @@ public sealed class UnitOfWork : IUnitOfWork
         cmd.Parameters.AddWithValue(_user.TenantId.ToString());
         cmd.Parameters.AddWithValue(_user.StaffId.ToString());
         await cmd.ExecuteNonQueryAsync(ct);
+
+        // The clock of the site being worked on, else the company's: ::date and
+        // current_date then mean that place's day. Every session ran on Kampala
+        // time, an hour off for Rwanda, Burundi and South Sudan. A separate
+        // statement, so row-level security already sees the tenant above.
+        await using var tz = new NpgsqlCommand(
+            "SELECT set_config('timezone', COALESCE(" +
+            "  (SELECT timezone FROM site WHERE id = $1)," +
+            "  (SELECT default_tz FROM tenant WHERE id = current_setting('app.tenant_id')::uuid)," +
+            "  'Africa/Kampala'), true)",
+            _connection, _transaction);
+        tz.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Uuid,
+                                                Value = _user.SiteId == Guid.Empty ? (object)DBNull.Value : _user.SiteId });
+        await tz.ExecuteNonQueryAsync(ct);
     }
 
     public async Task SetTenantContextAsync(Guid tenantId, Guid staffId,

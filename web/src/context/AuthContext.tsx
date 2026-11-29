@@ -1,5 +1,6 @@
 'use client';
 import { setWorkingSite } from '@/lib/workingSite';
+import { setCurrency } from '@/lib/currency';
 import { api, ApiError, setToken, SESSION_ENDED_EVENT } from '@/lib/api';
 import { isCompanyWide } from '@/lib/roles';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
@@ -11,6 +12,9 @@ interface MeResponse {
   role: string;
   siteId: string | null;
   permissions: string[];
+  /** The company's currency: every screen writes money in it. */
+  currency?: string;
+  countryCode?: string;
 }
 
 export interface AuthUser {
@@ -92,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void api
       .get<MeResponse>('/api/auth/me')
       .then((me) => {
+        setCurrency(me.currency);
         const wide = isCompanyWide(me.role);
         const fresh: AuthUser = {
           ...base,
@@ -197,6 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const logout = () => {
     setWorkingSite(null);   // the next person chooses their own
+    setCurrency(null);      // and comes with their own company's currency
     void api.post<unknown>('/api/auth/logout', {}).catch(() => undefined);
     setUser(null);
     setToken(null);

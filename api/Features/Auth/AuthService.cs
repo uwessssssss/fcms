@@ -257,12 +257,22 @@ public static class AuthEndpoints
             return Results.Ok(new { signedOut = true });
         }).RequireAuthorization();
 
-        g.MapGet("/me", (ICurrentUser u) => u.IsAuthenticated
-            ? Results.Ok(new
+        g.MapGet("/me", async (ICurrentUser u, IUnitOfWork uow, CancellationToken ct) =>
+        {
+            if (!u.IsAuthenticated) return Results.Unauthorized();
+            // The company's currency and country: every screen formats money in
+            // it. A company is created in one currency anywhere in East Africa;
+            // the screens had Uganda shillings written into them.
+            var conn = await uow.ConnectionAsync(ct);
+            var co = await conn.QuerySingleOrDefaultAsync<(string Currency, string Country)>(new CommandDefinition(
+                "SELECT base_currency, country_code FROM tenant WHERE id = @t",
+                new { t = u.TenantId }, transaction: uow.Transaction, cancellationToken: ct));
+            return Results.Ok(new
             {
                 staffId = u.StaffId, name = u.FullName, role = u.Role,
-                siteId = u.SiteId, permissions = RolePermissions.For(u.Role)
-            })
-            : Results.Unauthorized()).RequireAuthorization();
+                siteId = u.SiteId, permissions = RolePermissions.For(u.Role),
+                currency = co.Currency ?? "UGX", countryCode = co.Country ?? "UG"
+            });
+        }).RequireAuthorization();
     }
 }

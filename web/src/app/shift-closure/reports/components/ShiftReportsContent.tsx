@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { api } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
 import type { AttendantTenderRow, ShiftActivity, ShiftReportRow } from '@/types/api';
@@ -87,7 +88,7 @@ function toShiftRecord(r: ShiftReportRow): ShiftRecord {
 function fmt(n: number, dec = 2) {
   return n.toLocaleString('en-UG', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
-function fmtUgx(n: number) { return 'UGX ' + fmt(n, 2); }
+function fmtUgx(n: number) { return `${cur()} ` + fmt(n, 2); }
 function fmtL(n: number) { return fmt(n, 1) + ' L'; }
 
 const statusConfig = {
@@ -168,7 +169,7 @@ export default function ShiftReportsContent() {
   const handleExport = useCallback(() => {
     setExporting(true);
     setTimeout(() => {
-      const headers = ['Date', 'Shift', 'Opened by', 'Site', 'Metered sales (L)', 'Dip Consumed (L)', 'Gain/Loss (L)', 'Gain/Loss at cost (UGX)', 'Sales, fuel + shop (UGX)', 'Cash (UGX)', 'Electronic (UGX)', 'Credit (UGX)', 'Discounts (UGX)', 'Agreed prices (UGX)', 'Short (UGX)', 'Over (UGX)', 'Status'];
+      const headers = ['Date', 'Shift', 'Opened by', 'Site', 'Metered sales (L)', 'Dip Consumed (L)', 'Gain/Loss (L)', `Gain/Loss at cost (${cur()})`, `Sales, fuel + shop (${cur()})`, `Cash (${cur()})`, `Electronic (${cur()})`, `Credit (${cur()})`, `Discounts (${cur()})`, `Agreed prices (${cur()})`, `Short (${cur()})`, `Over (${cur()})`, 'Status'];
       const rows = filtered.map((r) => [r.date, r.shift, r.attendant, r.site, r.elecSales, r.dipConsumed, r.gainLoss, r.gainLossValue, r.totalSales, r.cashSales, r.electronic, r.credit, r.discounts, r.agreed, r.short, r.over, r.status]);
       // Quoted cells: a location like "Kiboga town, Hoima Rd" shifted every
       // column after it when cells were joined with bare commas. (W7)
@@ -410,12 +411,12 @@ export default function ShiftReportsContent() {
                 { label: 'Total Loss (L)', value: Math.abs(filtered.filter((r) => r.gainLoss < 0).reduce((s, r) => s + r.gainLoss, 0)), unit: 'L', color: '#ef4444' },
                 { label: 'Net Gain/Loss (L)', value: totals.gainLoss, unit: 'L', color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
                 // At each tank's average cost -- this was litres x 1.589, a made-up price
-                { label: 'Net value at cost', value: totals.gainLossValue, unit: 'UGX ', color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
+                { label: 'Net value at cost', value: totals.gainLossValue, unit: `${cur()} `, color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
               ].map((item) => (
                 <div key={item.label} className="flex items-center justify-between p-3 rounded-lg" style={{ backgroundColor: 'var(--muted)' }}>
                   <span className="text-xs font-medium text-foreground">{item.label}</span>
                   <span className="text-sm font-bold font-mono-nums" style={{ color: item.color }}>
-                    {item.unit === 'UGX ' ? fmtUgx(item.value) : `${item.value >= 0 ? '+' : ''}${fmt(item.value, 1)} L`}
+                    {item.unit === `${cur()} ` ? fmtUgx(item.value) : `${item.value >= 0 ? '+' : ''}${fmt(item.value, 1)} L`}
                   </span>
                 </div>
               ))}
@@ -483,8 +484,8 @@ export default function ShiftReportsContent() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {[
               { label: 'Meter vs Dip Variance', value: totals.gainLoss, unit: 'L', desc: 'Electronic meter sales vs tank dip consumed', icon: 'BeakerIcon' },
-              { label: 'Total Cash Shorts', value: -totals.short, unit: 'UGX ', desc: 'Expected vs actual cash collected', icon: 'ExclamationTriangleIcon' },
-              { label: 'Discount Variance', value: totals.discounts, unit: 'UGX ', desc: 'Total discounts applied this period', icon: 'TagIcon' },
+              { label: 'Total Cash Shorts', value: -totals.short, unit: `${cur()} `, desc: 'Expected vs actual cash collected', icon: 'ExclamationTriangleIcon' },
+              { label: 'Discount Variance', value: totals.discounts, unit: `${cur()} `, desc: 'Total discounts applied this period', icon: 'TagIcon' },
             ].map((v) => (
               <div key={v.label} className="rounded-xl border p-5" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-2 mb-3">
@@ -492,7 +493,7 @@ export default function ShiftReportsContent() {
                   <p className="text-xs font-semibold text-foreground">{v.label}</p>
                 </div>
                 <p className="text-2xl font-bold font-mono-nums" style={{ color: v.value >= 0 ? '#22c55e' : '#ef4444' }}>
-                  {v.value >= 0 ? '+' : ''}{v.unit === 'UGX ' ? fmtUgx(v.value) : fmt(v.value, 1) + ' L'}
+                  {v.value >= 0 ? '+' : ''}{v.unit === `${cur()} ` ? fmtUgx(v.value) : fmt(v.value, 1) + ' L'}
                 </p>
                 <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>{v.desc}</p>
               </div>
@@ -508,7 +509,7 @@ export default function ShiftReportsContent() {
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                    {['Date', 'Shift', 'Opened by', 'Meter/Dip Var (L)', 'Cash Short (UGX)', 'Discounts (UGX)', 'Status'].map((h) => (
+                    {['Date', 'Shift', 'Opened by', 'Meter/Dip Var (L)', `Cash Short (${cur()})`, `Discounts (${cur()})`, 'Status'].map((h) => (
                       <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
                     ))}
                   </tr>
@@ -611,12 +612,12 @@ export default function ShiftReportsContent() {
                   { label: 'Metered sales', value: totals.elecSales, unit: 'L' },
                   { label: 'Dip Consumed', value: totals.dipConsumed, unit: 'L' },
                   { label: 'Net Gain / Loss', value: totals.gainLoss, unit: 'L', bold: true, color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
-                  { label: 'Value at average cost', value: totals.gainLossValue, unit: 'UGX ', color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
+                  { label: 'Value at average cost', value: totals.gainLossValue, unit: `${cur()} `, color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between py-1.5" style={{ borderBottom: '1px dashed var(--border)' }}>
                     <span className={`text-sm ${row.bold ? 'font-bold' : ''} text-foreground`}>{row.label}</span>
                     <span className={`text-sm font-mono-nums ${row.bold ? 'font-bold' : ''}`} style={{ color: row.color ?? 'var(--foreground)' }}>
-                      {row.unit === 'UGX '
+                      {row.unit === `${cur()} `
                         ? (row.value >= 0 ? '+' : '') + fmtUgx(row.value)
                         : (row.value >= 0 ? '+' : '') + fmt(row.value, 1) + ' L'}
                     </span>
@@ -645,8 +646,8 @@ export default function ShiftReportsContent() {
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
                   {activity.pumpTests} pump test(s), {activity.pumpTestLitres.toLocaleString()} L ·
                   {' '}{activity.ownUseDraws} own-use draw(s), {activity.ownUseLitres.toLocaleString()} L ·
-                  {' '}{activity.creditSales} credit sale(s), UGX {activity.creditValue.toLocaleString()} ·
-                  {' '}{activity.drySales} shop sale(s), UGX {activity.dryValue.toLocaleString()} ·
+                  {' '}{activity.creditSales} credit sale(s), {cur()} {activity.creditValue.toLocaleString()} ·
+                  {' '}{activity.drySales} shop sale(s), {cur()} {activity.dryValue.toLocaleString()} ·
                   {' '}{activity.handovers} handover(s)
                 </p>
                 <div className="space-y-1">
@@ -654,7 +655,7 @@ export default function ShiftReportsContent() {
                     <p key={i} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
                       <span className="text-foreground">{new Date(it.at).toLocaleTimeString()}</span> · {it.kind.toLowerCase().replace(/_/g, ' ')}
                       {' '}· {it.description}{it.litres !== null ? ` · ${it.litres.toLocaleString()} L` : ''}
-                      {it.amount !== null ? ` · UGX ${it.amount.toLocaleString()}` : ''} · {it.recordedBy}
+                      {it.amount !== null ? ` · ${cur()} ${it.amount.toLocaleString()}` : ''} · {it.recordedBy}
                     </p>
                   ))}
                 </div>

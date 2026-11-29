@@ -178,6 +178,32 @@ check('the depot manager\'s pack holds only the depot', r.status === 200
 r = await ho.get(`/api/reports/directors?from=${year - 1}-01-01&to=${year}-12-31`);
 check('head office\'s pack holds every site', r.status === 200 && (r.data.sites ?? []).length >= 2, `${(r.data?.sites ?? []).length} sites`);
 
+// ---- a company anywhere in East Africa ------------------------------------------
+// Kenya: blank currency and clock take the country's own; a new site keeps the
+// company's clock, not Kampala's; a currency FCMS does not keep books in is refused.
+const stamp = Date.now().toString(36).slice(-5).toUpperCase();
+r = await adm.post('/api/v1/organisation/companies', {
+  name: `Nakuru Fuels ${stamp}`, legalName: null, registrationNo: null, taxId: null,
+  countryCode: 'KE', baseCurrency: '', timezone: '',
+  headOfficeName: 'Nakuru head office', headOfficeAddress: null,
+  headOfficeEmployeeNo: `NK${stamp}`, headOfficeManagerName: 'Wanjiru Kamau', headOfficePhone: null,
+});
+const ke = r.data;
+check('a Kenyan company keeps its books in Kenya shillings, on Nairobi time',
+  r.status === 200 && ke?.baseCurrency === 'KES' && ke?.timezone === 'Africa/Nairobi',
+  `${r.status} ${ke?.baseCurrency} ${ke?.timezone} ${r.code ?? ''}`);
+if (ke?.id) {
+  r = await adm.post('/api/v1/organisation/sites', { companyId: ke.id, code: `NK${stamp}`, name: 'Nakuru Town',
+    kind: 'STATION', address: null, timezone: '', dayStartsAt: '06:00:00', revenueTarget: null });
+  const tz = r.status === 200 ? sql(`SELECT timezone FROM site WHERE code = 'NK${stamp}'`) : '';
+  check('its new station keeps the company\'s clock', tz === 'Africa/Nairobi', `${r.status} ${tz} ${r.code ?? ''}`);
+}
+r = await adm.post('/api/v1/organisation/companies', {
+  name: `Bad Currency ${stamp}`, countryCode: 'UG', baseCurrency: 'XYZ', timezone: '',
+  headOfficeName: 'HO', headOfficeEmployeeNo: `BC${stamp}`, headOfficeManagerName: 'Test Person',
+});
+check('a currency FCMS does not keep books in is refused', r.status === 422 && r.code === 'CURRENCY_NOT_SUPPORTED', `${r.status} ${r.code ?? ''}`);
+
 fs.mkdirSync('out', { recursive: true });
 fs.writeFileSync('out/FLOW.json', JSON.stringify(results, null, 2));
 const failed = results.filter((x) => !x.ok).length;

@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 import { usePaged } from '@/lib/usePaged';
 import { businessToday } from '@/lib/dates';
@@ -128,7 +129,7 @@ export default function LossesContent() {
               {/* a loss is shown negative, a gain positive, nothing as 0 (it read "+-0") */}
               {Math.abs(totalLoss) < 0.05 ? '0' : totalLoss < 0 ? `-${fmt(-totalLoss)}` : `+${fmt(totalLoss)}`} L
               <span className="text-xs font-normal" style={{ color: 'var(--muted-foreground)' }}>
-                {' '}worth UGX {fmt(Math.abs(totalValue))}
+                {' '}worth {cur()} {fmt(Math.abs(totalValue))}
               </span>
             </p>
             <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>

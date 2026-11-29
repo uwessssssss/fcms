@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 import { useCan } from '@/lib/useCan';
 import { businessToday } from '@/lib/dates';
@@ -188,7 +189,7 @@ export default function DepotContent() {
       const pr = c.number('price', sale.unitPrice, 'The price per litre', { positive: true });
       if (l !== null && tk && l > tk.currentLitres) c.error('litres', `${tk.code} holds ${Math.round(tk.currentLitres).toLocaleString()} L on the book - this load is more than that`);
       if (l !== null && pr !== null && cust && sale.terms === 'CREDIT' && l * pr > cust.headroom)
-        c.warn('customer', `UGX ${fmt(l * pr)} is over ${cust.name}'s credit left (UGX ${fmt(Math.max(0, cust.headroom))}) - it will be flagged`);
+        c.warn('customer', `${cur()} ${fmt(l * pr)} is over ${cust.name}'s credit left (${cur()} ${fmt(Math.max(0, cust.headroom))}) - it will be flagged`);
       out.load = c.issues;
     }
     { // a transfer to a station
@@ -293,8 +294,8 @@ export default function DepotContent() {
             {[
               ['Loads out', `${day.loads}`],
               ['Litres out', `${fmt(day.litresOut)} L`],
-              ['Revenue', `UGX ${fmt(day.revenue)}`],
-              ['Margin', `UGX ${fmt(day.margin)}`],
+              ['Revenue', `${cur()} ${fmt(day.revenue)}`],
+              ['Margin', `${cur()} ${fmt(day.margin)}`],
               ['Below cost', `${day.loadsBelowCost}`],
               ['Transferred', `${fmt(day.transferLitres)} L`],
             ].map(([k, v]) => (
@@ -351,7 +352,7 @@ export default function DepotContent() {
                 const amount = Number(sale.litres) * Number(sale.unitPrice);
                 return cust && sale.terms === 'CREDIT' && amount > 0 && amount > cust.headroom ? (
                   <p className="text-xs font-semibold" style={{ color: '#ef4444' }}>
-                    This load of UGX {fmt(amount)} is over {cust.name}&apos;s remaining credit of UGX {fmt(Math.max(0, cust.headroom))}.
+                    This load of {cur()} {fmt(amount)} is over {cust.name}&apos;s remaining credit of {cur()} {fmt(Math.max(0, cust.headroom))}.
                     It will be recorded and flagged - decide before the truck is loaded.
                   </p>
                 ) : null;
@@ -515,7 +516,7 @@ export default function DepotContent() {
           {belowCost.map((b) => (
             <p key={b.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
               <span className="text-foreground">{b.invoiceNo}</span> · {b.customerName} · {fmt(b.litres)} L {b.productCode}
-              {' '}at {fmt(b.unitPrice)} against cost {fmt(b.unitCost)} · <span style={{ color: '#ef4444' }}>UGX {fmt(b.margin)}</span>
+              {' '}at {fmt(b.unitPrice)} against cost {fmt(b.unitCost)} · <span style={{ color: '#ef4444' }}>{cur()} {fmt(b.margin)}</span>
             </p>
           ))}
         </div>
@@ -527,7 +528,7 @@ export default function DepotContent() {
           {transfers.map((t) => (
             <p key={t.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
               <span className="text-foreground">{t.reference}</span> · {fmt(t.litres)} L {t.productCode} · {t.fromTank} → {t.toSite} {t.toTank}
-              {' '}· UGX {fmt(t.value)} at cost
+              {' '}· {cur()} {fmt(t.value)} at cost
             </p>
           ))}
           {transfers.length === 0 && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>None.</p>}
@@ -537,7 +538,7 @@ export default function DepotContent() {
           {history.map((h) => (
             <p key={h.shiftId} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
               <span className="text-foreground">{h.businessDate}</span> · {h.loads} loads · {fmt(h.litresOut)} L
-              {' '}· margin <span style={{ color: h.margin < 0 ? '#ef4444' : 'var(--foreground)' }}>UGX {fmt(h.margin)}</span>
+              {' '}· margin <span style={{ color: h.margin < 0 ? '#ef4444' : 'var(--foreground)' }}>{cur()} {fmt(h.margin)}</span>
               {h.state !== 'OPEN' ? '' : ' · open'}
             </p>
           ))}

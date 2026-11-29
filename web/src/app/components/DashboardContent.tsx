@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
 import type { AlertRow, DashboardOverview, SiteOverviewRow } from '@/types/api';
 import { downloadCsv } from '@/lib/csv';
@@ -115,7 +116,7 @@ const alertTypeConfig = {
 function formatCurrency(v: number) {
   // Shillings. This formatted every dashboard figure as pounds sterling, in the
   // en-GB locale, inherited from the template -- on a business in Uganda.
-  return `UGX ${v.toLocaleString('en-UG', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  return `${cur()} ${v.toLocaleString('en-UG', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 }
 
 function formatLitres(v: number) {
@@ -473,7 +474,7 @@ export default function DashboardContent() {
             <div>
               <h3 className="text-sm font-semibold text-foreground">Revenue by Site — Last {selectedPeriod === 'month' ? 30 : 7} Days</h3>
               <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                Daily revenue (UGX) per site
+                Daily revenue ({cur()}) per site
               </p>
             </div>
           </div>

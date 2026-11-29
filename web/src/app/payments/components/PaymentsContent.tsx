@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { usePaged } from '@/lib/usePaged';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
@@ -208,7 +209,7 @@ export default function PaymentsContent() {
     c.required('bank', bank.bankName, 'The bank');
     c.required('slip', bank.slipNo, 'The slip number');
     if (amt !== null && onHandNow !== null && amt > onHandNow)
-      c.warn('amount', `UGX ${amt.toLocaleString()} is more than the UGX ${Math.round(onHandNow).toLocaleString()} the station holds on the books - check the amount, or record where the extra cash came from`);
+      c.warn('amount', `${cur()} ${amt.toLocaleString()} is more than the ${cur()} ${Math.round(onHandNow).toLocaleString()} the station holds on the books - check the amount, or record where the extra cash came from`);
     return c.issues;
   }, [bank, onHandNow]);
 
@@ -274,7 +275,7 @@ export default function PaymentsContent() {
                 the positive days only, which counted cash already banked on a
                 later day as still sitting in the station. */}
             <p className="text-sm font-semibold text-foreground">
-              Cash in the station: UGX {ugx(cashPos[0].runningOnHand)} not yet banked
+              Cash in the station: {cur()} {ugx(cashPos[0].runningOnHand)} not yet banked
             </p>
             <div className="mt-2 space-y-1">
               {cashPos.map((c) => (
@@ -321,8 +322,8 @@ export default function PaymentsContent() {
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Mobile Money Total', value: `UGX ${fmt(mmTotal)}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
-          { label: 'Visa/Card Total', value: `UGX ${fmt(visaTotal)}`, icon: 'CreditCardIcon', color: '#3b82f6' },
+          { label: 'Mobile Money Total', value: `${cur()} ${fmt(mmTotal)}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
+          { label: 'Visa/Card Total', value: `${cur()} ${fmt(visaTotal)}`, icon: 'CreditCardIcon', color: '#3b82f6' },
           { label: 'Transactions', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: '#22c55e' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
@@ -414,7 +415,7 @@ export default function PaymentsContent() {
                       <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: 'var(--muted-foreground)' }}>{r.customerPhone ?? '—'}</td>
                       <td className="px-4 py-3 text-xs text-foreground">{r.grade}</td>
                       <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{r.litres} L</td>
-                      <td className="px-4 py-3 font-mono-nums text-xs font-semibold text-foreground">UGX {fmt(r.amount)}</td>
+                      <td className="px-4 py-3 font-mono-nums text-xs font-semibold text-foreground">{cur()} {fmt(r.amount)}</td>
                       <td className="px-4 py-3">
                         {/* Edit and Delete only ever refused: a tender is part of an
                             attendant's cash-up and is corrected there. (D2) */}
@@ -452,7 +453,7 @@ export default function PaymentsContent() {
                       <div className="flex-1">
                         <div className="flex justify-between items-center mb-1">
                           <span className="text-xs font-medium text-foreground">{p.name}</span>
-                          <span className="text-xs font-mono-nums font-semibold text-foreground">UGX {fmt(total)}</span>
+                          <span className="text-xs font-mono-nums font-semibold text-foreground">{cur()} {fmt(total)}</span>
                         </div>
                         <div className="w-full h-2 rounded-full" style={{ backgroundColor: 'var(--muted)' }}>
                           <div className="h-full rounded-full transition-all" style={{ width: `${maxTotal > 0 ? (total / maxTotal) * 100 : 0}%`, backgroundColor: p.color }} />
@@ -486,7 +487,7 @@ export default function PaymentsContent() {
                       <div className="flex-1">
                         <div className="flex justify-between items-center mb-1">
                           <span className="text-xs font-medium text-foreground">{bank}</span>
-                          <span className="text-xs font-mono-nums font-semibold text-foreground">UGX {fmt(total)}</span>
+                          <span className="text-xs font-mono-nums font-semibold text-foreground">{cur()} {fmt(total)}</span>
                         </div>
                         <div className="w-full h-2 rounded-full" style={{ backgroundColor: 'var(--muted)' }}>
                           <div className="h-full rounded-full" style={{ width: `${maxTotal > 0 ? (total / maxTotal) * 100 : 0}%`, backgroundColor: '#3b82f6' }} />
@@ -560,7 +561,7 @@ export default function PaymentsContent() {
               <input type="number" value={form.litres || ''} onChange={e => setForm(f => ({ ...f, litres: Number(e.target.value) }))} className="input-field w-full text-sm" placeholder="0" min="0" />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Amount (UGX)</label>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Amount ({cur()})</label>
               <input type="number" value={form.amount || ''} onChange={e => setForm(f => ({ ...f, amount: Number(e.target.value) }))} className="input-field w-full text-sm" placeholder="0" min="0" />
             </div>
           </div>

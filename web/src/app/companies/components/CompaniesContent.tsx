@@ -52,12 +52,29 @@ const EMPTY: CompanyForm = {
   headOfficeAddress: '',
 };
 
+// The countries FCMS is set up for (the server and the database allow the
+// same), each with the currency its companies keep books in by default.
 const COUNTRIES = [
   { code: 'UG', name: 'Uganda', currency: 'UGX', tz: 'Africa/Kampala' },
   { code: 'KE', name: 'Kenya', currency: 'KES', tz: 'Africa/Nairobi' },
   { code: 'TZ', name: 'Tanzania', currency: 'TZS', tz: 'Africa/Dar_es_Salaam' },
   { code: 'RW', name: 'Rwanda', currency: 'RWF', tz: 'Africa/Kigali' },
+  { code: 'BI', name: 'Burundi', currency: 'BIF', tz: 'Africa/Bujumbura' },
   { code: 'SS', name: 'South Sudan', currency: 'SSP', tz: 'Africa/Juba' },
+  { code: 'CD', name: 'DR Congo', currency: 'CDF', tz: 'Africa/Lubumbashi' },
+];
+
+// What a company may keep its books in: the countries' own, and US dollars,
+// in which fuel is often priced in South Sudan and the DRC.
+const CURRENCIES = [
+  { code: 'UGX', name: 'Uganda shilling' },
+  { code: 'KES', name: 'Kenya shilling' },
+  { code: 'TZS', name: 'Tanzania shilling' },
+  { code: 'RWF', name: 'Rwanda franc' },
+  { code: 'BIF', name: 'Burundi franc' },
+  { code: 'SSP', name: 'South Sudanese pound' },
+  { code: 'CDF', name: 'Congolese franc' },
+  { code: 'USD', name: 'US dollar' },
 ];
 
 function fmt(n: number): string {
@@ -118,8 +135,8 @@ export default function CompaniesContent() {
         kind: siteForm.kind,
         address: siteForm.address.trim() || null,
         // The company's own zone, not the browser's: which day a shift belongs
-        // to is decided where the fuel is sold.
-        timezone: 'Africa/Kampala',
+        // to is decided where the fuel is sold. It was Kampala for every company.
+        timezone: siteFor.timezone,
         // When the trading day starts. A station running a night shift needs
         // this, or the night's takings land on the wrong date.
         dayStartsAt: `${siteForm.dayStartsAt}:00`,
@@ -443,18 +460,26 @@ export default function CompaniesContent() {
               ))}
             </select>
             <span className="block text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>
-              Sets the currency and time zone; both stay editable.
+              Sets the currency and the clock its sites keep.
             </span>
           </label>
 
           <label className="block">
             <span className="block text-sm font-medium mb-1.5">Currency</span>
-            <input
+            <select
               className="input-field"
               value={form.baseCurrency}
-              onChange={(e) => setForm({ ...form, baseCurrency: e.target.value.toUpperCase() })}
-              maxLength={3}
-            />
+              onChange={(e) => setForm({ ...form, baseCurrency: e.target.value })}
+            >
+              {CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name} ({c.code})
+                </option>
+              ))}
+            </select>
+            <span className="block text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>
+              Every figure in this company is kept and shown in it.
+            </span>
           </label>
         </div>
 

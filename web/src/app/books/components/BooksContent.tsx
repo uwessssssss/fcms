@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 /**
  * The books (migrations 610/620): reconciliations, receivables, trial
@@ -117,8 +118,8 @@ function Reconciliations() {
               <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
                 <td className={td + ' font-medium'}>{c.control}</td>
                 <td className={td} style={muted}>{c.detail}</td>
-                <td className={td + ' text-right tabular-nums'}>{c.unit === 'UGX' ? n2(c.ledger) : `${n2(c.ledger)} ${c.unit}`}</td>
-                <td className={td + ' text-right tabular-nums'}>{c.record === null ? '—' : c.unit === 'UGX' ? n2(c.record) : `${n2(c.record)} ${c.unit}`}</td>
+                <td className={td + ' text-right tabular-nums'}>{c.unit === cur() ? n2(c.ledger) : `${n2(c.ledger)} ${c.unit}`}</td>
+                <td className={td + ' text-right tabular-nums'}>{c.record === null ? '—' : c.unit === cur() ? n2(c.record) : `${n2(c.record)} ${c.unit}`}</td>
                 <td className={td + ' text-right tabular-nums'} style={{ color: c.ok === false ? '#ef4444' : undefined }}>
                   {c.difference === null ? '—' : n2(c.difference)}
                 </td>

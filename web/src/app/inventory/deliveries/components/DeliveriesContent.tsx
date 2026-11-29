@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
 import type { ShiftSummary, TankInventoryRow } from '@/types/api';
@@ -289,7 +290,7 @@ export default function DeliveriesContent() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Cost Price (UGX/Litre)</label>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Cost Price ({cur()}/Litre)</label>
                   <input type="number" value={form.costPricePerLitre || ''} onChange={e => updateForm('costPricePerLitre', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" placeholder="e.g. 4200" min="0" />
                 </div>
                 <div>
@@ -383,7 +384,7 @@ export default function DeliveriesContent() {
         {[
           { label: 'Total Deliveries', value: String(filtered.length), icon: 'TruckIcon', color: 'var(--primary)' },
           { label: 'Volume Received', value: `${fmt(totalVolume / 1000, 1)}k L`, icon: 'BeakerIcon', color: '#3b82f6' },
-          { label: 'Total Cost', value: `UGX ${fmt(totalCost / 1000000, 1)}M`, icon: 'BanknotesIcon', color: '#f59e0b' },
+          { label: 'Total Cost', value: `${cur()} ${fmt(totalCost / 1000000, 1)}M`, icon: 'BanknotesIcon', color: '#f59e0b' },
           { label: 'Net Gain/Loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' },
         ].map(card => (
           <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>

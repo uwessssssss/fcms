@@ -113,6 +113,7 @@ MIGRATIONS=(
   740_no_director_coded.sql      # the Director refusal, coded for the screen
   750_supplier_balance_by_site.sql  # billed against paid at the same site
   760_books_by_business_day.sql     # journals dated by the business day
+  770_company_currency.sql          # the company's own currency and clock
 )
 
 ensure_ledger() {

@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 /**
  * Agreed prices for one credit customer (migration 600).
@@ -137,7 +138,7 @@ export default function CustomerPricesModal({ customerId, customerName, onClose 
               <option value="fixed">Fixed</option>
             </select>
             <div className="flex-1">
-              <input type="number" placeholder={form.kind === 'fixed' ? 'UGX per litre' : 'e.g. 80 or -150'}
+              <input type="number" placeholder={form.kind === 'fixed' ? `${cur()} per litre` : 'e.g. 80 or -150'}
                      className="input-field w-full text-xs" style={fieldStyle(issues, 'value', tried)} value={form.value}
                      onChange={(e) => setForm({ ...form, value: e.target.value })} />
               <FieldIssues issues={issues} field="value" tried={tried} />
@@ -172,7 +173,7 @@ export default function CustomerPricesModal({ customerId, customerName, onClose 
             <table className="w-full text-xs">
               <thead>
                 <tr style={muted}>
-                  <th className="text-left py-1">Product</th><th className="text-right">UGX / L</th>
+                  <th className="text-left py-1">Product</th><th className="text-right">{cur()} / L</th>
                   <th className="text-left pl-3">From</th><th className="text-left">Until</th><th />
                 </tr>
               </thead>

@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
 import { api, ApiError } from '@/lib/api';
@@ -217,7 +218,7 @@ export default function ExpensesContent() {
   };
 
   const handleExport = () => {
-    const headers = ['Date', 'Site', 'Category', 'Description', 'Amount (UGX)', 'Payment Method', 'Approved By', 'Receipt'];
+    const headers = ['Date', 'Site', 'Category', 'Description', `Amount (${cur()})`, 'Payment Method', 'Approved By', 'Receipt'];
     const rows = filtered.map((e) => [e.date, e.site, e.category, e.description, e.amount, pmLabel[e.paymentMethod], e.approvedBy, e.receipt]);
     // Quoted cells: a location like "Kiboga town, Hoima Rd" shifted every
     // column after it when cells were joined with bare commas. (W7)
@@ -250,10 +251,10 @@ export default function ExpensesContent() {
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Expenses', value: `UGX ${fmt(totalAmount)}`, icon: 'BanknotesIcon', color: '#ef4444' },
-          { label: 'Today', value: `UGX ${fmt(filtered.filter(e => e.date === businessToday()).reduce((s,e)=>s+e.amount,0))}`, icon: 'CalendarDaysIcon', color: 'var(--primary)' },
-          { label: 'Cash Paid', value: `UGX ${fmt(filtered.filter(e=>e.paymentMethod==='cash').reduce((s,e)=>s+e.amount,0))}`, icon: 'BanknotesIcon', color: '#22c55e' },
-          { label: 'Mobile Money', value: `UGX ${fmt(filtered.filter(e=>e.paymentMethod==='mobile_money').reduce((s,e)=>s+e.amount,0))}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
+          { label: 'Total Expenses', value: `${cur()} ${fmt(totalAmount)}`, icon: 'BanknotesIcon', color: '#ef4444' },
+          { label: 'Today', value: `${cur()} ${fmt(filtered.filter(e => e.date === businessToday()).reduce((s,e)=>s+e.amount,0))}`, icon: 'CalendarDaysIcon', color: 'var(--primary)' },
+          { label: 'Cash Paid', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='cash').reduce((s,e)=>s+e.amount,0))}`, icon: 'BanknotesIcon', color: '#22c55e' },
+          { label: 'Mobile Money', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='mobile_money').reduce((s,e)=>s+e.amount,0))}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
@@ -316,7 +317,7 @@ export default function ExpensesContent() {
                     <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: 'var(--muted)', color: 'var(--foreground)' }}>{exp.category}</span>
                   </td>
                   <td className="px-4 py-3 text-xs text-foreground max-w-[280px] whitespace-normal break-words" title={exp.description}>{exp.description}</td>
-                  <td className="px-4 py-3 font-mono-nums text-xs font-semibold text-foreground">UGX {fmt(exp.amount)}</td>
+                  <td className="px-4 py-3 font-mono-nums text-xs font-semibold text-foreground">{cur()} {fmt(exp.amount)}</td>
                   <td className="px-4 py-3">
                     <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: `${pmColor[exp.paymentMethod]}20`, color: pmColor[exp.paymentMethod] }}>{pmLabel[exp.paymentMethod]}</span>
                   </td>
@@ -349,7 +350,7 @@ export default function ExpensesContent() {
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
                   <td colSpan={5} className="px-4 py-3 text-xs font-bold text-foreground">TOTAL ({filtered.length} expenses)</td>
-                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#ef4444' }}>UGX {fmt(totalAmount)}</td>
+                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#ef4444' }}>{cur()} {fmt(totalAmount)}</td>
                   <td colSpan={4} />
                 </tr>
               </tfoot>
@@ -393,7 +394,7 @@ export default function ExpensesContent() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Amount (UGX)</label>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Amount ({cur()})</label>
               <input type="number" value={form.amount || ''} onChange={e => setForm(f => ({ ...f, amount: Number(e.target.value) }))} className="input-field w-full text-sm" placeholder="0" min="0" />
             </div>
             <div>

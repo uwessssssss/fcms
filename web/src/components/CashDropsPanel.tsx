@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 /**
  * Cash drops to the safe during an open shift (migration 580).
@@ -83,7 +84,7 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
         witnessId: form.witnessId,
         bookRef: form.bookRef.trim() || null,
       }, { submission: `cash-drop:${shiftId}` });
-      showToast(`Drop of UGX ${fmt(Number(form.amount))} recorded`, 'success');
+      showToast(`Drop of ${cur()} ${fmt(Number(form.amount))} recorded`, 'success');
       setForm((f) => ({ ...f, attendantId: '', amount: '', bookRef: '' }));
       setTried(false);
       await load();
@@ -120,7 +121,7 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
         <h2 className="text-sm font-semibold text-foreground">Cash drops to the safe</h2>
         <p className="text-xs" style={muted}>
           Drop cash as it builds up, witnessed.
-          {data && data.cap > 0 && <> Nobody should carry more than <b>UGX {fmt(data.cap)}</b> between drops.</>}
+          {data && data.cap > 0 && <> Nobody should carry more than <b>{cur()} {fmt(data.cap)}</b> between drops.</>}
           {' '}At close, only the cash still held is counted by hand.
         </p>
       </div>
@@ -131,7 +132,7 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
         <div className="flex flex-wrap gap-2">
           {people.map((p) => (
             <span key={p.id} className="text-[11px] px-2 py-1 rounded-md border" style={{ borderColor: 'var(--border)' }}>
-              {p.name}: <b>UGX {fmt(dropped(p.id))}</b> dropped
+              {p.name}: <b>{cur()} {fmt(dropped(p.id))}</b> dropped
             </span>
           ))}
         </div>
@@ -148,7 +149,7 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
           <FieldIssues issues={issues} field="attendantId" tried={tried} />
         </div>
         <div>
-          <input type="number" min={0} placeholder="Amount (UGX)" className="input-field w-full text-xs"
+          <input type="number" min={0} placeholder={`Amount (${cur()})`} className="input-field w-full text-xs"
                  style={fieldStyle(issues, 'amount', tried)}
                  value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
           <FieldIssues issues={issues} field="amount" tried={tried} />
@@ -183,7 +184,7 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
             <thead>
               <tr style={muted}>
                 <th className="text-left py-1">#</th><th className="text-left">Time</th>
-                <th className="text-left">Attendant</th><th className="text-right">UGX</th>
+                <th className="text-left">Attendant</th><th className="text-right">{cur()}</th>
                 <th className="text-left pl-3">Witness</th><th className="text-left">Book</th><th />
               </tr>
             </thead>

@@ -1,4 +1,5 @@
 'use client';
+import { cur, moneyPlaces } from '@/lib/currency';
 import { useStatement, field, num } from '@/lib/useStatement';
 import { useSiteOptions } from '@/lib/useSites';
 import type { DailyLossRow, DivergenceRow } from '@/types/api';
@@ -60,7 +61,7 @@ function toDailySummary(r: Record<string, unknown>): DailySummary {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function fmt(n: number, dec = 0) { return n.toLocaleString('en-UG', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
-function fmtUGX(n: number) { return 'UGX ' + fmt(n); }
+function fmtUGX(n: number) { return `${cur()} ` + fmt(n, moneyPlaces()); }
 
 const reportMenu: { key: ReportType; label: string; icon: string; group: string; description: string }[] = [
   { key: 'daily', label: 'Daily Statement', icon: 'CalendarDaysIcon', group: 'Statements', description: 'Full daily sales, payments & reconciliation' },
@@ -256,7 +257,7 @@ export default function FullReportsContent() {
           rows = filteredDaily.map(d => [d.date, d.site, d.totalSales, d.cashSales, d.mobileMoney, d.visa, d.credit, d.discounts, d.expenses, d.litresSold, d.gainLoss, d.short]);
           break;
         case 'stock': case 'gainloss':
-          headers = ['Grade', 'Opening Stock', 'Received', 'Sold', 'Closing Stock', 'Gain/Loss (L)', 'Gain/Loss Value (UGX)', 'Price/L'];
+          headers = ['Grade', 'Opening Stock', 'Received', 'Sold', 'Closing Stock', 'Gain/Loss (L)', `Gain/Loss Value (${cur()})`, 'Price/L'];
           rows = stockData.map(s => [s.grade, s.openingStock, s.received, s.sold, s.closingStock, s.gainLoss, s.gainLossValue, s.price]);
           break;
         case 'pump':
@@ -553,9 +554,9 @@ export default function FullReportsContent() {
                         <td className="font-mono-nums text-xs text-foreground">{fmt(s.closingStock)} L</td>
                         <td><GainLossBadge value={s.gainLoss} /></td>
                         <td className="font-mono-nums text-xs font-semibold" style={{ color: s.gainLossValue >= 0 ? '#00D4A0' : '#F43F5E' }}>
-                          {s.gainLossValue >= 0 ? '+' : ''}UGX {fmt(Math.abs(s.gainLossValue))}
+                          {s.gainLossValue >= 0 ? '+' : ''}{cur()} {fmt(Math.abs(s.gainLossValue), moneyPlaces())}
                         </td>
-                        <td className="font-mono-nums text-xs text-foreground">UGX {fmt(s.price)}</td>
+                        <td className="font-mono-nums text-xs text-foreground">{cur()} {fmt(s.price, moneyPlaces())}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -568,7 +569,7 @@ export default function FullReportsContent() {
                       <td className="font-mono-nums text-xs font-bold text-foreground">{fmt(stockData.reduce((s, d) => s + d.closingStock, 0))} L</td>
                       <td><GainLossBadge value={stockData.reduce((s, d) => s + d.gainLoss, 0)} /></td>
                       <td className="font-mono-nums text-sm font-bold" style={{ color: stockData.reduce((s, d) => s + d.gainLossValue, 0) >= 0 ? '#00D4A0' : '#F43F5E' }}>
-                        {stockData.reduce((s, d) => s + d.gainLossValue, 0) >= 0 ? '+' : ''}UGX {fmt(Math.abs(stockData.reduce((s, d) => s + d.gainLossValue, 0)))}
+                        {stockData.reduce((s, d) => s + d.gainLossValue, 0) >= 0 ? '+' : ''}{cur()} {fmt(Math.abs(stockData.reduce((s, d) => s + d.gainLossValue, 0)), moneyPlaces())}
                       </td>
                       <td />
                     </tr>
@@ -661,7 +662,7 @@ export default function FullReportsContent() {
                             {fmt(variancePct, 2)}%
                           </td>
                           <td className="font-mono-nums text-xs font-semibold" style={{ color: valueImpact >= 0 ? '#00D4A0' : '#F43F5E' }}>
-                            {valueImpact >= 0 ? '+' : ''}UGX {fmt(Math.abs(valueImpact))}
+                            {valueImpact >= 0 ? '+' : ''}{cur()} {fmt(Math.abs(valueImpact), moneyPlaces())}
                           </td>
                           <td>
                             <span
@@ -697,7 +698,7 @@ export default function FullReportsContent() {
                       <tr key={`${d.date}-${d.site}`}>
                         <td className="text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>{d.date}</td>
                         <td className="text-xs font-semibold text-foreground">{d.site}</td>
-                        <td className="font-mono-nums text-xs font-semibold" style={{ color: '#F43F5E' }}>UGX {fmt(d.expenses)}</td>
+                        <td className="font-mono-nums text-xs font-semibold" style={{ color: '#F43F5E' }}>{cur()} {fmt(d.expenses, moneyPlaces())}</td>
                         <td className="font-mono-nums text-xs" style={{ color: 'var(--muted-foreground)' }}>{fmt(d.totalSales ? (d.expenses / d.totalSales) * 100 : 0, 1)}%</td>
                       </tr>
                     ))}
@@ -724,7 +725,7 @@ export default function FullReportsContent() {
                       <tr key={`${d.date}-${d.site}`}>
                         <td className="text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>{d.date}</td>
                         <td className="text-xs font-semibold text-foreground">{d.site}</td>
-                        <td className="font-mono-nums text-xs font-semibold" style={{ color: '#A78BFA' }}>UGX {fmt(d.credit)}</td>
+                        <td className="font-mono-nums text-xs font-semibold" style={{ color: '#A78BFA' }}>{cur()} {fmt(d.credit, moneyPlaces())}</td>
                         <td className="font-mono-nums text-xs" style={{ color: 'var(--muted-foreground)' }}>{fmt(d.totalSales ? (d.credit / d.totalSales) * 100 : 0, 1)}%</td>
                       </tr>
                     ))}
@@ -751,11 +752,11 @@ export default function FullReportsContent() {
                       <tr key={`${d.date}-${d.site}`}>
                         <td className="text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>{d.date}</td>
                         <td className="text-xs font-semibold text-foreground">{d.site}</td>
-                        <td className="font-mono-nums text-xs" style={{ color: '#00D4A0' }}>UGX {fmt(d.cashSales)}</td>
-                        <td className="font-mono-nums text-xs" style={{ color: '#F59E0B' }}>UGX {fmt(d.mobileMoney)}</td>
-                        <td className="font-mono-nums text-xs" style={{ color: '#60A5FA' }}>UGX {fmt(d.visa)}</td>
-                        <td className="font-mono-nums text-xs" style={{ color: '#A78BFA' }}>UGX {fmt(d.credit)}</td>
-                        <td className="font-mono-nums text-xs font-bold text-foreground">UGX {fmt(d.totalSales)}</td>
+                        <td className="font-mono-nums text-xs" style={{ color: '#00D4A0' }}>{cur()} {fmt(d.cashSales, moneyPlaces())}</td>
+                        <td className="font-mono-nums text-xs" style={{ color: '#F59E0B' }}>{cur()} {fmt(d.mobileMoney, moneyPlaces())}</td>
+                        <td className="font-mono-nums text-xs" style={{ color: '#60A5FA' }}>{cur()} {fmt(d.visa, moneyPlaces())}</td>
+                        <td className="font-mono-nums text-xs" style={{ color: '#A78BFA' }}>{cur()} {fmt(d.credit, moneyPlaces())}</td>
+                        <td className="font-mono-nums text-xs font-bold text-foreground">{cur()} {fmt(d.totalSales, moneyPlaces())}</td>
                       </tr>
                     ))}
                   </tbody>

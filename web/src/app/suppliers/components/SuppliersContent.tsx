@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 
 import { useCan } from '@/lib/useCan';
 import { businessToday } from '@/lib/dates';
@@ -109,7 +110,7 @@ export default function SuppliersContent() {
     const amt = c.number('amount', pay.amount, 'The amount paid', { positive: true });
     if (amt !== null && sup && amt > Math.max(0, sup.balance))
       c.warn('amount', sup.balance > 0
-        ? `UGX ${fmt(amt)} is more than the UGX ${fmt(sup.balance)} owed to ${sup.name} - the extra becomes a prepayment`
+        ? `${cur()} ${fmt(amt)} is more than the ${cur()} ${fmt(sup.balance)} owed to ${sup.name} - the extra becomes a prepayment`
         : `Nothing is owed to ${sup.name} - this whole payment is a prepayment`);
     return c.issues;
   }, [pay, suppliers, fmt]);
@@ -137,7 +138,7 @@ export default function SuppliersContent() {
       <div>
         <h1 className="text-xl font-semibold text-foreground">Suppliers</h1>
         <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>
-          UGX {fmt(owed)} owed across {suppliers.length} supplier(s)
+          {cur()} {fmt(owed)} owed across {suppliers.length} supplier(s)
           {suppliers.some((s) => s.overdue) ? ' - some overdue' : ''}.
         </p>
       </div>
@@ -343,7 +344,7 @@ export default function SuppliersContent() {
                   <tr key={k} className="border-t" style={{ borderColor: 'var(--border)' }}>
                     <td className={`p-2 ${strong ? 'font-semibold text-foreground' : ''}`} style={strong ? undefined : { color: 'var(--muted-foreground)' }}>{k}</td>
                     <td className={`p-2 text-right ${strong ? 'font-bold' : ''}`} style={{ color: v < 0 && strong ? '#ef4444' : 'var(--foreground)' }}>
-                      UGX {fmt(v)}
+                      {cur()} {fmt(v)}
                     </td>
                   </tr>
                 ))}

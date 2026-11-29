@@ -1,4 +1,5 @@
 'use client';
+import { cur, moneyPlaces } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { api, ApiError } from '@/lib/api';
 import type { DryItemView } from '@/types/api';
@@ -300,11 +301,11 @@ export default function OtherStocksContent() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Cost Price (UGX)</label>
+                <label className="block text-xs font-medium text-foreground mb-1">Cost Price ({cur()})</label>
                 <input className="input-field" type="number" value={form.costPrice} onChange={e => updateForm('costPrice', Number(e.target.value))} />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Selling Price (UGX)</label>
+                <label className="block text-xs font-medium text-foreground mb-1">Selling Price ({cur()})</label>
                 <input className="input-field" type="number" value={form.sellingPrice} onChange={e => updateForm('sellingPrice', Number(e.target.value))} />
               </div>
               <div>
@@ -355,8 +356,8 @@ export default function OtherStocksContent() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Retail value', value: `UGX ${fmt(totalValue)}`, icon: 'ArchiveBoxIcon', color: 'var(--primary)' },
-          { label: 'Sold this month', value: `UGX ${fmt(totalSalesValue)}`, icon: 'BanknotesIcon', color: '#60A5FA' },
+          { label: 'Retail value', value: `${cur()} ${fmt(totalValue, moneyPlaces())}`, icon: 'ArchiveBoxIcon', color: 'var(--primary)' },
+          { label: 'Sold this month', value: `${cur()} ${fmt(totalSalesValue, moneyPlaces())}`, icon: 'BanknotesIcon', color: '#60A5FA' },
           { label: 'Low Stock Items', value: String(lowStock), icon: 'ExclamationTriangleIcon', color: lowStock > 0 ? '#F59E0B' : 'var(--primary)' },
         ].map(kpi => (
           <div key={kpi.label} className="card p-4" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)' }}>

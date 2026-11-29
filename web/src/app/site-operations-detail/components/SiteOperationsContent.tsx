@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { api } from '@/lib/api';
 import type {
   AlertRow,
@@ -350,7 +351,7 @@ export default function SiteOperationsContent() {
                 <div className="flex items-center gap-1.5">
                   <Icon name="BanknotesIcon" size={12} className="text-primary" />
                   <span className="text-xs font-mono-nums font-semibold text-foreground">
-                    UGX {fmt(totalRevToday)}
+                    {cur()} {fmt(totalRevToday)}
                   </span>
                   <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>today</span>
                 </div>
@@ -365,7 +366,7 @@ export default function SiteOperationsContent() {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button className="btn-secondary text-sm" onClick={() => downloadCsv(`${siteData.siteName || 'site'}-sales-by-shift-${localDate()}.csv`,
-                ['Shift', 'Opened', 'Closed', 'State', 'Litres', 'Revenue (UGX)'],
+                ['Shift', 'Opened', 'Closed', 'State', 'Litres', `Revenue (${cur()})`],
                 shiftSales.map((x) => [shiftName(x), x.openedAt, x.closedAt ?? '', x.state, x.litres, x.revenue]))}>
               <Icon name="ArrowDownTrayIcon" size={15} />
               Export Report
@@ -412,7 +413,7 @@ export default function SiteOperationsContent() {
           {/* KPI Row */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { label: 'Today\'s Revenue', value: `UGX ${fmt(totalRevToday)}`, icon: 'BanknotesIcon', color: 'var(--primary)' },
+              { label: 'Today\'s Revenue', value: `${cur()} ${fmt(totalRevToday)}`, icon: 'BanknotesIcon', color: 'var(--primary)' },
               { label: 'Litres Dispensed', value: `${(totalLitresToday / 1000).toFixed(1)}k L`, icon: 'BeakerIcon', color: '#60A5FA' },
               { label: 'Active Pumps', value: `${activePumpsCount} / ${pumps.length}`, icon: 'BoltIcon', color: '#A78BFA' },
               { label: 'Open Alerts', value: String(openAlertsCount), icon: 'BellAlertIcon', color: openAlertsCount > 0 ? '#F59E0B' : 'var(--primary)' },
@@ -499,7 +500,7 @@ export default function SiteOperationsContent() {
                     <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
                       <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Today</span>
                       <span className="text-xs font-mono-nums font-semibold text-foreground">
-                        UGX {fmt(pump.totalRevToday)} · {fmt(pump.totalLitresToday)} L
+                        {cur()} {fmt(pump.totalRevToday)} · {fmt(pump.totalLitresToday)} L
                       </span>
                     </div>
                   </div>

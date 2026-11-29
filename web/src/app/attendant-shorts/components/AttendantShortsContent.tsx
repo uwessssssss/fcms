@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
 import { ApiError, api } from '@/lib/api';
@@ -82,7 +83,7 @@ const EMPTY_FORM = {
   site: '',
 };
 
-function fmt(n: number) { return 'UGX ' + n.toLocaleString('en-UG'); }
+function fmt(n: number) { return `${cur()} ` + n.toLocaleString('en-UG'); }
 
 const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
   pending: { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
@@ -442,17 +443,17 @@ export default function AttendantShortsContent() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Expected (UGX)</label>
+                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Expected ({cur()})</label>
                   <input type="number" className={inputCls} style={inputStyle} value={form.expectedAmount} onChange={e => setForm(p => ({ ...p, expectedAmount: Number(e.target.value) }))} min={0} />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Actual (UGX)</label>
+                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Actual ({cur()})</label>
                   <input type="number" className={inputCls} style={inputStyle} value={form.actualAmount} onChange={e => setForm(p => ({ ...p, actualAmount: Number(e.target.value) }))} min={0} />
                 </div>
               </div>
               <div className="p-3 rounded-xl" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Calculated Short</p>
-                <p className="text-xl font-bold" style={{ color: '#ef4444' }}>UGX {Math.max(0, form.expectedAmount - form.actualAmount).toLocaleString('en-UG')}</p>
+                <p className="text-xl font-bold" style={{ color: '#ef4444' }}>{cur()} {Math.max(0, form.expectedAmount - form.actualAmount).toLocaleString('en-UG')}</p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>

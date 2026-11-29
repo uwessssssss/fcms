@@ -1,4 +1,5 @@
 'use client';
+import { cur } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
 import type { DashboardOverview, SiteOverviewRow } from '@/types/api';
@@ -86,7 +87,7 @@ function fmt(n: number) {
 }
 
 function fmtGbp(n: number) {
-  return 'UGX ' + fmt(n);
+  return `${cur()} ` + fmt(n);
 }
 
 
@@ -138,7 +139,7 @@ export default function ReportsContent() {
     setExporting(true);
     setTimeout(() => {
       const headers = [
-        'Site', 'Location', 'Status', 'Revenue (UGX)', 'Target (UGX)', 'vs Target (%)', 'Litres Dispensed',
+        'Site', 'Location', 'Status', `Revenue (${cur()})`, `Target (${cur()})`, 'vs Target (%)', 'Litres Dispensed',
       ];
       const rows = filtered.map((s) => [
         s.name, s.location, s.status,

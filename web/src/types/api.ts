@@ -241,6 +241,8 @@ export interface CompanyRow {
   registrationNo: string | null;
   countryCode: string;
   baseCurrency: string;
+  /** The company's clock: a new site takes it. */
+  timezone: string;
   headOfficeId: string | null;
   headOfficeName: string | null;
   siteCount: number;

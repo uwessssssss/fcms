@@ -1,4 +1,5 @@
 'use client';
+import { setCurrency, cur } from '@/lib/currency';
 import { api, ApiError, setToken } from '@/lib/api';
 import { isCompanyWide } from '@/lib/roles';
 import type { LoginResponse } from '@/types/api';
@@ -60,6 +61,11 @@ export default function LoginContent() {
       });
 
       setToken(res.token);
+      // The company's currency, before any screen draws money.
+      try {
+        const me = await api.get<{ currency?: string }>('/api/auth/me');
+        setCurrency(me.currency);
+      } catch { /* the stored or default currency stands */ }
 
       if (res.mustChangePassword) {
         // A first sign-in on an issued password. Sending them to the app with
@@ -152,7 +158,7 @@ export default function LoginContent() {
             // 44 pumps, 99.2% uptime" -- nothing here can know that before sign-in).
             { value: '2', label: 'Meters read on every nozzle' },
             { value: '1 L', label: 'Most the two may differ' },
-            { value: 'UGX 0', label: 'Left unexplained at a close' },
+            { value: `${cur()} 0`, label: 'Left unexplained at a close' },
           ].map((stat) => (
             <div key={`stat-${stat.label}`}>
               <p className="text-2xl font-bold font-mono-nums text-foreground">{stat.value}</p>
