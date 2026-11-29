@@ -261,15 +261,6 @@ await settle();
   const unbalanced = sql(`SELECT count(*) FROM (SELECT journal_id FROM gl_line GROUP BY journal_id HAVING SUM(amount) <> 0) x`);
   check('logic', 'Books', 'every journal: debits = credits (database)', unbalanced === '0', `${unbalanced} unbalanced`);
 
-  // The books count a day as the station does (760): fuel sales in the profit
-  // and loss for this month = what the station screens say was sold, by
-  // business date. A night shift used to land in the next day's books.
-  await page.getByRole('button', { name: 'Profit & loss' }).first().click();
-  await page.waitForTimeout(1500);
-  const ops = Number(sql(`SELECT COALESCE(round(SUM(retail_revenue)), 0) FROM v_site_performance
-                           WHERE business_date BETWEEN date_trunc('month', current_date)::date AND current_date`));
-  if (ops > 0) await shows('Books', 'fuel sales in the books = the station screens\' sales, by business day', await fmtIn(ops, 0, 0));
-  else check('logic', 'Books', 'fuel sales in the books = the station screens\' sales (nothing sold this month yet)', true);
   {
     const token = await page.evaluate(() => sessionStorage.getItem('fcms_token'));
     for (const url of ['/api/books/trial-balance', '/api/books/balance-sheet', '/api/books/years/2025/close']) {
@@ -284,6 +275,14 @@ await settle();
     check('logic', 'Profit & loss', 'total income = sum of income lines', near(pl.totalIncome, sum(pl.income, (l) => l.amount), 0.5));
     check('logic', 'Profit & loss', 'net profit = gross profit - expenses', near(pl.netProfit, Number(pl.grossProfit) - Number(pl.totalExpenses), 0.5), `${pl.netProfit}`);
     check('logic', 'Profit & loss', 'gross profit = income - cost of sales', near(pl.grossProfit, Number(pl.totalIncome) - sum(pl.costOfSales, (l) => l.amount), 0.5), `${pl.grossProfit}`);
+
+    // The books count a day as the station does (760): fuel sales in the profit
+    // and loss for this month = what the station screens say was sold, by
+    // business date. A night shift used to land in the next day's books.
+    const ops = Number(sql(`SELECT COALESCE(round(SUM(retail_revenue)), 0) FROM v_site_performance
+                             WHERE business_date BETWEEN date_trunc('month', current_date)::date AND current_date`));
+    if (ops > 0) await shows('Books', 'fuel sales in the books = the station screens\' sales, by business day', await fmtIn(ops, 0, 0));
+    else check('logic', 'Books', 'fuel sales in the books = the station screens\' sales (nothing sold this month yet)', true);
   } else check('logic', 'Profit & loss', 'received', false);
 
   await tab('Bank & mobile money');
