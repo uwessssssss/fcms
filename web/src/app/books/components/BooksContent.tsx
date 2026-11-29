@@ -9,6 +9,7 @@
  * a check. Postings happen as the operations happen; the only things done
  * here by hand are a manual journal, a reversal and closing a month.
  */
+import { usePaged } from '@/lib/usePaged';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isCompanyWide } from '@/lib/roles';
 import { api, ApiError } from '@/lib/api';
@@ -284,6 +285,7 @@ function Journals({ accounts }: { accounts: AccountRow[] }) {
     () => api.get<JournalRow[]>(`/api/books/journals?from=${from}&to=${to}${source ? `&source=${source}` : ''}`));
   const [open, setOpen] = useState<JournalRow | null>(null);
   const [lines, setLines] = useState<JournalLineRow[] | null>(null);
+  const { visible: journals, more: moreJournals } = usePaged(data ?? []);
   const [reason, setReason] = useState('');
   const [newJ, setNewJ] = useState(false);
 
@@ -324,7 +326,7 @@ function Journals({ accounts }: { accounts: AccountRow[] }) {
             <th className={th + ' text-right'}>Amount</th><th className={th} />
           </tr></thead>
           <tbody>
-            {(data ?? []).map((j) => (
+            {journals.map((j) => (
               <tr key={j.id} className="border-t cursor-pointer hover:opacity-80" style={{ borderColor: 'var(--border)' }}
                   onClick={() => void show(j)}>
                 <td className={td}>{j.postingDate.slice(0, 10)}</td>
@@ -338,6 +340,7 @@ function Journals({ accounts }: { accounts: AccountRow[] }) {
             ))}
           </tbody>
         </table>
+        {moreJournals}
       </div>
       {(data?.length ?? 0) >= 500 && <p className="text-[11px]" style={muted}>The latest 500 — narrow the dates or the source.</p>}
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { usePaged } from '@/lib/usePaged';
 import { businessToday } from '@/lib/dates';
 import React, { useCallback, useEffect, useState } from 'react';
 
@@ -38,6 +39,7 @@ export default function LossesContent() {
   const [tab, setTab] = useState<'stock' | 'meters'>('stock');
   const [daily, setDaily] = useState<DailyLossRow[]>([]);
   const [divergence, setDivergence] = useState<DivergenceRow[]>([]);
+  const { visible: divShown, more: moreDiv } = usePaged(divergence);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -204,7 +206,7 @@ export default function LossesContent() {
               </tr>
             </thead>
             <tbody>
-              {divergence.map((r, i) => (
+              {divShown.map((r, i) => (
                 <tr key={`${r.businessDate}-${r.nozzleLabel}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}>
                   <td className="p-3">{r.businessDate}</td>
                   <td className="p-3">{r.nozzleLabel} · {r.productCode}</td>
@@ -236,6 +238,7 @@ export default function LossesContent() {
               )}
             </tbody>
           </table>
+          {moreDiv}
         </div>
       )}
     </div>

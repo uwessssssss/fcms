@@ -1,4 +1,5 @@
 'use client';
+import { usePaged } from '@/lib/usePaged';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
 import { api, ApiError } from '@/lib/api';
@@ -147,6 +148,8 @@ export default function PaymentsContent() {
     return true;
   });
 
+  // The list pages; the totals above it count every row.
+  const { visible, more: moreRows } = usePaged(filtered);
   const mmTotal = filtered.filter(r => r.type === 'mobile_money').reduce((s, r) => s + r.amount, 0);
   const visaTotal = filtered.filter(r => r.type === 'visa').reduce((s, r) => s + r.amount, 0);
   const totalLitres = filtered.reduce((s, r) => s + r.litres, 0);
@@ -386,11 +389,11 @@ export default function PaymentsContent() {
                 {filtered.length === 0 && (
                   <tr><td colSpan={12} className="px-4 py-6 text-xs text-center" style={{ color: 'var(--muted-foreground)' }}>No mobile money or card takings in this period.</td></tr>
                 )}
-                {filtered.map((r, i) => {
+                {visible.map((r, i) => {
                   const sc = statusConfig[r.status] ?? { ...Object.values(statusConfig)[0], label: String(r.status) };   // unknown value: neutral, not a crash
                   const provColor = r.type === 'mobile_money' ? getProviderColor(r.provider) : '#3b82f6';
                   return (
-                    <tr key={r.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
+                    <tr key={r.id} style={{ borderBottom: i < visible.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3">
                         <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: sc.bg, color: sc.color }}>{sc.label}</span>
                       </td>
@@ -423,6 +426,7 @@ export default function PaymentsContent() {
               </tbody>
             </table>
           </div>
+          {moreRows}
         </div>
       )}
 

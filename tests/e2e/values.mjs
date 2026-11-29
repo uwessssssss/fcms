@@ -284,6 +284,18 @@ await settle();
   }
 }
 
+// ---- long lists page instead of running on ----------------------------------
+for (const [route, label] of [['/payments', 'Payments'], ['/books', 'Books'], ['/losses', 'Losses']]) {
+  await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
+  try { await page.waitForLoadState('networkidle', { timeout: 15000 }); } catch { /* polls */ }
+  if (route === '/books') await page.getByRole('button', { name: /Journals/ }).first().click().catch(() => {});
+  if (route === '/losses') await page.getByRole('button', { name: /Meter divergence/ }).first().click().catch(() => {});
+  await page.waitForTimeout(1200);
+  const rows = await page.locator('main table tbody tr').count();
+  const pager = await page.getByText(/^Showing \d+ of \d+$/).count();
+  check('display', label, 'a long list shows at most 50 rows, with Show more', rows <= 52 && (rows < 50 || pager > 0), `${rows} rows, pager ${pager}`);
+}
+
 // ---- other roles: what each may see and do --------------------------------
 for (const [who, ip] of [['AUD01', '10.30.0.2'], ['ACC01', '10.30.0.3']]) {
   const c2 = await browser.newContext({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { 'X-Forwarded-For': ip } });
