@@ -21,6 +21,8 @@ interface StockItem {
   openingStock: number;
   received: number;
   sold: number;
+  /** At the prices actually rung up (prices change during a month). */
+  soldValue?: number;
   closingStock: number;
   reorderLevel: number;
   supplier: string;
@@ -58,7 +60,8 @@ function toStockItem(r: DryItemView): StockItem {
     sellingPrice: r.unitPrice ?? 0,
     openingStock: 0,
     received: 0,
-    sold: 0,
+    sold: r.soldThisMonth ?? 0,
+    soldValue: r.soldValueThisMonth ?? 0,
     closingStock: r.onHand,
     reorderLevel: r.reorderLevel,
     supplier: '',
@@ -143,7 +146,7 @@ export default function OtherStocksContent() {
   // each receipt). Valued at cost it read UGX 0 for everything. (W3)
   const totalValue = filtered.reduce((sum, s) => sum + s.closingStock * s.sellingPrice, 0);
   const lowStock = filtered.filter(s => s.closingStock <= s.reorderLevel).length;
-  const totalSalesValue = filtered.reduce((sum, s) => sum + s.sold * s.sellingPrice, 0);
+  const totalSalesValue = filtered.reduce((sum, s) => sum + (s.soldValue ?? s.sold * s.sellingPrice), 0);
 
   const openAdd = () => {
     setEditId(null);
@@ -203,9 +206,6 @@ export default function OtherStocksContent() {
         showToast((e as ApiError).message, 'error');
       }
       return;
-    }
-    if (form.sold > 0) {
-      flagProblem('p0', 'Sales are not typed in — they come from shop receipts, so the count follows the till'); return;
     }
     if (!(form.received > 0)) {
       flagProblem('p0', 'Enter how many were received'); return;
@@ -316,8 +316,9 @@ export default function OtherStocksContent() {
                 <input className="input-field" type="number" value={form.received} onChange={e => updateForm('received', Number(e.target.value))} />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Sold</label>
-                <input className="input-field" type="number" value={form.sold} onChange={e => updateForm('sold', Number(e.target.value))} />
+                {/* Not typed: sales come from shop receipts, so the count follows the till. */}
+                <label className="block text-xs font-medium text-foreground mb-1">Sold this month</label>
+                <div className="input-field font-mono-nums" style={{ opacity: 0.7 }} title="From shop receipts">{fmt(form.sold)}</div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Reorder Level</label>
@@ -355,7 +356,7 @@ export default function OtherStocksContent() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { label: 'Retail value', value: `UGX ${fmt(totalValue)}`, icon: 'ArchiveBoxIcon', color: 'var(--primary)' },
-          { label: 'Sales Value', value: `UGX ${fmt(totalSalesValue)}`, icon: 'BanknotesIcon', color: '#60A5FA' },
+          { label: 'Sold this month', value: `UGX ${fmt(totalSalesValue)}`, icon: 'BanknotesIcon', color: '#60A5FA' },
           { label: 'Low Stock Items', value: String(lowStock), icon: 'ExclamationTriangleIcon', color: lowStock > 0 ? '#F59E0B' : 'var(--primary)' },
         ].map(kpi => (
           <div key={kpi.label} className="card p-4" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)' }}>

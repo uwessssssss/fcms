@@ -22,6 +22,10 @@ public sealed class DryItemView
     public bool IsCylinder { get; set; }
     public string? CylinderState { get; set; }
     public Guid? ExchangePairId { get; set; }
+    /// <summary>Sold at the site since the business month began.</summary>
+    public decimal SoldThisMonth { get; set; }
+    /// <summary>What those sales were rung up at.</summary>
+    public decimal SoldValueThisMonth { get; set; }
 }
 
 public record DrySaleLineInput(Guid ItemId, decimal Qty, Guid? ExchangeInItemId);
@@ -94,7 +98,10 @@ public sealed class DryStockService
                    COALESCE(oh.on_hand, 0) <= i.reorder_level AND i.is_sellable AS NeedsReorder,
                    pr.unit_price AS UnitPrice,
                    i.is_cylinder AS IsCylinder, i.cylinder_state AS CylinderState,
-                   i.exchange_pair_id AS ExchangePairId
+                   i.exchange_pair_id AS ExchangePairId,
+                   -- The screen had "sold" fixed at 0, so Sales Value always read UGX 0.
+                   COALESCE(sm.qty, 0)   AS SoldThisMonth,
+                   COALESCE(sm.value, 0) AS SoldValueThisMonth
               FROM dry_item i
               LEFT JOIN v_dry_stock_on_hand oh
                      ON oh.item_id = i.id AND oh.site_id = @site
@@ -102,6 +109,12 @@ public sealed class DryStockService
                 SELECT unit_price FROM dry_price
                  WHERE item_id = i.id AND site_id = @site AND effective_from <= now()
                  ORDER BY effective_from DESC LIMIT 1) pr ON TRUE
+              LEFT JOIN LATERAL (
+                SELECT SUM(m.qty) AS qty, SUM(m.qty * COALESCE(m.unit_price, 0)) AS value
+                  FROM dry_movement m
+                 WHERE m.item_id = i.id AND m.site_id = @site AND m.kind = 'SALE_OUT'
+                   AND fn_business_date(m.site_id, m.occurred_at)
+                       >= date_trunc('month', fn_business_date(m.site_id, now()))::date) sm ON TRUE
              WHERE i.is_active
                AND (@category::text IS NULL OR i.category = @category)
              ORDER BY i.category, i.name

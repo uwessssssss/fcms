@@ -25,6 +25,7 @@ interface SiteReport {
   name: string;
   location: string;
   status: 'active' | 'fault' | 'offline';
+  criticalAlerts: number;
   revenue: number;
   revenueTarget: number;
   revenueVsTarget: number;
@@ -53,6 +54,7 @@ function toSiteReport(r: SiteOverviewRow): SiteReport {
     name: r.name,
     location: r.location,
     status: r.criticalAlerts > 0 ? 'fault' : r.nozzlesActive > 0 ? 'active' : 'offline',
+    criticalAlerts: r.criticalAlerts,
     revenue: r.todayRevenue,
     revenueTarget: r.revenueTarget ?? 0,
     revenueVsTarget:
@@ -334,7 +336,9 @@ export default function ReportsContent() {
 
                     {/* Status */}
                     <td className="px-4 py-3.5 whitespace-nowrap">
-                      <StatusBadge status={site.status} />
+                      <StatusBadge status={site.status}
+                        label={site.status === 'fault' ? `${site.criticalAlerts} critical alert${site.criticalAlerts === 1 ? '' : 's'}`
+                             : site.status === 'active' ? 'Trading' : undefined} />
                     </td>
 
                     {/* Revenue */}

@@ -141,6 +141,7 @@ function Reconciliations() {
 // database refuses it while any shift of that month is still open.
 function Closing({ differ }: { differ: number }) {
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [month, setMonth] = useState(today().slice(0, 7));
   const [busy, setBusy] = useState(false);
   const closeMonth = async () => {
@@ -153,6 +154,8 @@ function Closing({ differ }: { differ: number }) {
     } catch (e) { showToast((e as ApiError).message, 'error'); }
     finally { setBusy(false); }
   };
+  // The server lets only these two close a month; an auditor reads the books.
+  if (user?.role !== 'accountant' && user?.role !== 'head-office') return null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs rounded-lg border p-2" style={card}>
       <span style={muted}>Accountant or head office:</span>

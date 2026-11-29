@@ -12,6 +12,7 @@ copies it -- never an older copy.
 | `fn_close_depot_day` | function | `720_depot_day_local_date.sql` | 4 |
 | `v_site_performance` | view | `720_depot_day_local_date.sql` | 4 |
 | `fn_gl_controls_checked` | function | `690_station_records.sql` | 3 |
+| `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
 | `fn_weighted_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
 | `v_daily_stock_loss` | view | `420_daily_loss_is_a_change.sql` | 3 |
@@ -25,7 +26,6 @@ copies it -- never an older copy.
 | `fn_gl_close_period` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_close_year` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_manual_journal` | function | `650_security_hardening.sql` | 2 |
-| `fn_gl_post` | function | `630_bank_reconciliation.sql` | 2 |
 | `fn_gl_post_banking` | function | `630_bank_reconciliation.sql` | 2 |
 | `fn_gl_post_fuel_movement` | function | `700_returns_booked_once.sql` | 2 |
 | `fn_gl_reverse` | function | `650_security_hardening.sql` | 2 |

@@ -340,6 +340,11 @@ public sealed class BooksService
     public async Task ClosePeriodAsync(int year, int month, CancellationToken ct)
     {
         Require(null);
+        // The database allows only these two; say so here rather than let an
+        // auditor (who reads the books) reach it and get a server error.
+        if (!_user.Role.Equals("ACCOUNTANT", StringComparison.OrdinalIgnoreCase)
+            && !_user.Role.Equals("HEAD_OFFICE", StringComparison.OrdinalIgnoreCase))
+            throw new DomainException("NOT_AUTHORISED", "A month is closed by an accountant or head office.", 403);
         var conn = await _uow.ConnectionAsync(ct);
         try
         {

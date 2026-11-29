@@ -269,6 +269,10 @@ export interface DryItemView {
    * selling stock, which is why a cylinder swap does not reduce the count.
    */
   exchangePairId: string | null;
+  /** Sold at the site since the business month began. */
+  soldThisMonth: number;
+  /** What those sales were rung up at. */
+  soldValueThisMonth: number;
 }
 
 // --- equipment --------------------------------------------------------------

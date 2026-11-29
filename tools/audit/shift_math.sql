@@ -376,6 +376,19 @@ SELECT 'J1', 'journal', 'shift ' || s.id, 1, (SELECT count(*) FROM j_shift j WHE
   FROM s_closed s WHERE s.state IN ('APPROVED', 'POSTED')
    AND (SELECT count(*) FROM j_shift j WHERE j.shift_id = s.id) <> 1;
 
+-- The books count a day as the station does (760): the journal is dated by
+-- the shift's business date -- or, if that month was already closed, a later
+-- month. Before 760 a night shift went into the next day's books.
+INSERT INTO audit_count SELECT 'J4', 'journal', count(*), 'the shift''s journal is dated by its business date (a closed month hands on)' FROM j_shift;
+INSERT INTO audit
+SELECT 'J4', 'journal', 'shift ' || j.shift_id, NULL, NULL,
+       'business date ' || s.business_date || ', journal dated ' || g.posting_date
+  FROM j_shift j JOIN s_closed s ON s.id = j.shift_id JOIN gl_journal g ON g.id = j.journal_id
+ WHERE g.posting_date <> s.business_date
+   AND NOT (g.posting_date > s.business_date
+            AND EXISTS (SELECT 1 FROM gl_period p WHERE p.tenant_id = g.tenant_id AND p.closed_at IS NOT NULL
+                          AND p.period_start = date_trunc('month', s.business_date)::date));
+
 INSERT INTO audit_count SELECT 'J2', 'journal', count(*), 'fuel sales, shop sales, cash, credit, shortages in the journal = the shift''s own figures' FROM j_shift;
 INSERT INTO audit
 SELECT 'J2', 'journal', 'shift ' || j.shift_id || ' ' || k.code || ' ' || k.name, k.want,

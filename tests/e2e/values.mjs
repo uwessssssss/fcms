@@ -260,6 +260,16 @@ await settle();
     check('display', 'Books', `no ${gone} tab`, (await page.locator('main').getByText(gone, { exact: true }).count()) === 0);
   const unbalanced = sql(`SELECT count(*) FROM (SELECT journal_id FROM gl_line GROUP BY journal_id HAVING SUM(amount) <> 0) x`);
   check('logic', 'Books', 'every journal: debits = credits (database)', unbalanced === '0', `${unbalanced} unbalanced`);
+
+  // The books count a day as the station does (760): fuel sales in the profit
+  // and loss for this month = what the station screens say was sold, by
+  // business date. A night shift used to land in the next day's books.
+  await page.getByRole('button', { name: 'Profit & loss' }).first().click();
+  await page.waitForTimeout(1500);
+  const ops = Number(sql(`SELECT COALESCE(round(SUM(retail_revenue)), 0) FROM v_site_performance
+                           WHERE business_date BETWEEN date_trunc('month', current_date)::date AND current_date`));
+  if (ops > 0) await shows('Books', 'fuel sales in the books = the station screens\' sales, by business day', await fmtIn(ops, 0, 0));
+  else check('logic', 'Books', 'fuel sales in the books = the station screens\' sales (nothing sold this month yet)', true);
   {
     const token = await page.evaluate(() => sessionStorage.getItem('fcms_token'));
     for (const url of ['/api/books/trial-balance', '/api/books/balance-sheet', '/api/books/years/2025/close']) {
@@ -310,6 +320,7 @@ for (const [who, ip] of [['AUD01', '10.30.0.2'], ['ACC01', '10.30.0.3']]) {
     check('display', 'Suppliers', 'an auditor is offered no invoice or payment form', !(await at('/suppliers')).includes('Record an invoice'));
     check('display', 'Users', 'an auditor is offered no Create User', !(await at('/users')).includes('Create User'));
     check('display', 'Expenses', 'an auditor is offered no Add Expense', !(await at('/expenses')).includes('Add Expense'));
+    check('display', 'Books', 'an auditor is offered no Close month', !(await at('/books')).includes('Close month'));
   } else {
     const daily = await at('/full-reports');
     check('display', 'Reports', 'a station accountant\'s daily statement has the month\'s days', !daily.includes('No closed shifts in this period'),

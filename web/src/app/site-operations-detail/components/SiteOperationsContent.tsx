@@ -313,7 +313,7 @@ export default function SiteOperationsContent() {
       {/* Site Header */}
       <div
         className="card p-5"
-        style={{ borderColor: siteData.status === 'fault' ? 'rgba(245,158,11,0.3)' : siteData.status === 'active' ? 'rgba(0,212,160,0.2)' : 'rgba(239,68,68,0.3)', backgroundColor: 'var(--card)' }}
+        style={{ borderColor: siteData.status === 'fault' ? 'rgba(245,158,11,0.3)' : siteData.status === 'active' ? 'rgba(0,212,160,0.2)' : 'var(--border)', backgroundColor: 'var(--card)' }}
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -328,7 +328,7 @@ export default function SiteOperationsContent() {
                 <h1 className="text-xl font-semibold text-foreground">{siteData.siteName}</h1>
                 <StatusBadge
                   status={siteData.status === 'active' ? 'active' : siteData.status === 'fault' ? 'fault' : 'offline'}
-                  label={siteData.status === 'active' ? 'Operational' : siteData.status === 'fault' ? 'Attention Required' : 'Offline'}
+                  label={siteData.status === 'active' ? 'Trading' : siteData.status === 'fault' ? 'Needs attention' : 'No shift open'}
                 />
                 <span
                   className="text-xs px-2 py-0.5 rounded font-mono-nums"
