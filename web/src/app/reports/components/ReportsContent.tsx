@@ -185,7 +185,7 @@ export default function ReportsContent() {
             Performance Reports
           </h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-            Export {period} summaries by site — revenue, pump uptime, transactions &amp; fuel grade mix
+            Export {period} summaries by site — revenue, litres and open alerts
           </p>
         </div>
         <button
