@@ -11,11 +11,11 @@ copies it -- never an older copy.
 | `fn_close_shift` | function | `730_close_everything_in.sql` | 14 |
 | `fn_close_depot_day` | function | `720_depot_day_local_date.sql` | 4 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
+| `v_daily_stock_loss` | view | `780_loss_value_from_books.sql` | 4 |
 | `v_site_performance` | view | `720_depot_day_local_date.sql` | 4 |
 | `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
 | `fn_weighted_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
-| `v_daily_stock_loss` | view | `420_daily_loss_is_a_change.sql` | 3 |
 | `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
 | `fn_bank_post_statement_line` | function | `650_security_hardening.sql` | 2 |
 | `fn_capture_shift_prices` | function | `560_due_price_applies_at_open.sql` | 2 |

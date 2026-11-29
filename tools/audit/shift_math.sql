@@ -376,6 +376,19 @@ SELECT 'J1', 'journal', 'shift ' || s.id, 1, (SELECT count(*) FROM j_shift j WHE
   FROM s_closed s WHERE s.state IN ('APPROVED', 'POSTED')
    AND (SELECT count(*) FROM j_shift j WHERE j.shift_id = s.id) <> 1;
 
+-- A stock loss is worth what the books say (780): each posted tank-day on the
+-- Losses screen carries the value its shift's journal moved for that tank.
+INSERT INTO audit_count SELECT 'J5', 'journal', count(*), 'a loss on the Losses screen is valued as the books posted it' FROM j_shift;
+INSERT INTO audit
+SELECT 'J5', 'journal', 'tank ' || v.tank_code || ' on ' || v.business_date, g.value, v.loss_value, 'screen against journal'
+  FROM v_daily_stock_loss v
+  JOIN LATERAL (SELECT sum(l.amount) AS value FROM gl_line l JOIN gl_journal j ON j.id = l.journal_id
+                  JOIN gl_account a ON a.id = l.account_id JOIN shift s ON s.id::text = j.source_id
+                 WHERE j.source = 'shift' AND a.code = '1200' AND l.tank_id = v.tank_id
+                   AND s.business_date = v.business_date AND l.memo LIKE 'To the closing dip%'
+                HAVING count(*) > 0) g ON true
+ WHERE abs(g.value - v.loss_value) > 0.005;
+
 -- The books count a day as the station does (760): the journal is dated by
 -- the shift's business date -- or, if that month was already closed, a later
 -- month. Before 760 a night shift went into the next day's books.

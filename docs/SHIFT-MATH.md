@@ -91,4 +91,5 @@ clock).
 | T1-T2 | the tank's movements, once each, net of corrections; every variance outside tolerance flagged at its true size, none inside |
 | J1-J3 | one standing journal per approved shift; its sales, cash, credit and shortages are the shift's; the books leave the tank at its dip |
 | J4 | the shift's journal is dated by its business date, so the books count a day as the station does (a closed month hands on to the next open one) |
+| J5 | a loss on the Losses screen is valued exactly as the shift's journal posted it |
 | B1-B3 | a bulk sale is litres x price and leaves its tank once; a transfer leaves one tank and arrives in the other |

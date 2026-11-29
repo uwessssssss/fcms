@@ -114,6 +114,7 @@ MIGRATIONS=(
   750_supplier_balance_by_site.sql  # billed against paid at the same site
   760_books_by_business_day.sql     # journals dated by the business day
   770_company_currency.sql          # the company's own currency and clock
+  780_loss_value_from_books.sql     # a loss worth what the books say
 )
 
 ensure_ledger() {
