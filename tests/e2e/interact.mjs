@@ -28,13 +28,29 @@ const check = (name, ok, detail = '') => {
 };
 
 const browser = await chromium.launch();
+// Sign-in has twice hung in CI with nothing on screen. Each attempt records
+// what the login request answered; a hang is retried once and both answers
+// are printed, so the next one names its cause instead of ending the run.
 async function signIn(who, ip, viewport = { width: 1440, height: 900 }) {
-  const ctx = await browser.newContext({ viewport, extraHTTPHeaders: { 'X-Forwarded-For': ip } });
-  const page = await ctx.newPage();
-  await page.goto(BASE + '/sign-up-login-screen', { waitUntil: 'domcontentloaded' });
-  await page.fill('#email', who); await page.fill('#password', PASSWORD); await page.click('button[type="submit"]');
-  await page.waitForURL((u) => !u.pathname.startsWith('/sign-up-login-screen'), { timeout: 20000 });
-  return { ctx, page };
+  const seen = [];
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const ctx = await browser.newContext({ viewport, extraHTTPHeaders: { 'X-Forwarded-For': ip } });
+    const page = await ctx.newPage();
+    page.on('response', (r) => { if (/\/auth\/login/.test(r.url())) seen.push(`attempt ${attempt}: ${r.status()}`); });
+    page.on('requestfailed', (r) => { if (/\/auth\/login/.test(r.url())) seen.push(`attempt ${attempt}: failed ${r.failure()?.errorText}`); });
+    try {
+      await page.goto(BASE + '/sign-up-login-screen', { waitUntil: 'domcontentloaded' });
+      await page.fill('#email', who); await page.fill('#password', PASSWORD); await page.click('button[type="submit"]');
+      await page.waitForURL((u) => !u.pathname.startsWith('/sign-up-login-screen'), { timeout: 20000 });
+      if (attempt > 1) console.log(`NOTE  ${who} signed in on the second try; login answered: ${seen.join('; ') || 'nothing'}`);
+      return { ctx, page };
+    } catch (e) {
+      const said = (await page.locator('main, body').first().innerText().catch(() => '')).slice(0, 120).replace(/\s+/g, ' ');
+      seen.push(`attempt ${attempt}: no navigation; screen: "${said}"`);
+      await ctx.close();
+    }
+  }
+  throw new Error(`${who} could not sign in -- ${seen.join('; ')}`);
 }
 const settle = async (page) => {
   try { await page.waitForLoadState('networkidle', { timeout: 15000 }); } catch { /* polls */ }
