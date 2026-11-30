@@ -97,6 +97,9 @@ function fmt(n: number, dec = 2) {
 }
 function fmtUgx(n: number) { return `${cur()} ` + fmt(n, 2); }
 function fmtL(n: number) { return fmt(n, 1) + ' L'; }
+/** To the tenth shown: a loss of 0.04 L reads 0.0 L, not a red "-0.0 L". Display only. */
+function tenth(n: number) { const v = Math.round(n * 10) / 10; return v === 0 ? 0 : v; }
+function signedL(n: number) { const v = tenth(n); return `${v > 0 ? '+' : ''}${fmt(v, 1)} L`; }
 
 const statusConfig = {
   closed: { label: 'Closed', color: '#22c55e', bg: 'rgba(34,197,94,0.1)', icon: 'CheckCircleIcon' },
@@ -288,7 +291,7 @@ export default function ShiftReportsContent() {
           { label: 'Total Shifts', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: 'var(--primary)' },
           { label: 'Total Sales', value: fmtUgx(totals.totalSales), icon: 'BanknotesIcon', color: '#22c55e' },
           { label: 'Due after discounts', value: fmtUgx(totals.totalSales - totals.discounts - totals.agreed), icon: 'ReceiptPercentIcon', color: '#3b82f6' },
-          { label: 'Cumul. Gain/Loss', value: fmtL(Math.abs(totals.gainLoss)), icon: totals.gainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444', suffix: totals.gainLoss >= 0 ? 'GAIN' : 'LOSS' },
+          { label: 'Cumul. Gain/Loss', value: fmtL(Math.abs(totals.gainLoss)), icon: totals.gainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444', suffix: totals.gainLoss >= 0 ? 'GAIN' : 'LOSS' },
           { label: 'Total Shorts', value: fmtUgx(totals.short), icon: 'ExclamationTriangleIcon', color: totals.short > 0 ? '#ef4444' : '#22c55e' },
         ].map((card) => (
           <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
@@ -380,8 +383,8 @@ export default function ShiftReportsContent() {
                     <td className="px-4 py-2 text-xs">{r.site}</td>
                     <td className="px-4 py-2 text-xs font-mono-nums">{fmtL(g.litres)}</td>
                     <td className="px-4 py-2 text-xs font-mono-nums">{fmt(g.value, moneyPlaces())}</td>
-                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: g.varianceLitres < 0 ? '#ef4444' : undefined }}>
-                      {g.varianceLitres > 0 ? '+' : ''}{fmt(g.varianceLitres, 1)} L
+                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: tenth(g.varianceLitres) < 0 ? '#ef4444' : undefined }}>
+                      {signedL(g.varianceLitres)}
                     </td>
                   </tr>
                 ))}
@@ -397,8 +400,8 @@ export default function ShiftReportsContent() {
                     <td className="px-4 py-2 text-xs" colSpan={3}>Total, {gradeRows.length} shift{gradeRows.length === 1 ? '' : 's'}</td>
                     <td className="px-4 py-2 text-xs font-mono-nums">{fmtL(gradeTotal.litres)}</td>
                     <td className="px-4 py-2 text-xs font-mono-nums">{fmt(gradeTotal.value, moneyPlaces())}</td>
-                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: gradeTotal.variance < 0 ? '#ef4444' : undefined }}>
-                      {gradeTotal.variance > 0 ? '+' : ''}{fmt(gradeTotal.variance, 1)} L
+                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: tenth(gradeTotal.variance) < 0 ? '#ef4444' : undefined }}>
+                      {signedL(gradeTotal.variance)}
                     </td>
                   </tr>
                 </tfoot>
@@ -443,8 +446,8 @@ export default function ShiftReportsContent() {
                       <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{fmtL(r.elecSales)}</td>
                       <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{fmtL(r.dipConsumed)}</td>
                       <td className="px-4 py-3">
-                        <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: r.gainLoss >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: r.gainLoss >= 0 ? '#22c55e' : '#ef4444' }}>
-                          {r.gainLoss >= 0 ? '+' : ''}{fmt(r.gainLoss, 1)} L
+                        <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: tenth(r.gainLoss) >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: tenth(r.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                          {signedL(r.gainLoss)}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono-nums text-xs font-semibold text-foreground">{fmtUgx(r.totalSales)}</td>
@@ -465,8 +468,8 @@ export default function ShiftReportsContent() {
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold" style={{ color: 'var(--primary)' }}>{fmtL(totals.elecSales)}</td>
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold" style={{ color: 'var(--primary)' }}>{fmtL(totals.dipConsumed)}</td>
                   <td className="px-4 py-3">
-                    <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: totals.gainLoss >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' }}>
-                      {totals.gainLoss >= 0 ? '+' : ''}{fmt(totals.gainLoss, 1)} L
+                    <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: tenth(totals.gainLoss) >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                      {signedL(totals.gainLoss)}
                     </span>
                   </td>
                   <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#22c55e' }}>{fmtUgx(totals.totalSales)}</td>
@@ -498,19 +501,19 @@ export default function ShiftReportsContent() {
                       className="h-2 rounded-full"
                       style={{
                         width: `${Math.min(Math.abs(r.gainLoss) / 5 * 100, 100)}%`,
-                        backgroundColor: r.gainLoss >= 0 ? '#22c55e' : '#ef4444',
+                        backgroundColor: tenth(r.gainLoss) >= 0 ? '#22c55e' : '#ef4444',
                       }}
                     />
                   </div>
-                  <span className="text-xs font-bold font-mono-nums w-16 text-right" style={{ color: r.gainLoss >= 0 ? '#22c55e' : '#ef4444' }}>
-                    {r.gainLoss >= 0 ? '+' : ''}{fmt(r.gainLoss, 1)} L
+                  <span className="text-xs font-bold font-mono-nums w-16 text-right" style={{ color: tenth(r.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                    {signedL(r.gainLoss)}
                   </span>
                 </div>
               ))}
               <div className="pt-3 border-t flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
                 <span className="text-xs font-bold text-foreground">Cumulative</span>
-                <span className="text-sm font-bold font-mono-nums" style={{ color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' }}>
-                  {totals.gainLoss >= 0 ? '+' : ''}{fmt(totals.gainLoss, 1)} L
+                <span className="text-sm font-bold font-mono-nums" style={{ color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                  {signedL(totals.gainLoss)}
                 </span>
               </div>
             </div>
@@ -525,9 +528,9 @@ export default function ShiftReportsContent() {
               {[
                 { label: 'Total Gain (L)', value: filtered.filter((r) => r.gainLoss > 0).reduce((s, r) => s + r.gainLoss, 0), unit: 'L', color: '#22c55e' },
                 { label: 'Total Loss (L)', value: Math.abs(filtered.filter((r) => r.gainLoss < 0).reduce((s, r) => s + r.gainLoss, 0)), unit: 'L', color: '#ef4444' },
-                { label: 'Net Gain/Loss (L)', value: totals.gainLoss, unit: 'L', color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
+                { label: 'Net Gain/Loss (L)', value: totals.gainLoss, unit: 'L', color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
                 // At each tank's average cost -- this was litres x 1.589, a made-up price
-                { label: 'Net value at cost', value: totals.gainLossValue, unit: `${cur()} `, color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
+                { label: 'Net value at cost', value: totals.gainLossValue, unit: `${cur()} `, color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
               ].map((item) => (
                 <div key={item.label} className="flex items-center justify-between p-3 rounded-lg" style={{ backgroundColor: 'var(--muted)' }}>
                   <span className="text-xs font-medium text-foreground">{item.label}</span>
@@ -635,8 +638,8 @@ export default function ShiftReportsContent() {
                         <td className="px-4 py-3"><span className="text-xs font-medium px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--muted)', color: 'var(--foreground)' }}>{r.shift}</span></td>
                         <td className="px-4 py-3 text-xs text-foreground">{r.attendant}</td>
                         <td className="px-4 py-3">
-                          <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: r.gainLoss >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: r.gainLoss >= 0 ? '#22c55e' : '#ef4444' }}>
-                            {r.gainLoss >= 0 ? '+' : ''}{fmt(r.gainLoss, 1)} L
+                          <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: tenth(r.gainLoss) >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: tenth(r.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                            {signedL(r.gainLoss)}
                           </span>
                         </td>
                         <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: r.short > 0 ? '#ef4444' : '#22c55e' }}>
@@ -723,8 +726,8 @@ export default function ShiftReportsContent() {
                 {[
                   { label: 'Metered sales', value: totals.elecSales, unit: 'L' },
                   { label: 'Dip Consumed', value: totals.dipConsumed, unit: 'L' },
-                  { label: 'Net Gain / Loss', value: totals.gainLoss, unit: 'L', bold: true, color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
-                  { label: 'Value at average cost', value: totals.gainLossValue, unit: `${cur()} `, color: totals.gainLoss >= 0 ? '#22c55e' : '#ef4444' },
+                  { label: 'Net Gain / Loss', value: totals.gainLoss, unit: 'L', bold: true, color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
+                  { label: 'Value at average cost', value: totals.gainLossValue, unit: `${cur()} `, color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between py-1.5" style={{ borderBottom: '1px dashed var(--border)' }}>
                     <span className={`text-sm ${row.bold ? 'font-bold' : ''} text-foreground`}>{row.label}</span>
