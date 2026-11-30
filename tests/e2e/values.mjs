@@ -221,8 +221,12 @@ await settle();
   const lt = await text();
   const words = total <= -0.05 ? 'Fuel the books expect that the dips did not find' : total >= 0.05 ? 'More fuel than the books expect' : 'The tanks agree with the books';
   check('display', 'Losses', 'says loss or gain the database\'s way round', lt.includes(words), `${total.toFixed(2)} L: "${words}"`);
+  // The period the screen shows, from its own date fields. The calendar date was
+  // wrong here: at 01:00 in Kampala it is the 1st, but the station's business day
+  // (which starts in the morning) is still the last day of the month before.
+  const [pFrom, pTo] = await page.locator('main input[type="date"]').evaluateAll((els) => els.slice(0, 2).map((e) => e.value));
   const dbTotal = Number(sql(`SELECT COALESCE(SUM(loss_litres), 0) FROM v_daily_stock_loss
-                               WHERE business_date BETWEEN date_trunc('month', (now() AT TIME ZONE 'Africa/Kampala'))::date AND (now() AT TIME ZONE 'Africa/Kampala')::date`));
+                               WHERE business_date BETWEEN '${pFrom}' AND '${pTo}'`));
   check('truth', 'Losses', 'the period\'s total is every site\'s', near(total, dbTotal, 0.01), `${total} vs ${dbTotal}`);
 
   // Products: the price and cost the books hold, not UGX 0.

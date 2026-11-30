@@ -98,9 +98,10 @@ try {
   await page.goto(BASE + '/inventory/deliveries', { waitUntil: 'domcontentloaded' }); await settle();
   await page.getByRole('button', { name: 'Record Delivery' }).first().click();
   await page.waitForTimeout(300);
-  const modal = page.locator('div', { has: page.getByText('Record New Delivery', { exact: true }) }).last();
-  await modal.locator('select', { has: page.locator('option', { hasText: 'Choose the supplier' }) }).selectOption({ index: 1 });
-  await modal.locator('select', { has: page.locator('option', { hasText: 'AGO (Diesel)' }) })
+  await page.getByText('Record New Delivery', { exact: true }).waitFor({ timeout: 10000 });
+  // The form's own selects: the only ones offering a supplier and a fuel grade.
+  await page.locator('select', { has: page.locator('option', { hasText: 'Choose the supplier' }) }).first().selectOption({ index: 1 });
+  await page.locator('select', { has: page.locator('option', { hasText: 'AGO (Diesel)' }) }).first()
     .selectOption({ label: truckGrade === 'AGO' ? 'AGO (Diesel)' : 'PMS (Petrol)' });
   await page.getByPlaceholder('e.g. 4200').fill('4000');
   await page.getByPlaceholder('e.g. UAX 123K').fill('UBK 777E');

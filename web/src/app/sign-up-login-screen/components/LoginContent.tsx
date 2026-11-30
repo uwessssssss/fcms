@@ -221,6 +221,9 @@ export default function LoginContent() {
               </label>
               <input
                 id="email"
+                // Typed before the script runs, the form library empties it on
+                // start: the fields wait for the page, as the button does.
+                readOnly={!ready}
                 type="text"
                 autoComplete="username"
                 autoCapitalize="characters"
@@ -258,6 +261,7 @@ export default function LoginContent() {
               <div className="relative">
                 <input
                   id="password"
+                  readOnly={!ready}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   className="input-field pr-10"
