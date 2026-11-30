@@ -204,6 +204,27 @@ try {
     await ctx.close();
   }
 
+  // ---- 4. a word the reader may not know explains itself ----------------------
+  {
+    const { ctx, page } = await signIn('HO01', '10.70.0.1', { width: 390, height: 844 });
+    await go(page, '/losses');
+    const term = page.locator('[data-term="book"] button').first();
+    if (await term.count()) {
+      await term.click();
+      const tip = page.locator('[data-term-open]');
+      const text = (await tip.count()) ? await tip.innerText() : '';
+      check('tapping "Book" says what book stock is, on a phone', /should hold/.test(text), text.slice(0, 60));
+      const box = (await tip.count()) ? await tip.boundingBox() : null;
+      check('the explanation fits on a phone screen', !!box && box.x >= 0 && box.x + box.width <= 392, box ? `${Math.round(box.x)}+${Math.round(box.width)}` : 'none');
+      await page.screenshot({ path: `${OUT}/term-phone.png` });
+      await page.keyboard.press('Escape');
+      check('Esc closes the explanation', await page.locator('[data-term-open]').count() === 0);
+      // Tapping the word does not open the row it sits above.
+      check('the word does not navigate away', page.url().includes('/losses'), page.url().replace(BASE, ''));
+    } else check('the losses screen explains its words', false);
+    await ctx.close();
+  }
+
   // ---- a station sees only its own site ----------------------------------------
   {
     const { ctx, page } = await signIn('MGR01', '10.70.0.2');

@@ -1,4 +1,5 @@
 'use client';
+import Term from '@/components/ui/Term';
 import { cur, moneyPlaces } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
 import type {
@@ -1434,19 +1435,19 @@ export default function ShiftClosureContent() {
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="ExclamationTriangleIcon" size={16} style={{ color: '#ef4444' } as React.CSSProperties} />
-                <h2 className="text-sm font-semibold text-foreground">Cash Reconciliation & Shorts</h2>
+                <h2 className="text-sm font-semibold text-foreground">Cash reconciliation and shorts</h2>
               </div>
               <div className="p-5 space-y-3">
                 {[
-                  { label: preview ? 'Expected (meters, net of RTT)' : 'Expected so far (check with the server)', value: expectedShown, color: 'var(--foreground)' },
-                  { label: 'Actual Cash Counted', value: actualCashCounted, color: 'var(--foreground)' },
-                  { label: cashShort >= 0 ? 'Cash Short' : 'Cash Over', value: Math.abs(cashShort), color: cashShort > 0 ? '#ef4444' : '#22c55e' },
-                  { label: 'Total Discounts Given', value: totalDiscounts, color: '#f59e0b' },
-                  { label: 'Total Expenses', value: totalExpenses, color: '#f59e0b' },
-                  { label: 'Net Sales (after discounts)', value: netSales, color: '#22c55e' },
-                ].map(row => (
+                  { label: preview ? 'Expected (meters, net of RTT)' : 'Expected so far (check with the server)', term: 'expected' as const, value: expectedShown, color: 'var(--foreground)' },
+                  { label: 'Actual cash counted', value: actualCashCounted, color: 'var(--foreground)' },
+                  { label: cashShort >= 0 ? 'Cash short' : 'Cash over', term: 'short' as const, value: Math.abs(cashShort), color: cashShort > 0 ? '#ef4444' : '#22c55e' },
+                  { label: 'Total discounts given', value: totalDiscounts, color: '#f59e0b' },
+                  { label: 'Total expenses', value: totalExpenses, color: '#f59e0b' },
+                  { label: 'Net sales (after discounts)', value: netSales, color: '#22c55e' },
+                ].map((row: { label: string; term?: 'expected' | 'short'; value: number; color: string }) => (
                   <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}>
-                    <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.label}</span>
+                    <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.term ? <Term k={row.term}>{row.label}</Term> : row.label}</span>
                     <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>{cur()} {fmt(row.value, moneyPlaces())}</span>
                   </div>
                 ))}

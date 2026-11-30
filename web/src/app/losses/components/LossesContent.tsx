@@ -1,4 +1,5 @@
 'use client';
+import Term from '@/components/ui/Term';
 import { cur } from '@/lib/currency';
 
 import { usePaged } from '@/lib/usePaged';
@@ -152,9 +153,9 @@ export default function LossesContent() {
                   <th className="text-left p-3">Tank</th>
                   <th className="text-right p-3">Received</th>
                   <th className="text-right p-3">Sold</th>
-                  <th className="text-right p-3">Book</th>
-                  <th className="text-right p-3">Dipped</th>
-                  <th className="text-right p-3">Loss</th>
+                  <th className="text-right p-3"><Term k="book">Book</Term></th>
+                  <th className="text-right p-3"><Term k="dip">Dipped</Term></th>
+                  <th className="text-right p-3"><Term k="variance">Loss</Term></th>
                   <th className="text-right p-3">Value</th>
                 </tr>
               </thead>
@@ -205,9 +206,9 @@ export default function LossesContent() {
                 <th className="text-left p-3">Date</th>
                 <th className="text-left p-3">Nozzle</th>
                 <th className="text-left p-3">Held by</th>
-                <th className="text-right p-3">Mechanical</th>
-                <th className="text-right p-3">Electronic</th>
-                <th className="text-right p-3">Drift</th>
+                <th className="text-right p-3"><Term k="manual">Mechanical</Term></th>
+                <th className="text-right p-3"><Term k="electronic">Electronic</Term></th>
+                <th className="text-right p-3"><Term k="divergence">Drift</Term></th>
               </tr>
             </thead>
             <tbody>

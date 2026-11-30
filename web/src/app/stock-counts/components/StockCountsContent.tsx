@@ -1,5 +1,6 @@
 'use client';
 
+import Term from '@/components/ui/Term';
 import { businessToday } from '@/lib/dates';
 import { FormProblem } from '@/components/ui/Issues';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -234,7 +235,7 @@ export default function StockCountsContent() {
           <table className="w-full text-xs">
             <thead>
               <tr style={{ color: 'var(--muted-foreground)' }}>
-                {['Tank', 'Book', 'Counted', 'Variance', 'Reason', ''].map((h) => <th key={h} className="text-left p-3">{h}</th>)}
+                {['Tank', 'Book', 'Counted', 'Variance', 'Reason', ''].map((h) => <th key={h} className="text-left p-3">{h === 'Book' ? <Term k="book">Book</Term> : h === 'Variance' ? <Term k="variance">Variance</Term> : h}</th>)}
               </tr>
             </thead>
             <tbody>

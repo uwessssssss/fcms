@@ -78,6 +78,8 @@ export default function TankInventoryContent() {
   const [tanks, setTanks] = useState<Tank[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // When these figures were read: the time shown is the time they came in.
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,6 +89,7 @@ export default function TankInventoryContent() {
         if (!cancelled) {
           setTanks(rows.map(toTank));
           setLoadError(null);
+          setLoadedAt(new Date());
         }
       })
       .catch((e) => {
@@ -161,7 +164,9 @@ export default function TankInventoryContent() {
         </div>
         <div className="flex items-center gap-2">
           <Icon name="ArrowPathIcon" size={14} className="text-primary" />
-          <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Updated 16:57</span>
+          <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+            {loadedAt ? `Read at ${loadedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Reading...'}
+          </span>
         </div>
       </div>
 

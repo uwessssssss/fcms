@@ -1,4 +1,5 @@
 'use client';
+import Term from '@/components/ui/Term';
 import { useSort } from '@/lib/useSort';
 import { useQueryParam } from '@/lib/useQueryParam';
 import { cur } from '@/lib/currency';
@@ -721,7 +722,7 @@ export default function ShiftReportsContent() {
                 <h3 className="text-sm font-semibold text-foreground mb-1">Tanks: dipped at open and close</h3>
                 <table className="w-full text-xs">
                   <thead><tr style={{ color: 'var(--muted-foreground)' }}>
-                    {['Tank', 'Fuel', 'Opening dip', 'Received', 'Closing dip', 'Book', 'Gain / loss'].map((h) => <th key={h} className="text-left p-2">{h}</th>)}
+                    {['Tank', 'Fuel', 'Opening dip', 'Received', 'Closing dip', 'Book', 'Gain / loss'].map((h) => <th key={h} className="text-left p-2">{h === 'Closing dip' ? <Term k="dip">{h}</Term> : h === 'Book' ? <Term k="book">{h}</Term> : h === 'Gain / loss' ? <Term k="variance">{h}</Term> : h}</th>)}
                   </tr></thead>
                   <tbody>
                     {detail.tanks.map((t) => (
@@ -746,7 +747,7 @@ export default function ShiftReportsContent() {
                 <h3 className="text-sm font-semibold text-foreground mb-1">Meters: both read at open and close</h3>
                 <table className="w-full text-xs">
                   <thead><tr style={{ color: 'var(--muted-foreground)' }}>
-                    {['Nozzle', 'Attendant', 'Manual open', 'Manual close', 'Electronic open', 'Electronic close', 'Litres'].map((h) => <th key={h} className="text-left p-2">{h}</th>)}
+                    {['Nozzle', 'Attendant', 'Manual open', 'Manual close', 'Electronic open', 'Electronic close', 'Litres'].map((h) => <th key={h} className="text-left p-2">{h === 'Manual open' ? <Term k="manual">{h}</Term> : h === 'Electronic open' ? <Term k="electronic">{h}</Term> : h}</th>)}
                   </tr></thead>
                   <tbody>
                     {detail.assignments.map((a) => (
