@@ -491,6 +491,8 @@ export interface ShiftDetail {
   assignments: AssignmentView[];
   tanks: TankView[];
   cashUps: CashUpView[];
+  /** How far the two meters on a nozzle may differ, in litres (company policy). */
+  meterToleranceLitres: number;
 }
 
 /** close-preview runs the real close and rolls it back. This is its answer. */
@@ -1321,4 +1323,36 @@ export interface BankRecItem {
 export interface BankReconciliation {
   summary: BankRecSummary;
   items: BankRecItem[];
+}
+
+/** One person's holding of one nozzle in one shift, by both meters (GET /api/shifts/pump-history). */
+export interface PumpHistoryRow {
+  shiftId: string;
+  businessDate: string;
+  shiftLabel: string;
+  shiftState: string;
+  nozzleCode: string;
+  productCode: string;
+  attendantName: string;
+  openingManual: number;
+  closingManual: number | null;
+  openingElectronic: number | null;
+  closingElectronic: number | null;
+  manualLitres: number;
+  electronicLitres: number | null;
+  divergenceLitres: number | null;
+  reason: string | null;
+  rolledOver: boolean;
+}
+
+/** A pump and its nozzles' holdings, newest first. */
+export interface PumpHistory {
+  pumpId: string;
+  pumpCode: string;
+  make: string | null;
+  serialNo: string | null;
+  siteName: string;
+  /** How far the two meters may differ, in litres (company policy). */
+  toleranceLitres: number;
+  rows: PumpHistoryRow[];
 }

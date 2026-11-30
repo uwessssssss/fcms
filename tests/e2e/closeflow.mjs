@@ -93,6 +93,16 @@ try {
   const rows = page.locator('main table tbody tr', { has: page.locator('input[type="number"]') });
   const nRows = await rows.count();
   check('the close lists every nozzle held now', nRows === 2, `${nRows} rows`);
+  // A reading below its opening is said under the row as it is typed, not at Close.
+  {
+    const cells = rows.nth(0).locator('td');
+    const om = num(await cells.nth(6).innerText());
+    await cells.nth(7).locator('input').fill(String(om - 5));
+    await page.waitForTimeout(300);
+    const live = page.locator('main [data-live-issue="error"]').first();
+    const said = (await live.count()) ? await live.innerText() : '';
+    check('a reading below its opening is flagged as it is typed', /below its opening/.test(said), said.slice(0, 90));
+  }
   for (let i = 0; i < nRows; i++) {
     const cells = rows.nth(i).locator('td');
     const oe = num(await cells.nth(3).innerText()), om = num(await cells.nth(6).innerText());

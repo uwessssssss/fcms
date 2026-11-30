@@ -252,6 +252,7 @@ export default function ShiftClosureContent() {
         const detail = await api.get<ShiftDetail>(`/api/shifts/${current.id}`);
         if (cancelled) return;
         setShiftId(detail.shift.id);
+        setMeterTol(detail.meterToleranceLitres ?? 1);
         setShiftDate(current.businessDate.slice(0, 10));
         setShiftLabelCode(current.label);
         setPumps(toClosurePumps(detail.assignments, detail.tanks));
@@ -385,6 +386,12 @@ export default function ShiftClosureContent() {
 
   // ---- what is missing or does not add up before the close ----
   const [closeTried, setCloseTried] = useState(false);
+  // The company's rule for the two meters: warned here as the close will judge it.
+  const [meterTol, setMeterTol] = useState(1);
+  // A row's problem, shown under it as soon as something is typed in it, not
+  // only after Close is pressed. An untouched row says nothing yet.
+  const liveIssue = (field: string, typed: boolean) =>
+    typed ? closeIssues.find((x) => x.field === field) ?? null : null;
   const closeIssues = useMemo(() => {
     const c = new Checker();
     for (const n of allNozzles) {
@@ -399,8 +406,8 @@ export default function ShiftClosureContent() {
       if (!(n.closeElec > 0)) { c.error(f, `${name}: the closing electronic meter reading is needed - both meters are read`); continue; }
       if (n.closeElec < n.openElec) { c.error(f, `${name}: electronic ${n.closeElec.toLocaleString()} is below its opening of ${n.openElec.toLocaleString()}`); continue; }
       const apart = (n.closeElec - n.openElec) - n.manualSold;
-      if (rollovers[n.id] !== true && Math.abs(apart) > 1 && (n.meterReason ?? '').trim().length < 5)
-        c.error(f, `${name}: the meters are ${apart > 0 ? '+' : ''}${apart.toFixed(2)} L apart - at most 1 L. Check both readings, or say why`);
+      if (rollovers[n.id] !== true && Math.abs(apart) > meterTol && (n.meterReason ?? '').trim().length < 5)
+        c.error(f, `${name}: the meters are ${apart > 0 ? '+' : ''}${apart.toFixed(2)} L apart - at most ${meterTol} L. Check both readings, or say why`);
     }
     for (const t of tanks) {
       const f = `dip:${t.id}`;
@@ -416,7 +423,7 @@ export default function ShiftClosureContent() {
         c.warn(f, `${t.label}: ${gap > 0 ? '+' : ''}${Math.round(gap).toLocaleString()} L against what the meters leave (${Math.round(expected).toLocaleString()} L) - re-dip; if it is real, it will need explaining`);
     }
     return c.issues;
-  }, [allNozzles, tanks, rollovers]);
+  }, [allNozzles, tanks, rollovers, meterTol]);
   const gateClose = (): boolean => {
     setCloseTried(true);
     if (hasErrors(closeIssues)) {
@@ -1156,7 +1163,8 @@ export default function ShiftClosureContent() {
                         const variance = n.closeElec > 0 && n.closeManual > 0 ? elecSold - manualSold : 0;
                         const tank = tanks.find(t => t.id === n.tankId);
                         return (
-                          <tr key={n.id} style={{ borderBottom: i < pump.nozzles.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30">
+                          <React.Fragment key={n.id}>
+                          <tr style={{ borderBottom: i < pump.nozzles.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30">
                             <td className="px-3 py-2.5 text-xs font-medium text-foreground">Nozzle {n.nozzleNo}</td>
                             <td className="px-3 py-2.5">
                               <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${n.gradeColor}20`, color: n.gradeColor }}>{n.grade}</span>
@@ -1174,21 +1182,30 @@ export default function ShiftClosureContent() {
                               <span className="font-mono-nums text-xs" title="Carried from this nozzle's last close">{n.openManual.toLocaleString()}</span>
                             </td>
                             <td className="px-3 py-2.5">
-                              <input type="number" style={fieldStyle(closeIssues, `read:${n.id}`, closeTried)} value={n.closeManual} onChange={e => updateNozzle(pump.id, n.id, 'closeManual', Number(e.target.value))} className="input-field py-1 px-2 text-xs w-28 font-mono-nums" />
+                              <input type="number" style={fieldStyle(closeIssues, `read:${n.id}`, closeTried || n.closeManual > 0 || n.closeElec > 0)} value={n.closeManual} onChange={e => updateNozzle(pump.id, n.id, 'closeManual', Number(e.target.value))} className="input-field py-1 px-2 text-xs w-28 font-mono-nums" />
                             </td>
                             <td className="px-3 py-2.5 font-mono-nums text-xs font-semibold text-foreground">{fmt(manualSold, 1)} L</td>
                             <td className="px-3 py-2.5">
-                              <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: Math.abs(variance) <= 1 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: Math.abs(variance) <= 1 ? '#22c55e' : '#ef4444' }}>
+                              <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: Math.abs(variance) <= meterTol ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: Math.abs(variance) <= meterTol ? '#22c55e' : '#ef4444' }}>
                                 {variance >= 0 ? '+' : ''}{fmt(variance, 2)} L
                               </span>
-                              {n.closeElec > 0 && n.closeManual > 0 && Math.abs(variance) > 1 && (
+                              {n.closeElec > 0 && n.closeManual > 0 && Math.abs(variance) > meterTol && (
                                 <input className="input-field text-xs mt-1 w-56" aria-label="Why the meters differ"
-                                       placeholder="More than 1 L apart: why? (goes to the manager)"
+                                       placeholder={`More than ${meterTol} L apart: why? (goes to the manager)`}
                                        value={n.meterReason ?? ''}
                                        onChange={e => updateNozzle(pump.id, n.id, 'meterReason', e.target.value)} />
                               )}
                             </td>
                           </tr>
+                          {(() => {
+                            const live = liveIssue(`read:${n.id}`, n.closeManual > 0 || n.closeElec > 0);
+                            return live && (
+                              <tr data-live-issue={live.level}>
+                                <td colSpan={10} className="px-3 pb-2 text-xs" style={{ color: live.level === 'error' ? '#ef4444' : '#f59e0b' }}>{live.message}</td>
+                              </tr>
+                            );
+                          })()}
+                          </React.Fragment>
                         );
                       })}
                     </tbody>
@@ -1201,7 +1218,7 @@ export default function ShiftClosureContent() {
               {[
                 { label: 'Total Elec. Sold', value: `${fmt(totalElecSold, 1)} L`, color: 'var(--primary)' },
                 { label: 'Total Manual Sold', value: `${fmt(totalManualSold, 1)} L`, color: 'var(--foreground)' },
-                { label: 'Total Variance', value: `${totalMeterVariance >= 0 ? '+' : ''}${fmt(totalMeterVariance, 2)} L`, color: allNozzles.every((n) => Math.abs((n.closeElec - n.openElec) - (n.closeManual - n.openManual)) <= 1) ? '#22c55e' : '#ef4444' },
+                { label: 'Total Variance', value: `${totalMeterVariance >= 0 ? '+' : ''}${fmt(totalMeterVariance, 2)} L`, color: allNozzles.every((n) => Math.abs((n.closeElec - n.openElec) - (n.closeManual - n.openManual)) <= meterTol) ? '#22c55e' : '#ef4444' },
               ].map(row => (
                 <div key={row.label}>
                   <p className="text-xs mb-0.5" style={{ color: 'var(--muted-foreground)' }}>{row.label}</p>
@@ -1235,7 +1252,8 @@ export default function ShiftClosureContent() {
                   {tankTotals.map((t, i) => {
                     const drawingPumps = pumps.filter(p => p.nozzles.some(n => n.tankId === t.id));
                     return (
-                      <tr key={t.id} style={{ borderBottom: i < tankTotals.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30">
+                      <React.Fragment key={t.id}>
+                      <tr style={{ borderBottom: i < tankTotals.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30">
                         <td className="px-4 py-3 text-xs font-medium text-foreground">{t.label}</td>
                         <td className="px-4 py-3">
                           <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${t.gradeColor}20`, color: t.gradeColor }}>{t.grade}</span>
@@ -1254,7 +1272,7 @@ export default function ShiftClosureContent() {
                           <span className="font-mono-nums text-xs text-foreground" title="Received on the Deliveries screen during this shift">{fmt(t.deliveries, 1)}</span>
                         </td>
                         <td className="px-4 py-3">
-                          <input type="number" style={fieldStyle(closeIssues, `dip:${t.id}`, closeTried)} value={t.closingDip ?? ''} onChange={e => updateTank(t.id, 'closingDip', e.target.value === '' ? null : Number(e.target.value))} className="input-field py-1 px-2 text-xs w-24 font-mono-nums" />
+                          <input type="number" style={fieldStyle(closeIssues, `dip:${t.id}`, closeTried || t.closingDip !== null)} value={t.closingDip ?? ''} onChange={e => updateTank(t.id, 'closingDip', e.target.value === '' ? null : Number(e.target.value))} className="input-field py-1 px-2 text-xs w-24 font-mono-nums" />
                         </td>
                         <td className="px-4 py-3 font-mono-nums text-xs font-semibold" style={{ color: 'var(--primary)' }}>{t.closingDip === null ? '\u2014' : `${fmt(t.consumed, 1)} L`}</td>
                         <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{fmt(t.capacity)} L</td>
@@ -1267,6 +1285,15 @@ export default function ShiftClosureContent() {
                           </div>
                         </td>
                       </tr>
+                      {(() => {
+                        const live = liveIssue(`dip:${t.id}`, t.closingDip !== null);
+                        return live && (
+                          <tr data-live-issue={live.level}>
+                            <td colSpan={9} className="px-4 pb-2 text-xs" style={{ color: live.level === 'error' ? '#ef4444' : '#f59e0b' }}>{live.message}</td>
+                          </tr>
+                        );
+                      })()}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>

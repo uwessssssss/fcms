@@ -215,6 +215,8 @@ export default function SiteOperationsContent() {
 
   // Determine which site data to show
   const [siteData, setSiteData] = useState<SiteData>(EMPTY_SITE);
+  // The station shown: a pump card opens that station's pump.
+  const [shownSite, setShownSite] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [alerts, setAlerts] = useState<SiteAlert[]>([]);
@@ -233,6 +235,7 @@ export default function SiteOperationsContent() {
           siteId = overview.sites[0]?.id ?? null;
         }
         if (!siteId) throw new Error('There are no trading sites yet.');
+        setShownSite(siteId);
 
         const [ops, tanks, siteAlerts, byShift] = await Promise.all([
           api.get<SiteOperations>(`/api/v1/sites/${siteId}/operations`),
@@ -449,7 +452,7 @@ export default function SiteOperationsContent() {
                   <div
                     key={pump.id}
                     className="card p-4 space-y-3"
-                    {...rowOpen(() => router.push('/shift-operations'), `Pump ${pump.number}: who holds its nozzles now`)}
+                    {...rowOpen(() => router.push(`/pump-history?pump=${encodeURIComponent(pump.id)}${shownSite ? `&site=${shownSite}` : ''}`), `Pump ${pump.id}: who held its nozzles, shift by shift`)}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">

@@ -17,6 +17,8 @@ public static class ShiftEndpoints
 
         g.MapGet("/report", async (int? days, Guid? siteId, ShiftService s, CancellationToken ct) =>
             Results.Ok(await s.ReportAsync(days ?? 14, siteId, ct)));
+        g.MapGet("/pump-history", async (Guid? siteId, string pump, int? days, ShiftService s, CancellationToken ct) =>
+            Results.Ok(await s.PumpHistoryAsync(siteId, pump, days ?? 30, ct)));
         g.MapGet("/current", async (ShiftService s, CancellationToken ct) =>
             await s.CurrentAsync(ct) is { } shift ? Results.Ok(shift) : Results.NoContent());
 

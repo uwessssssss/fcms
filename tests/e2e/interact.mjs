@@ -325,6 +325,32 @@ try {
     } else console.log('NOTE  no shift waiting for approval at MGR01\'s site: the review link was not exercised');
 
     // The open shift's roster and close screen are checked in closeflow.mjs, which opens one.
+
+    // A pump card opens the pump, shift by shift; its figures are the meter events'.
+    await go(page, '/site-operations-detail');
+    const pumpCard = page.locator('main [data-opens][aria-label^="Pump "]').first();
+    if (await pumpCard.count()) {
+      await pumpCard.click();
+      await settle(page);
+      const code = new URL(page.url()).searchParams.get('pump');
+      check('a pump card opens that pump\'s history', page.url().includes('/pump-history?pump='), page.url().replace(BASE, ''));
+      await page.locator('[data-pump-rows] tbody tr').first().waitFor({ timeout: 10000 }).catch(() => undefined);
+      const first = page.locator('[data-pump-rows] tbody tr').first();
+      if (await first.count()) {
+        const cells = await first.locator('td').allInnerTexts();
+        const db = sql(`SELECT round(me.gross_litres, 2) FROM meter_event me JOIN nozzle n ON n.id = me.nozzle_id
+            JOIN pump pu ON pu.id = n.pump_id JOIN shift sh ON sh.id = me.shift_id
+            JOIN meter_reading o ON o.id = me.opening_reading_id
+           WHERE pu.site_id = '${site}' AND pu.code = '${code}'
+           ORDER BY sh.business_date DESC, sh.opened_at DESC, n.code, o.captured_at LIMIT 1`);
+        const shown = Number(cells[6].replace(/[^0-9.-]/g, ''));
+        check('the pump\'s latest holding shows the database\'s litres', Math.abs(shown - Number(db)) < 0.005, `screen ${shown}, database ${db}`);
+        await page.screenshot({ path: `${OUT}/pump-history.png`, fullPage: true });
+        await first.locator('td').first().click();
+        await settle(page);
+        check('a pump\'s holding opens its shift', page.url().includes('/shift-closure/reports?shift='), page.url().replace(BASE, ''));
+      } else check('the pump has holdings to show', false);
+    } else check('site operations draws pump cards that open', false);
     await ctx.close();
   }
 } finally {

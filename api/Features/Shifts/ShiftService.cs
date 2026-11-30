@@ -257,7 +257,12 @@ public sealed class CashUpView
 }
 
 public record ShiftDetail(ShiftSummary Shift, List<AssignmentView> Assignments,
-    List<TankView> Tanks, List<CashUpView> CashUps);
+    List<TankView> Tanks, List<CashUpView> CashUps)
+{
+    /// <summary>How far the two meters on a nozzle may differ, in litres: the
+    /// company's rule, so the close screen warns as the close itself will.</summary>
+    public decimal MeterToleranceLitres { get; init; } = 1;
+}
 
 // ---------------------------------------------------------------------------
 
@@ -670,7 +675,10 @@ public sealed class ShiftService
             """,
             new { id = shiftId }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
 
-        return new ShiftDetail(shift, assignments, tanks, cashUps);
+        var tolerance = await conn.ExecuteScalarAsync<decimal?>(new CommandDefinition(
+            "SELECT tp.meter_pair_tolerance_litres FROM tenant_policy tp JOIN shift s ON s.tenant_id = tp.tenant_id WHERE s.id = @id",
+            new { id = shiftId }, transaction: _uow.Transaction, cancellationToken: ct));
+        return new ShiftDetail(shift, assignments, tanks, cashUps) { MeterToleranceLitres = tolerance ?? 1 };
     }
 
     /// <summary>
@@ -858,6 +866,62 @@ public sealed class ShiftService
 
 
     /// <summary>
+    /// One pump, shift by shift: who held each nozzle, both meters at the
+    /// start and end of their holding, litres by each meter and the gap between
+    /// them. The meter events are the close's own record, so these are the
+    /// figures every shift report and statement was built from.
+    /// </summary>
+    public async Task<PumpHistory> PumpHistoryAsync(Guid? siteId, string pump, int days, CancellationToken ct)
+    {
+        // Whoever reads pumps: a supervisor runs them, a manager or head office reports on them.
+        if (!_user.Can("report.view")) Require("shift.close");
+        var conn = await _uow.ConnectionAsync(ct);
+        var site = siteId ?? _user.SiteId
+            ?? throw new DomainException("SITE_REQUIRED", "Choose the station whose pump to show.");
+        var ok = await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "SELECT fn_station_scope_ok(@site)", new { site }, transaction: _uow.Transaction, cancellationToken: ct));
+        if (!ok)
+            throw new DomainException("OTHER_STATION",
+                "That belongs to another station. Only its own people, or head office, can see it.", 403);
+        var head = await conn.QuerySingleOrDefaultAsync<PumpHistory>(new CommandDefinition(
+            """
+            SELECT pu.id AS PumpId, pu.code AS PumpCode, pu.make AS Make, pu.serial_no AS SerialNo,
+                   si.name AS SiteName,
+                   -- The company's rule for how far the two meters may differ.
+                   COALESCE((SELECT tp.meter_pair_tolerance_litres FROM tenant_policy tp
+                              WHERE tp.tenant_id = pu.tenant_id), 1) AS ToleranceLitres
+              FROM pump pu JOIN site si ON si.id = pu.site_id
+             WHERE pu.site_id = @site AND pu.code = @pump
+            """, new { site, pump }, transaction: _uow.Transaction, cancellationToken: ct))
+            ?? throw new DomainException("NOT_FOUND", $"There is no pump {pump} at this station.", 404);
+        head.Rows = (await conn.QueryAsync<PumpHistoryRow>(new CommandDefinition(
+            """
+            SELECT sh.id AS ShiftId, sh.business_date::text AS BusinessDate, sh.label AS ShiftLabel,
+                   sh.state::text AS ShiftState,
+                   n.code AS NozzleCode, pr.code AS ProductCode, st.full_name AS AttendantName,
+                   o.volume_totalizer AS OpeningManual, c.volume_totalizer AS ClosingManual,
+                   o.electronic_totalizer AS OpeningElectronic, c.electronic_totalizer AS ClosingElectronic,
+                   me.gross_litres AS ManualLitres, me.electronic_litres AS ElectronicLitres,
+                   me.divergence_litres AS DivergenceLitres, c.difference_reason AS Reason,
+                   me.rolled_over AS RolledOver
+              FROM meter_event me
+              JOIN nozzle n ON n.id = me.nozzle_id
+              JOIN shift sh ON sh.id = me.shift_id
+              JOIN tank t ON t.id = me.tank_id
+              JOIN product pr ON pr.id = t.product_id
+              JOIN nozzle_assignment na ON na.id = me.assignment_id
+              JOIN staff st ON st.id = na.attendant_id
+              JOIN meter_reading o ON o.id = me.opening_reading_id
+              LEFT JOIN meter_reading c ON c.id = me.closing_reading_id
+             WHERE n.pump_id = @pumpId
+               AND sh.business_date >= (now() AT TIME ZONE 'UTC')::date - @days
+             ORDER BY sh.business_date DESC, sh.opened_at DESC, n.code, o.captured_at
+            """, new { pumpId = head.PumpId, days = Math.Clamp(days, 1, 92) },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+        return head;
+    }
+
+    /// <summary>
     /// Every shilling an attendant handed in, split by how it arrived.
     ///
     /// The close screen already collects this -- cash, MTN, Airtel, Visa -- but
@@ -915,4 +979,38 @@ public sealed class ShiftService
                     ? "Your session does not carry a role, so nothing can be authorised."
                     : $"A {_user.Role.ToLowerInvariant()} cannot do that.", 403);
     }
+}
+
+/// <summary>A pump and its nozzles' holdings, newest first.</summary>
+public sealed class PumpHistory
+{
+    public Guid PumpId { get; set; }
+    public string PumpCode { get; set; } = "";
+    public string? Make { get; set; }
+    public string? SerialNo { get; set; }
+    public string SiteName { get; set; } = "";
+    /// <summary>How far the two meters may differ, in litres (company policy).</summary>
+    public decimal ToleranceLitres { get; set; }
+    public IReadOnlyList<PumpHistoryRow> Rows { get; set; } = Array.Empty<PumpHistoryRow>();
+}
+
+/// <summary>One person's holding of one nozzle in one shift, by both meters.</summary>
+public sealed class PumpHistoryRow
+{
+    public Guid ShiftId { get; set; }
+    public string BusinessDate { get; set; } = "";
+    public string ShiftLabel { get; set; } = "";
+    public string ShiftState { get; set; } = "";
+    public string NozzleCode { get; set; } = "";
+    public string ProductCode { get; set; } = "";
+    public string AttendantName { get; set; } = "";
+    public decimal OpeningManual { get; set; }
+    public decimal? ClosingManual { get; set; }
+    public decimal? OpeningElectronic { get; set; }
+    public decimal? ClosingElectronic { get; set; }
+    public decimal ManualLitres { get; set; }
+    public decimal? ElectronicLitres { get; set; }
+    public decimal? DivergenceLitres { get; set; }
+    public string? Reason { get; set; }
+    public bool RolledOver { get; set; }
 }
