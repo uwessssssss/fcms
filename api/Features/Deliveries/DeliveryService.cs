@@ -27,7 +27,10 @@ public record CreateDelivery(Guid? SupplierId, string DeliveryNoteNo, string? In
 /// </summary>
 public record DecantLine(Guid TankId, decimal? LitresBefore, decimal? LitresAfter,
     decimal RejectedLitres, string? RejectionReason,
-    decimal? DipBeforeMm = null, decimal? DipAfterMm = null);
+    decimal? DipBeforeMm = null, decimal? DipAfterMm = null,
+    // (810) Sold from this tank while the truck offloaded: in the tank, and out
+    // again before the second dip. Received = after - before + this.
+    decimal SoldDuringLitres = 0);
 
 public record ReceiveDelivery(bool SealsIntact, string? SealPhotoUrl,
     List<DecantLine> Lines);
@@ -131,6 +134,9 @@ public sealed class DeliveryService
                     throw new DomainException("DIP_BEFORE_MISSING",
                         "Dip the tank before the decant, in litres. Without it there is "
                         + "nothing to measure the delivery against.", 422);
+                if (line.SoldDuringLitres < 0)
+                    throw new DomainException("SOLD_DURING_NEGATIVE",
+                        "Litres sold during the offload cannot be negative. Enter 0 if the pumps on this tank were stopped.", 422);
                 if (line.LitresAfter is null && line.DipAfterMm is null)
                     throw new DomainException("DIP_AFTER_MISSING",
                         "Dip the tank after the decant, in litres. The difference is what "
@@ -147,14 +153,16 @@ public sealed class DeliveryService
                     UPDATE delivery_line
                        SET dip_before_id = @before, dip_after_id = @after,
                            received_litres = (SELECT product_litres FROM dip_reading WHERE id = @after)
-                                           - (SELECT product_litres FROM dip_reading WHERE id = @before),
+                                           - (SELECT product_litres FROM dip_reading WHERE id = @before)
+                                           + @sold,
+                           sold_during_decant = @sold,
                            rejected_litres = @rejected,
                            rejection_reason = @reason
                      WHERE delivery_id = @delivery AND tank_id = @tank
                     """,
                     new
                     {
-                        before, after, delivery = deliveryId, tank = line.TankId,
+                        before, after, delivery = deliveryId, tank = line.TankId, sold = line.SoldDuringLitres,
                         rejected = line.RejectedLitres, reason = line.RejectionReason
                     },
                     transaction: _uow.Transaction, cancellationToken: ct));
@@ -221,6 +229,33 @@ public sealed class DeliveryService
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
+    /// <summary>
+    /// The truck statement: each received delivery line by the company's rule
+    /// (810) -- the note's quantity at 20 C against what went into the tank
+    /// (dips, plus what was sold during the offload). A gain went into stock
+    /// free; a loss is owed by the transporter at cost.
+    /// </summary>
+    public async Task<IReadOnlyList<TruckStatementRow>> TrucksAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        if (!_user.Can("delivery.receive") && !_user.Can("report.view"))
+            throw new DomainException("FORBIDDEN", "The truck statement is for people who receive or report on deliveries.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<TruckStatementRow>(new CommandDefinition(
+            """
+            SELECT delivery_id AS DeliveryId, site_name AS SiteName, site_kind AS SiteKind,
+                   delivered_on::text AS DeliveredOn, truck_reg AS TruckReg, transporter AS Transporter,
+                   driver_name AS DriverName, delivery_note_no AS DeliveryNoteNo, supplier_name AS SupplierName,
+                   product_code AS ProductCode, tank_code AS TankCode,
+                   at20_litres AS At20Litres, dip_before_litres AS DipBeforeLitres, dip_after_litres AS DipAfterLitres,
+                   sold_during_litres AS SoldDuringLitres, received_litres AS ReceivedLitres,
+                   gain_litres AS GainLitres, loss_litres AS LossLitres, unit_cost AS UnitCost, loss_value AS LossValue
+              FROM v_truck_statement
+             WHERE fn_station_scope_ok(site_id)
+               AND delivered_on BETWEEN @from AND @to
+             ORDER BY truck_reg, delivered_on DESC, delivery_note_no
+            """, new { from, to }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
     public async Task<IReadOnlyList<DeliveryView>> ListAsync(int days, CancellationToken ct)
     {
         var conn = await _uow.ConnectionAsync(ct);
@@ -237,6 +272,8 @@ public sealed class DeliveryService
               LEFT JOIN supplier s ON s.id = d.supplier_id
               LEFT JOIN delivery_line dl ON dl.delivery_id = d.id
              WHERE d.arrived_at > now() - (@days || ' days')::interval
+               -- A station sees its own deliveries; head office, the company's.
+               AND fn_station_scope_ok(d.site_id)
              GROUP BY d.id, s.name
              ORDER BY d.arrived_at DESC
             """,
@@ -256,6 +293,34 @@ public sealed class DeliveryService
     }
 }
 
+/// <summary>One delivery line on a truck's statement.</summary>
+public sealed class TruckStatementRow
+{
+    public Guid DeliveryId { get; set; }
+    public string SiteName { get; set; } = "";
+    public string SiteKind { get; set; } = "";
+    public string DeliveredOn { get; set; } = "";
+    public string TruckReg { get; set; } = "";
+    public string Transporter { get; set; } = "";
+    public string? DriverName { get; set; }
+    public string DeliveryNoteNo { get; set; } = "";
+    public string? SupplierName { get; set; }
+    public string ProductCode { get; set; } = "";
+    public string TankCode { get; set; } = "";
+    /// <summary>The delivery note's quantity at 20 C.</summary>
+    public decimal At20Litres { get; set; }
+    public decimal? DipBeforeLitres { get; set; }
+    public decimal? DipAfterLitres { get; set; }
+    public decimal SoldDuringLitres { get; set; }
+    /// <summary>Into the tank: dip after - dip before + sold during the offload.</summary>
+    public decimal ReceivedLitres { get; set; }
+    public decimal GainLitres { get; set; }
+    public decimal LossLitres { get; set; }
+    public decimal? UnitCost { get; set; }
+    /// <summary>The loss at cost: what the transporter owes.</summary>
+    public decimal LossValue { get; set; }
+}
+
 /// <summary>A supplier to choose on a delivery.</summary>
 public sealed class SupplierChoice
 {
@@ -271,6 +336,12 @@ public static class DeliveryEndpoints
 
         g.MapGet("/", async (int? days, DeliveryService s, CancellationToken ct) =>
             Results.Ok(await s.ListAsync(days ?? 30, ct)));
+
+        g.MapGet("/trucks", async (DateOnly? from, DateOnly? to, DeliveryService s, CancellationToken ct) =>
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            return Results.Ok(await s.TrucksAsync(from ?? today.AddDays(-30), to ?? today, ct));
+        });
 
         g.MapGet("/suppliers", async (DeliveryService s, CancellationToken ct) =>
             Results.Ok(await s.SuppliersAsync(ct)));

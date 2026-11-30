@@ -121,6 +121,8 @@ public sealed class DepotDayRow
     public decimal TransferLitres { get; set; }
     public int DeliveriesIn { get; set; }
     public decimal DeliveredLitres { get; set; }
+    /// <summary>DAY or NIGHT (820).</summary>
+    public string Label { get; set; } = "DAY";
 }
 
 /// <summary>
@@ -134,7 +136,8 @@ public record DepotDip(Guid TankId, decimal ProductLitres, decimal? WaterLitres,
     decimal? DipMm, decimal? WaterDipMm,
     string? VarianceReason);
 
-public record OpenDepotDay(Guid SiteId, List<DepotDip> Dips);
+/// <summary>Open a depot shift: DAY or NIGHT (820), with every tank dipped.</summary>
+public record OpenDepotDay(Guid SiteId, List<DepotDip> Dips, string? Label = null);
 
 public record CloseDepotDay(List<DepotDip> Dips, string Reason, string? Note);
 
@@ -435,11 +438,12 @@ public sealed class DepotService
         try
         {
             return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
-                "SELECT fn_open_depot_day(@site, @actor, @dips::jsonb, NULL)",
+                "SELECT fn_open_depot_day(@site, @actor, @dips::jsonb, NULL, @label)",
                 new
                 {
                     site = r.SiteId,
                     actor = _user.StaffId,
+                    label = string.IsNullOrWhiteSpace(r.Label) ? "DAY" : r.Label.Trim().ToUpperInvariant(),
                     dips = JsonSerializer.Serialize(r.Dips.Select(d => new
                     {
                         tank_id = d.TankId,
@@ -522,7 +526,8 @@ public sealed class DepotService
                    litres_out AS LitresOut, revenue AS Revenue, cost AS Cost,
                    margin AS Margin, loads_below_cost AS LoadsBelowCost,
                    transfers_out AS TransfersOut, transfer_litres AS TransferLitres,
-                   deliveries_in AS DeliveriesIn, delivered_litres AS DeliveredLitres
+                   deliveries_in AS DeliveriesIn, delivered_litres AS DeliveredLitres,
+                   label AS Label
               FROM v_depot_day_activity
              WHERE site_id = @site AND state = 'OPEN'
              ORDER BY opened_at DESC LIMIT 1
@@ -547,11 +552,12 @@ public sealed class DepotService
                    litres_out AS LitresOut, revenue AS Revenue, cost AS Cost,
                    margin AS Margin, loads_below_cost AS LoadsBelowCost,
                    transfers_out AS TransfersOut, transfer_litres AS TransferLitres,
-                   deliveries_in AS DeliveriesIn, delivered_litres AS DeliveredLitres
+                   deliveries_in AS DeliveriesIn, delivered_litres AS DeliveredLitres,
+                   label AS Label
               FROM v_depot_day_activity
              WHERE site_id = @site
                AND business_date > current_date - @days
-             ORDER BY business_date DESC
+             ORDER BY business_date DESC, opened_at DESC
             """,
             new { site = siteId, days },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();

@@ -9,13 +9,18 @@ copies it -- never an older copy.
 | name | kind | live in | times written |
 |---|---|---|---|
 | `fn_close_shift` | function | `790_rounding_is_not_a_shortage.sql` | 15 |
-| `fn_close_depot_day` | function | `720_depot_day_local_date.sql` | 4 |
+| `fn_close_depot_day` | function | `820_depot_shifts.sql` | 5 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
 | `v_daily_stock_loss` | view | `780_loss_value_from_books.sql` | 4 |
 | `v_site_performance` | view | `720_depot_day_local_date.sql` | 4 |
+| `fn_gl_controls` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
+| `fn_gl_post_fuel_movement` | function | `810_truck_gain_or_loss.sql` | 3 |
+| `fn_open_depot_day` | function | `820_depot_shifts.sql` | 3 |
 | `fn_weighted_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
+| `trg_tenant_chart` | function | `810_truck_gain_or_loss.sql` | 3 |
+| `v_depot_day_activity` | view | `820_depot_shifts.sql` | 3 |
 | `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
 | `fn_bank_post_statement_line` | function | `650_security_hardening.sql` | 2 |
 | `fn_capture_shift_prices` | function | `560_due_price_applies_at_open.sql` | 2 |
@@ -25,16 +30,14 @@ copies it -- never an older copy.
 | `fn_execute_price_break` | function | `400_price_break_timing.sql` | 2 |
 | `fn_gl_close_period` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_close_year` | function | `650_security_hardening.sql` | 2 |
-| `fn_gl_controls` | function | `770_company_currency.sql` | 2 |
 | `fn_gl_manual_journal` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_post_banking` | function | `630_bank_reconciliation.sql` | 2 |
-| `fn_gl_post_fuel_movement` | function | `700_returns_booked_once.sql` | 2 |
 | `fn_gl_post_shift` | function | `790_rounding_is_not_a_shortage.sql` | 2 |
 | `fn_gl_reverse` | function | `650_security_hardening.sql` | 2 |
 | `fn_may_create_staff` | function | `290_platform_and_grants.sql` | 2 |
 | `fn_movement_sign` | function | `270_return_to_tank.sql` | 2 |
-| `fn_open_depot_day` | function | `490_depot_day_opens.sql` | 2 |
 | `fn_platform_create_company` | function | `300_company_first_person.sql` | 2 |
+| `fn_receive_delivery` | function | `810_truck_gain_or_loss.sql` | 2 |
 | `fn_record_bulk_credit` | function | `210_credit_limit_race.sql` | 2 |
 | `fn_staff_no_director` | function | `740_no_director_coded.sql` | 2 |
 | `fn_transfer_stock` | function | `540_cost_includes_opening_stock.sql` | 2 |
@@ -42,13 +45,11 @@ copies it -- never an older copy.
 | `trg_credit_allowed` | function | `480_credit_trigger_per_table.sql` | 2 |
 | `trg_gl_shift` | function | `650_security_hardening.sql` | 2 |
 | `trg_staff_appointment_rule` | function | `290_platform_and_grants.sql` | 2 |
-| `trg_tenant_chart` | function | `650_security_hardening.sql` | 2 |
 | `v_cash_position` | view | `360_cash_accountability.sql` | 2 |
 | `v_credit_ageing` | view | `680_credit_ageing_depot.sql` | 2 |
 | `v_credit_ageing_buckets` | view | `450_paid_ahead.sql` | 2 |
 | `v_credit_sale_settlement` | view | `440_one_account_per_customer.sql` | 2 |
 | `v_credit_statement` | view | `440_one_account_per_customer.sql` | 2 |
-| `v_depot_day_activity` | view | `720_depot_day_local_date.sql` | 2 |
 | `v_duty_period` | view | `180_duty_period_links.sql` | 2 |
 | `v_supplier_balance` | view | `750_supplier_balance_by_site.sql` | 2 |
 | `app_actor` | function | `010_foundation.sql` | 1 |
@@ -108,7 +109,6 @@ copies it -- never an older copy.
 | `fn_post_dry_count` | function | `045_dry_stock.sql` | 1 |
 | `fn_post_stock_count` | function | `070_operations.sql` | 1 |
 | `fn_raise_flag` | function | `040_shift.sql` | 1 |
-| `fn_receive_delivery` | function | `070_operations.sql` | 1 |
 | `fn_record_cash_drop` | function | `580_cash_drop.sql` | 1 |
 | `fn_require_operator_author` | function | `020_people.sql` | 1 |
 | `fn_rls_on_create` | function | `080_security.sql` | 1 |
@@ -169,3 +169,4 @@ copies it -- never an older copy.
 | `v_staff_shortage_balance` | view | `060_money_ledger.sql` | 1 |
 | `v_tank_stock_card` | view | `050_fuel_ledger.sql` | 1 |
 | `v_tank_throughput` | view | `160_system_admin.sql` | 1 |
+| `v_truck_statement` | view | `810_truck_gain_or_loss.sql` | 1 |

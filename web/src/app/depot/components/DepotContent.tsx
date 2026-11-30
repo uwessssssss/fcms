@@ -67,6 +67,8 @@ export default function DepotContent() {
   const [busy, setBusy] = useState(false);
 
   const [openDips, setOpenDips] = useState<Record<string, string>>({});
+  // (820) A depot runs day and night shifts.
+  const [openLabel, setOpenLabel] = useState<'DAY' | 'NIGHT'>(() => (new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'NIGHT' : 'DAY'));
   const [closeDips, setCloseDips] = useState<Record<string, string>>({});
   const [closeNote, setCloseNote] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
@@ -261,9 +263,16 @@ export default function DepotContent() {
       {/* Only someone the server lets open a day is offered the form. */}
       {!day && can('shift.open') && (
         <div className="rounded-xl border p-4 space-y-3" style={card}>
-          <h2 className="text-sm font-semibold text-foreground">Open the depot day</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">Open a depot shift</h2>
+            <select className="input-field text-xs" style={{ width: 'auto' }} value={openLabel} aria-label="Which shift"
+                    onChange={(e) => setOpenLabel(e.target.value as 'DAY' | 'NIGHT')}>
+              <option value="DAY">Day shift</option>
+              <option value="NIGHT">Night shift</option>
+            </select>
+          </div>
           <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-            Dip every tank first. A day with no opening dip cannot be reconciled.
+            Dip every tank first. A shift with no opening dip cannot be reconciled: its close is measured against these.
           </p>
           <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
             {tanks.map((t) => (
@@ -279,11 +288,12 @@ export default function DepotContent() {
                   onClick={() => {
                     if (!gate('open')) return;
                     const dips = dipsFrom(openDips);
-                    void run('Depot day opened', () =>
-                      api.post<unknown>('/api/depot/day/open', { siteId: depotId, dips },
-                        { idempotencyKey: `depot-open-${depotId}-${today}` }));
+                    void run(`Depot ${openLabel.toLowerCase()} shift opened`, () =>
+                      api.post<unknown>('/api/depot/day/open', { siteId: depotId, dips, label: openLabel },
+                        // A double tap is one shift; a day shift and then a night shift are two.
+                        { idempotencyKey: `depot-open-${depotId}-${today}-${openLabel}-${Math.floor(Date.now() / 60000)}` }));
                   }}>
-            Open the day
+            Open the {openLabel === 'DAY' ? 'day' : 'night'} shift
           </button>
         </div>
       )}
@@ -454,12 +464,12 @@ export default function DepotContent() {
                       style={{ background: preview === null ? 'var(--muted)' : '#22c55e', color: preview === null ? 'var(--muted-foreground)' : '#fff' }}
                       onClick={() => {
                         if (!gate('close')) return;
-                        void run('Depot day closed', () =>
+                        void run(`Depot ${day.label === 'NIGHT' ? 'night' : 'day'} shift closed`, () =>
                         api.post<unknown>(`/api/depot/day/${day.shiftId}/close`, {
                           dips: dipsFrom(closeDips), reason: 'SCHEDULED', note: closeNote.trim() || null,
                         }, { idempotencyKey: `depot-close-${day.shiftId}` }));
                       }}>
-                Close the day
+                Close the {day.label === 'NIGHT' ? 'night' : 'day'} shift
               </button>
             </div>
             {preview && (
@@ -534,15 +544,15 @@ export default function DepotContent() {
           {transfers.length === 0 && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>None.</p>}
         </div>
         <div className="rounded-xl border p-4 space-y-1" style={card}>
-          <h2 className="text-sm font-semibold text-foreground">Recent depot days</h2>
+          <h2 className="text-sm font-semibold text-foreground">Recent depot shifts</h2>
           {history.map((h) => (
             <p key={h.shiftId} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-              <span className="text-foreground">{h.businessDate}</span> · {h.loads} loads · {fmt(h.litresOut)} L
+              <span className="text-foreground">{h.businessDate}, {h.label === 'NIGHT' ? 'night' : 'day'}</span> · {h.loads} loads · {fmt(h.litresOut)} L
               {' '}· margin <span style={{ color: h.margin < 0 ? '#ef4444' : 'var(--foreground)' }}>{cur()} {fmt(h.margin)}</span>
               {h.state !== 'OPEN' ? '' : ' · open'}
             </p>
           ))}
-          {history.length === 0 && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>No depot days yet.</p>}
+          {history.length === 0 && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>No depot shifts yet.</p>}
         </div>
       </div>
       <PartialLoadNotice missing={partial} />

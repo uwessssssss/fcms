@@ -677,6 +677,8 @@ export interface DepotDayRow {
   transferLitres: number;
   deliveriesIn: number;
   deliveredLitres: number;
+  /** DAY or NIGHT (820). */
+  label: string;
 }
 
 export interface BulkSaleRow {
@@ -1355,4 +1357,31 @@ export interface PumpHistory {
   /** How far the two meters may differ, in litres (company policy). */
   toleranceLitres: number;
   rows: PumpHistoryRow[];
+}
+
+/** One delivery line on a truck's statement (GET /api/deliveries/trucks). */
+export interface TruckStatementRow {
+  deliveryId: string;
+  siteName: string;
+  siteKind: string;
+  deliveredOn: string;
+  truckReg: string;
+  transporter: string;
+  driverName: string | null;
+  deliveryNoteNo: string;
+  supplierName: string | null;
+  productCode: string;
+  tankCode: string;
+  /** The delivery note's quantity at 20 C. */
+  at20Litres: number;
+  dipBeforeLitres: number | null;
+  dipAfterLitres: number | null;
+  soldDuringLitres: number;
+  /** Into the tank: dip after - dip before + sold during the offload. */
+  receivedLitres: number;
+  gainLitres: number;
+  lossLitres: number;
+  unitCost: number | null;
+  /** The loss at cost: what the transporter owes. */
+  lossValue: number;
 }

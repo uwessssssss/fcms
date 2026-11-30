@@ -117,6 +117,8 @@ MIGRATIONS=(
   780_loss_value_from_books.sql     # a loss worth what the books say
   790_rounding_is_not_a_shortage.sql # less than a shilling is rounding
   800_rounding_either_way.sql       # rounding up or down
+  810_truck_gain_or_loss.sql        # a truck: gain free into stock, loss owed by the transporter
+  820_depot_shifts.sql              # a depot runs day and night shifts
 )
 
 ensure_ledger() {

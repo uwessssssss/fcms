@@ -88,6 +88,53 @@ try {
   check('the handover is recorded on both meters', reply.startsWith('200') && handed === '2', `${reply.slice(0, 80)}; ${handed} holdings on the nozzle`);
   await settle();
 
+  // ---- a truck, by the company's rule (810) ------------------------------------
+  // Note 5,000 L at 20 C; the dips rise 4,950 L and 20 L are sold during the
+  // offload: 4,970 L went in, 30 L short, owed by the transporter at cost.
+  const [truckTank] = tanks[0];
+  const truckGrade = sql(`SELECT p.code FROM tank t JOIN product p ON p.id = t.product_id WHERE t.id = '${truckTank}'`);
+  const truckBefore = lastDip(truckTank);
+  const truckNote = `DN-E2E-${Date.now() % 1000000}`;
+  await page.goto(BASE + '/inventory/deliveries', { waitUntil: 'domcontentloaded' }); await settle();
+  await page.getByRole('button', { name: 'Record Delivery' }).first().click();
+  await page.waitForTimeout(300);
+  const modal = page.locator('div', { has: page.getByText('Record New Delivery', { exact: true }) }).last();
+  await modal.locator('select', { has: page.locator('option', { hasText: 'Choose the supplier' }) }).selectOption({ index: 1 });
+  await modal.locator('select', { has: page.locator('option', { hasText: 'AGO (Diesel)' }) })
+    .selectOption({ label: truckGrade === 'AGO' ? 'AGO (Diesel)' : 'PMS (Petrol)' });
+  await page.getByPlaceholder('e.g. 4200').fill('4000');
+  await page.getByPlaceholder('e.g. UAX 123K').fill('UBK 777E');
+  await page.getByPlaceholder('As printed on the note').fill(truckNote);
+  await page.getByPlaceholder('Who owns the truck: owes any shortage').fill('Lakeside Haulage');
+  await page.getByPlaceholder('Litres at 20°C, as printed').fill('5000');
+  await page.getByPlaceholder('Tank level before').fill(String(truckBefore));
+  await page.getByPlaceholder('Tank level after').fill(String(truckBefore + 4950));
+  await page.getByPlaceholder('0 if its pumps were stopped').fill('20');
+  await page.waitForTimeout(300);
+  const truckSaid = await page.locator('[data-truck-result]').innerText().catch(() => '');
+  check('the form says a truck\'s loss and who owes it, as it is typed',
+    /Loss of 30(\.0)? L/.test(truckSaid) && /Lakeside Haulage owes the 30/.test(truckSaid), truckSaid.replace(/\s+/g, ' ').slice(0, 160));
+  await shot('3c-truck-form');
+  await page.getByRole('button', { name: 'Record Delivery' }).last().click();
+  await toast(/into the tank/i);
+  await settle();
+  const booked = sql(`SELECT fm.litres || '|' || COALESCE((SELECT SUM(l.amount) FROM gl_journal j JOIN gl_line l ON l.journal_id = j.id
+                        JOIN gl_account a ON a.id = l.account_id
+                       WHERE j.source = 'fuel_movement' AND j.source_id = fm.id::text AND a.code = '1180'), 0)
+                       FROM fuel_movement fm JOIN delivery_line dl ON dl.id = fm.delivery_line_id
+                       JOIN delivery d ON d.id = dl.delivery_id WHERE d.delivery_note_no = '${truckNote}'`);
+  const [inStock, owed] = booked.split('|').map(Number);
+  check('a short truck: stock takes what went in, the transporter owes the rest at cost',
+    inStock === 4970 && owed === 120000, `${inStock} L into stock, transporter owes ${owed}`);
+  await page.goto(BASE + '/inventory/deliveries?tab=trucks', { waitUntil: 'domcontentloaded' }); await settle();
+  await page.getByRole('button', { name: 'Truck statement' }).click().catch(() => undefined);
+  await page.waitForTimeout(500);
+  const stmt = page.locator('[data-truck="UBK777E"]');
+  const stmtText = (await stmt.count()) ? await stmt.innerText() : '';
+  check('the truck statement shows the truck, its loss and what is owed', /30/.test(stmtText) && /120,000/.test(stmtText),
+    stmtText.replace(/\s+/g, ' ').slice(0, 160));
+  await shot('3d-truck-statement');
+
   // ---- close: meters ----------------------------------------------------------
   await page.goto(BASE + '/shift-closure', { waitUntil: 'domcontentloaded' }); await settle();
   const rows = page.locator('main table tbody tr', { has: page.locator('input[type="number"]') });
@@ -134,7 +181,8 @@ try {
   for (const [id, code] of tanks) {
     const out = Number(sql(`SELECT COALESCE(SUM(15), 0) FROM nozzle_assignment na JOIN nozzle n ON n.id = na.nozzle_id
                               WHERE na.shift_id = '${shiftId}' AND n.tank_id = '${id}'`));   // 15 L per holding
-    const dip = Math.round((lastDip(id) - out) * 10) / 10;   // the ground, less what the meters let out
+    // The ground, less what the meters let out, plus what the truck put in (4,970 L).
+    const dip = Math.round((lastDip(id) - out + (id === truckTank ? 4970 : 0)) * 10) / 10;
     await page.locator('main tr', { hasText: code }).locator('input[type="number"]').first().fill(String(dip));
   }
   await shot('5-dips');

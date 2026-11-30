@@ -60,6 +60,8 @@ NOZZLES = {f"N{i}": f"0f000000-0000-4000-8000-00000000000{i}" for i in range(1, 
 NOZZLE_PRODUCT = {n: ("PMS" if int(n[1:]) % 2 else "AGO") for n in NOZZLES}
 CUSTOMERS = ["12000000-0000-4000-8000-000000000001", "12000000-0000-4000-8000-000000000002"]
 SUPPLIERS: list[str] = []   # the seed gives suppliers fresh ids; read at start
+# (810) Who carries the fuel, and owes any shortage. Fictional names.
+TRANSPORTERS = ["Lakeside Haulage", "Rwenzori Tankers", "Kyoga Fuel Transport"]
 
 # Litres a day across the station, before day-of-week and random swing.
 # Kiboga's station sold about 2,100 L a day in August 2026 (director reports).
@@ -607,7 +609,7 @@ VALUES ({q(T)}, {q(SITE)}, {q(item)}, {q(shift_id)}, 'SALE_OUT', {qty}, -{qty}, 
         delivery_id = db.one(sup, f"""
 INSERT INTO delivery (tenant_id, site_id, supplier_id, delivery_note_no, invoice_no, depot, transporter,
                       truck_reg, driver_name, seal_numbers, status, arrived_at)
-VALUES ({q(T)}, {q(SITE)}, {q(supplier)}, {q(dn)}, {q('INV-' + dn[3:])}, 'Jinja', 'Own fleet',
+VALUES ({q(T)}, {q(SITE)}, {q(supplier)}, {q(dn)}, {q('INV-' + dn[3:])}, 'Jinja', {q(rng.choice(TRANSPORTERS))},
         {q('UB' + str(rng.randint(100, 999)) + 'K')}, 'Driver', NULL, 'ARRIVED', now()) RETURNING id;""")
         sql = []
         for p, loaded, cost in lines:
@@ -618,9 +620,15 @@ SELECT {q(T)}, {q(delivery_id)}, {q(TANKS[p])}, t.product_id, {loaded}, {cost} F
         sql = []
         for p, loaded, cost in lines:
             before = round(self.physical[p] + rng.gauss(0, 2), 1)
-            received = round(loaded * (1 - rng.uniform(0.0005, 0.003)), 1)
+            # (810) Most trucks land a little short; some a little over (the
+            # dips are compared as measured, not at 20 C).
+            received = round(loaded * (1 + rng.uniform(-0.003, 0.0015)), 1)
             self.physical[p] += received
-            after = round(self.physical[p] + rng.gauss(0, 2), 1)
+            # Pumps on this tank kept selling during the offload half the time:
+            # the after dip misses those litres, so they are added back. They
+            # are counted again by the meters, as the station's sales.
+            sold = rng.choice([0, 0, rng.randint(5, 40)])
+            after = round(self.physical[p] - sold + rng.gauss(0, 2), 1)
             for ctx, litres in (("PRE_DELIVERY", before), ("POST_DELIVERY", after)):
                 sql.append(f"""
 INSERT INTO dip_reading (tenant_id, site_id, tank_id, context, dip_mm, water_dip_mm, gross_litres, water_litres,
@@ -631,7 +639,7 @@ SELECT {q(T)}, t.site_id, {q(TANKS[p])}, {q(ctx)}::dip_context, NULL, 0, {litres
 UPDATE delivery_line SET
   dip_before_id = (SELECT id FROM dip_reading WHERE tank_id = {q(TANKS[p])} AND context = 'PRE_DELIVERY' ORDER BY id DESC LIMIT 1),
   dip_after_id  = (SELECT id FROM dip_reading WHERE tank_id = {q(TANKS[p])} AND context = 'POST_DELIVERY' ORDER BY id DESC LIMIT 1),
-  received_litres = {round(after - before, 1)}, rejected_litres = 0, rejection_reason = NULL
+  received_litres = {round(after - before + sold, 1)}, sold_during_decant = {sold}, rejected_litres = 0, rejection_reason = NULL
  WHERE delivery_id = {q(delivery_id)} AND tank_id = {q(TANKS[p])};""")
         sql.append(f"UPDATE delivery SET seals_intact = TRUE, seal_photo_url = NULL, decant_ended_at = now(), status = 'DECANTING' WHERE id = {q(delivery_id)};")
         sql.append(f"SELECT fn_receive_delivery({q(delivery_id)}, {q(shift_id)}, {q(sup)})::text;")

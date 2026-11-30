@@ -7,6 +7,8 @@ import { cur, moneyPlaces } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
 import type { ShiftSummary, TankInventoryRow } from '@/types/api';
+import Term from '@/components/ui/Term';
+import TruckStatement from './TruckStatement';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { useSites } from '@/lib/useSites';
@@ -29,8 +31,13 @@ interface Delivery {
   deliveryDate: string;
   dipsBefore: number;
   dipsAfter: number;
-  quantityAt20: number;
+  /** Into the tank: dip after - dip before + sold during the offload. */
+  intoTank: number;
+  /** The delivery note's quantity at 20 C: what the supplier bills. */
   invoiceQty: number;
+  /** Sold from this tank while the truck offloaded. */
+  soldDuring: number;
+  transporter: string;
   gainLoss: number;
   notes?: string;
   /** As printed on the note. What the supplier's invoice is matched against. */
@@ -79,7 +86,9 @@ function toDelivery(r: Record<string, unknown>): Delivery {
     deliveryDate: field(r, 'date').slice(0, 10),
     dipsBefore: num(r, 'dip_before'),
     dipsAfter: num(r, 'dip_after'),
-    quantityAt20: num(r, 'received'),
+    intoTank: num(r, 'received'),
+    soldDuring: 0,
+    transporter: '',
     invoiceQty: num(r, 'on_note'),
     // Negative means the truck brought less than the note claimed, which is
     // the whole reason this screen exists.
@@ -91,7 +100,7 @@ function toDelivery(r: Record<string, unknown>): Delivery {
 const EMPTY_DELIVERY: Omit<Delivery, 'id'> = {
   site: '', supplier: '', grade: 'AGO (Diesel)', gradeColor: '#f59e0b',
   costPricePerLitre: 0, driverName: '', vehicleReg: '', deliveryDate: businessToday(),
-  dipsBefore: 0, dipsAfter: 0, quantityAt20: 0, invoiceQty: 0, gainLoss: 0, notes: '',
+  dipsBefore: 0, dipsAfter: 0, intoTank: 0, invoiceQty: 0, soldDuring: 0, transporter: '', gainLoss: 0, notes: '',
   // Seals start UNTICKED. Defaulting to intact would assert an inspection
   // nobody made; unticked, the delivery is recorded for a manager to review.
   deliveryNoteNo: '', sealsIntact: false, sealNumbers: '',
@@ -125,6 +134,10 @@ export default function DeliveriesContent() {
   // The delivery a row or a link (an alert) opens.
   const [openId, setOpenId] = useState<string | null>(null);
   const askedFor = useQueryParam('delivery');
+  // Two views of the same trucks: each delivery, and each truck's gains and losses.
+  const askedTab = useQueryParam('tab');
+  const [tab, setTab] = useState<'deliveries' | 'trucks'>('deliveries');
+  useEffect(() => { if (askedTab === 'trucks') setTab('trucks'); }, [askedTab]);
   useEffect(() => { if (askedFor) setOpenId(askedFor); }, [askedFor]);
   const opened = openId ? deliveries.find((d) => d.id === openId) ?? null : null;
   const [siteFilter, setSiteFilter] = useState('all');
@@ -153,28 +166,32 @@ export default function DeliveriesContent() {
   const sort = useSort(filtered, {
     Date: (d) => d.deliveryDate, Site: (d) => d.site, Supplier: (d) => d.supplier, Grade: (d) => d.grade,
     'Driver / Vehicle': (d) => d.driverName, 'Cost/L': (d) => d.costPricePerLitre, 'Dips Before': (d) => d.dipsBefore,
-    'Dips After': (d) => d.dipsAfter, 'Qty @ 20°C': (d) => d.quantityAt20, 'Invoice Qty': (d) => d.invoiceQty, 'Gain/Loss': (d) => d.gainLoss,
+    'Dips After': (d) => d.dipsAfter, 'Into tank': (d) => d.intoTank, 'Qty @ 20°C': (d) => d.invoiceQty, 'Gain/Loss': (d) => d.gainLoss,
   });
 
   // What does not add up on the delivery being received -- shown as it is typed.
   const deliveryIssues = useMemo(() => {
     const c = new Checker();
-    const received = form.dipsAfter - form.dipsBefore;
-    if (form.dipsAfter > 0 && !(received > 0)) c.error('dips', `The after dip (${form.dipsAfter.toLocaleString()} L) must be higher than the before dip (${form.dipsBefore.toLocaleString()} L)`);
-    if (!(form.invoiceQty > 0)) c.error('invoice', 'The litres on the delivery note are needed');
+    const received = form.dipsAfter - form.dipsBefore + (form.soldDuring || 0);
+    if (form.soldDuring < 0) c.error('sold', 'Litres sold during the offload cannot be negative');
+    if (form.dipsAfter > 0 && !(form.dipsAfter > form.dipsBefore)) c.error('dips', `The after dip (${form.dipsAfter.toLocaleString()} L) must be higher than the before dip (${form.dipsBefore.toLocaleString()} L)`);
+    if (!(form.invoiceQty > 0)) c.error('invoice', 'The quantity at 20°C on the delivery note is needed');
     if (received > 0 && form.invoiceQty > 0) {
       const gap = received - form.invoiceQty;
+      if (gap < -0.5 && !form.transporter.trim())
+        c.error('transporter', `${Math.abs(Math.round(gap)).toLocaleString()} L short: name the transporter, who owes it`);
       if (Math.abs(gap) > Math.max(20, form.invoiceQty * 0.005))
-        c.warn('dips', `${Math.abs(Math.round(gap)).toLocaleString()} L ${gap < 0 ? 'SHORT' : 'over'} against the note (${form.invoiceQty.toLocaleString()} L) - ${gap < 0 ? 'the supplier owes this, or the dips are wrong' : 're-dip before accepting a gain'}`);
+        c.warn('dips', `${Math.abs(Math.round(gap)).toLocaleString()} L ${gap < 0 ? 'short' : 'over'} against the note (${form.invoiceQty.toLocaleString()} L at 20°C) - re-dip before saving if that looks wrong`);
     }
     if (form.sealsIntact === false) c.warn('seals', 'Seals not intact - record the seal numbers and keep photos before discharging');
     if (!(form.costPricePerLitre > 0)) c.warn('cost', 'No cost per litre - the stock will be costed at zero until it is entered');
     return c.issues;
   }, [form]);
 
-  const totalVolume = filtered.reduce((s, d) => s + d.quantityAt20, 0);
+  const totalVolume = filtered.reduce((s, d) => s + d.intoTank, 0);
   const totalGainLoss = filtered.reduce((s, d) => s + d.gainLoss, 0);
-  const totalCost = filtered.reduce((s, d) => s + d.quantityAt20 * d.costPricePerLitre, 0);
+  // What was paid: the note's quantity at 20°C (810); gain litres came in free.
+  const totalCost = filtered.reduce((s, d) => s + d.invoiceQty * d.costPricePerLitre, 0);
 
   const openAdd = () => {
     setEditId(null);
@@ -232,7 +249,7 @@ export default function DeliveriesContent() {
         supplierId: form.supplier || null,   // the supplier's id, from the company's list
         // The number printed on the note, required above.
         deliveryNoteNo: form.deliveryNoteNo.trim(),
-        invoiceNo: null, depot: null, transporter: null,
+        invoiceNo: null, depot: null, transporter: form.transporter.trim() || null,
         truckReg: form.vehicleReg || null, driverName: form.driverName || null,
         sealNumbers: (form.sealNumbers ?? '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean),
         lines: [{ tankId: tank.id, loadedLitres: form.invoiceQty, unitCost: form.costPricePerLitre > 0 ? form.costPricePerLitre : null }],
@@ -242,16 +259,16 @@ export default function DeliveriesContent() {
         // What the person receiving the truck asserted -- never assumed.
         sealsIntact: form.sealsIntact === true,
         sealPhotoUrl: null,
-        lines: [{ tankId: tank.id, litresBefore: form.dipsBefore, litresAfter: form.dipsAfter, rejectedLitres: 0, rejectionReason: null }],
+        lines: [{ tankId: tank.id, litresBefore: form.dipsBefore, litresAfter: form.dipsAfter, rejectedLitres: 0, rejectionReason: null, soldDuringLitres: form.soldDuring || 0 }],
       });
 
       reloadDeliveries();
       setShowModal(false);
-      const received = form.dipsAfter - form.dipsBefore;
+      const received = form.dipsAfter - form.dipsBefore + (form.soldDuring || 0);
       const diff = received - form.invoiceQty;
       showToast(
-        `Received ${received.toLocaleString()} L against ${form.invoiceQty.toLocaleString()} L on the note` +
-          (Math.abs(diff) >= 1 ? ` — ${diff > 0 ? 'over' : 'SHORT'} by ${Math.abs(diff).toLocaleString()} L` : ''),
+        `${received.toLocaleString()} L into the tank against ${form.invoiceQty.toLocaleString()} L at 20°C on the note` +
+          (Math.abs(diff) >= 1 ? (diff > 0 ? ` — a gain of ${diff.toLocaleString()} L, into stock free` : ` — ${Math.abs(diff).toLocaleString()} L short, owed by ${form.transporter.trim() || 'the transporter'}`) : ''),
         Math.abs(diff) >= 1 && diff < 0 ? 'error' : 'success',
       );
     } catch (e) {
@@ -343,35 +360,55 @@ export default function DeliveriesContent() {
                   </label>
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Invoice Qty (Litres)</label>
-                  <input type="number" value={form.invoiceQty || ''} onChange={e => updateForm('invoiceQty', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" placeholder="Litres on invoice" min="0" />
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Transporter</label>
+                  <input type="text" value={form.transporter} onChange={e => updateForm('transporter', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" placeholder="Who owns the truck: owes any shortage" />
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Dips Before (Litres)</label>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Quantity at 20°C (delivery note)</label>
+                  <input type="number" value={form.invoiceQty || ''} onChange={e => updateForm('invoiceQty', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" placeholder="Litres at 20°C, as printed" min="0" />
+                </div>
+                <div>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}><Term k="dip">Dip</Term> before offloading (L)</label>
                   <input type="number" value={form.dipsBefore || ''} onChange={e => updateForm('dipsBefore', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" placeholder="Tank level before" min="0" />
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Dips After (Litres)</label>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Dip after offloading (L)</label>
                   <input type="number" value={form.dipsAfter || ''} onChange={e => updateForm('dipsAfter', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" placeholder="Tank level after" min="0" />
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Quantity @ 20°C Received</label>
-                  <input type="number" value={form.quantityAt20 || ''} onChange={e => updateForm('quantityAt20', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" placeholder="Temperature-corrected qty" min="0" />
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Sold from this tank during the offload (L)</label>
+                  <input type="number" value={form.soldDuring || ''} onChange={e => updateForm('soldDuring', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" placeholder="0 if its pumps were stopped" min="0" />
                 </div>
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Notes</label>
                   <input type="text" value={form.notes || ''} onChange={e => updateForm('notes', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" placeholder="Optional notes" />
                 </div>
               </div>
-              {/* Computed gain/loss preview */}
-              {form.quantityAt20 > 0 && form.invoiceQty > 0 && (
-                <div className="p-3 rounded-lg" style={{ backgroundColor: (form.quantityAt20 - form.invoiceQty) >= 0 ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.08)', border: `1px solid ${(form.quantityAt20 - form.invoiceQty) >= 0 ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}` }}>
-                  <p className="text-xs font-semibold" style={{ color: (form.quantityAt20 - form.invoiceQty) >= 0 ? '#22c55e' : '#ef4444' }}>
-                    Gain/Loss: {form.quantityAt20 - form.invoiceQty >= 0 ? '+' : ''}{fmt(form.quantityAt20 - form.invoiceQty, 0)} L
-                    {' '}(Invoice: {fmt(form.invoiceQty)} L | Received @ 20°C: {fmt(form.quantityAt20)} L)
-                  </p>
-                </div>
-              )}
+              {/* The truck by the company's rule (810), as it is typed. */}
+              {form.invoiceQty > 0 && form.dipsAfter > form.dipsBefore && (() => {
+                const into = form.dipsAfter - form.dipsBefore + (form.soldDuring || 0);
+                const gap = Math.round((into - form.invoiceQty) * 100) / 100;
+                const gain = gap > 0, loss = gap < 0;
+                const tone = loss ? '#ef4444' : gain ? '#22c55e' : 'var(--foreground)';
+                return (
+                  <div className="p-3 rounded-lg border space-y-1" data-truck-result={loss ? 'loss' : gain ? 'gain' : 'even'}
+                       style={{ borderColor: 'var(--border)', background: 'var(--muted)' }}>
+                    <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                      Into the tank: {fmt(form.dipsAfter)} - {fmt(form.dipsBefore)}{form.soldDuring ? ` + ${fmt(form.soldDuring)} sold` : ''} = <span className="font-semibold text-foreground">{fmt(into, 1)} L</span>, against {fmt(form.invoiceQty)} L at 20°C
+                    </p>
+                    <p className="text-sm font-semibold" style={{ color: tone }}>
+                      {gain ? `Gain of ${fmt(gap, 1)} L` : loss ? `Loss of ${fmt(-gap, 1)} L` : 'No gain or loss'}
+                    </p>
+                    <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                      {gain
+                        ? `The supplier is paid for ${fmt(form.invoiceQty)} L; all ${fmt(into, 1)} L go into stock, the ${fmt(gap, 1)} L gain at no cost.`
+                        : loss
+                          ? `Stock takes the ${fmt(into, 1)} L that went in. The supplier is still owed ${fmt(form.invoiceQty)} L; ${form.transporter.trim() || 'the transporter'} owes the ${fmt(-gap, 1)} L${form.costPricePerLitre > 0 ? `, ${cur()} ${fmt(-gap * form.costPricePerLitre, moneyPlaces())} at cost` : ''}.`
+                          : 'The supplier is paid for what went in.'}
+                    </p>
+                  </div>
+                );
+              })()}
             </div>
             <div className="px-6 py-4 border-t flex gap-3 justify-end" style={{ borderColor: 'var(--border)' }}>
               <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
@@ -388,8 +425,8 @@ export default function DeliveriesContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Fuel Deliveries</h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Record and track all fuel deliveries with dips, cost price and gain/loss</p>
+          <h1 className="text-2xl font-bold text-foreground">Fuel deliveries</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Each truck: its quantity at 20°C, the dips either side, and its gain or loss</p>
         </div>
         {can('delivery.receive') && (
           <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
@@ -398,6 +435,19 @@ export default function DeliveriesContent() {
         )}
       </div>
 
+      <div className="flex gap-2" role="tablist">
+        {([['deliveries', 'Deliveries'], ['trucks', 'Truck statement']] as const).map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold"
+                  style={{ background: tab === k ? 'var(--primary)' : 'var(--muted)', color: tab === k ? 'var(--primary-foreground)' : 'var(--foreground)' }}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'trucks' && <TruckStatement />}
+
+      <div className="space-y-6" hidden={tab === 'trucks'}>
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
@@ -458,7 +508,7 @@ export default function DeliveriesContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                {['Date', 'Site', 'Supplier', 'Grade', 'Driver / Vehicle', 'Cost/L', 'Dips Before', 'Dips After', 'Qty @ 20°C', 'Invoice Qty', 'Gain/Loss', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold whitespace-nowrap", { color: 'var(--muted-foreground)' }))}
+                {['Date', 'Site', 'Supplier', 'Grade', 'Driver / Vehicle', 'Cost/L', 'Dips Before', 'Dips After', 'Into tank', 'Qty @ 20°C', 'Gain/Loss', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold whitespace-nowrap", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
@@ -481,7 +531,7 @@ export default function DeliveriesContent() {
                   <td className="px-4 py-3 text-xs font-mono-nums text-foreground">{fmt(d.costPricePerLitre)}</td>
                   <td className="px-4 py-3 text-xs font-mono-nums text-foreground">{fmt(d.dipsBefore)} L</td>
                   <td className="px-4 py-3 text-xs font-mono-nums text-foreground">{fmt(d.dipsAfter)} L</td>
-                  <td className="px-4 py-3 text-xs font-mono-nums font-semibold" style={{ color: 'var(--primary)' }}>{fmt(d.quantityAt20)} L</td>
+                  <td className="px-4 py-3 text-xs font-mono-nums font-semibold" style={{ color: 'var(--primary)' }}>{fmt(d.intoTank)} L</td>
                   <td className="px-4 py-3 text-xs font-mono-nums text-foreground">{fmt(d.invoiceQty)} L</td>
                   <td className="px-4 py-3">
                     <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: d.gainLoss >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: d.gainLoss >= 0 ? '#22c55e' : '#ef4444' }}>
@@ -522,6 +572,7 @@ export default function DeliveriesContent() {
           </table>
         </div>
       </div>
+      </div>
       {opened && (
         <DetailDrawer
           title={`Delivery ${opened.deliveryNoteNo || ''}`.trim()}
@@ -532,18 +583,18 @@ export default function DeliveriesContent() {
             ['Fuel', opened.grade],
             ['Driver', opened.driverName],
             ['Truck', opened.vehicleReg],
-            ['On the note', `${fmt(opened.invoiceQty)} L`],
+            ['Quantity at 20°C (note)', `${fmt(opened.invoiceQty)} L`],
             ['Dip before', `${fmt(opened.dipsBefore)} L`],
             ['Dip after', `${fmt(opened.dipsAfter)} L`],
-            ['Received', `${fmt(opened.quantityAt20)} L`],
+            ['Into the tank', `${fmt(opened.intoTank)} L`],
             ['Against the note', `${opened.gainLoss >= 0 ? '+' : ''}${fmt(opened.gainLoss)} L`],
             ['Cost per litre', `${cur()} ${fmt(opened.costPricePerLitre, moneyPlaces())}`],
-            ['Cost', `${cur()} ${fmt(opened.quantityAt20 * opened.costPricePerLitre, moneyPlaces())}`],
+            ['Cost (paid at 20°C)', `${cur()} ${fmt(opened.invoiceQty * opened.costPricePerLitre, moneyPlaces())}`],
           ]}
         >
           {opened.gainLoss < 0 && (
             <p className="text-xs" style={{ color: '#ef4444' }}>
-              The tank received {fmt(Math.abs(opened.gainLoss))} L less than the note. Raise it with the supplier, or re-dip if the dips are in doubt.
+              The tank received {fmt(Math.abs(opened.gainLoss))} L less than the note at 20°C. The transporter owes it at cost; it is on the truck statement. Re-dip if the dips are in doubt.
             </p>
           )}
         </DetailDrawer>

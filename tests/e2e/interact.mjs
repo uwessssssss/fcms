@@ -144,7 +144,7 @@ try {
     await sortsBy('/expenses', 'Amount');
     await sortsBy('/payments', 'Amount');
     await sortsBy('/attendant-shorts', 'Short');
-    await sortsBy('/inventory/deliveries', 'Invoice Qty');
+    await sortsBy('/inventory/deliveries', 'Qty @ 20°C');
     await sortsBy('/credit-customers', 'Credit Limit');   // balances read 'paid ahead' when negative
     await sortsBy('/suppliers', 'Owed');
 

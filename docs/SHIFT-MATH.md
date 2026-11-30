@@ -79,6 +79,23 @@ of litres sold, and outside what a dipstick can read (stations: the noise
 floor; depot days: no floor, percentage of the day's loads by the depot's own
 clock).
 
+## A truck (810)
+
+    into the tank   = dip after - dip before + litres the tank sold during the offload
+    against         = the delivery note's quantity at 20 C (dips as measured, not corrected)
+
+    a GAIN          supplier owed the note's quantity at its price; every litre goes into
+                    stock, the gain at no cost (it lowers the tank's average cost)
+    a LOSS          stock takes the litres that went in; the supplier is still owed the
+                    note's quantity; the transporter owes every litre short at the line's
+                    cost (account 1180)
+
+Stock always holds what is in the tank, so a truck's gain or loss never lands on the
+next shift's dips. The truck statement (Deliveries, Truck statement) lists each line by
+transporter and truck; its total equals account 1180. Tested in db/test/truck_gain_loss.sql.
+
+A depot runs day and night shifts (820). Each closes on the loads made while it was open.
+
 ## The 26 rules
 
 | | |
