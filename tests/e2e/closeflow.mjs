@@ -116,7 +116,8 @@ try {
   check('the form says a truck\'s loss and who owes it, as it is typed',
     /Loss of 30(\.0)? L/.test(truckSaid) && /Lakeside Haulage owes the 30/.test(truckSaid), truckSaid.replace(/\s+/g, ' ').slice(0, 160));
   await shot('3c-truck-form');
-  await page.getByRole('button', { name: 'Record Delivery' }).last().click();
+  // The form's save button: it comes before the page's own button, which is under the overlay.
+  await page.getByRole('button', { name: 'Record Delivery' }).first().click();
   await toast(/into the tank/i);
   await settle();
   const booked = sql(`SELECT fm.litres || '|' || COALESCE((SELECT SUM(l.amount) FROM gl_journal j JOIN gl_line l ON l.journal_id = j.id
