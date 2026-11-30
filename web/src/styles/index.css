@@ -1,1 +1,4 @@
 @import './tailwind.css';
+/* A row that opens its record (lib/rowOpen): pointer, and a ring for the keyboard. */
+[data-opens] { cursor: pointer; }
+[data-opens]:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }

@@ -1,4 +1,5 @@
 'use client';
+import { useSort } from '@/lib/useSort';
 import { useQueryParam } from '@/lib/useQueryParam';
 import { rowOpen } from '@/lib/rowOpen';
 import { cur } from '@/lib/currency';
@@ -187,6 +188,10 @@ export default function CreditCustomersContent() {
     if (!isSiteManager && filterSite !== 'all' && c.site !== filterSite) return false;
     if (filterStatus !== 'all' && c.status !== filterStatus) return false;
     return true;
+  });
+  const sort = useSort(filteredCustomers, {
+    Status: (c) => c.status, Customer: (c) => c.name, Company: (c) => c.company, Phone: (c) => c.phone, Site: (c) => c.site,
+    'Credit Limit': (c) => c.creditLimit, Balance: (c) => c.balance, 'Last Txn': (c) => c.lastTransaction,
   });
 
   const customerTxs = selectedCustomer
@@ -460,13 +465,11 @@ export default function CreditCustomersContent() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  {['Status', 'Customer', 'Company', 'Phone', 'Site', 'Credit Limit', 'Balance', 'Last Txn', 'Actions'].map(h => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                  ))}
+                  {['Status', 'Customer', 'Company', 'Phone', 'Site', 'Credit Limit', 'Balance', 'Last Txn', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
                 </tr>
               </thead>
               <tbody>
-                {filteredCustomers.map((c, i) => {
+                {sort.sorted.map((c, i) => {
                   const sc = statusConfig[c.status] ?? { ...Object.values(statusConfig)[0], label: String(c.status) };   // unknown value: neutral, not a crash
                   const utilisation = c.creditLimit > 0 ? (c.balance / c.creditLimit) * 100 : 0;
                   return (

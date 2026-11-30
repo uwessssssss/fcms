@@ -1,4 +1,5 @@
 'use client';
+import { useSort } from '@/lib/useSort';
 import DetailDrawer from '@/components/ui/DetailDrawer';
 import { rowOpen } from '@/lib/rowOpen';
 import { useQueryParam } from '@/lib/useQueryParam';
@@ -148,6 +149,11 @@ export default function DeliveriesContent() {
     if (dateFrom && d.deliveryDate < dateFrom) return false;
     if (dateTo && d.deliveryDate > dateTo) return false;
     return true;
+  });
+  const sort = useSort(filtered, {
+    Date: (d) => d.deliveryDate, Site: (d) => d.site, Supplier: (d) => d.supplier, Grade: (d) => d.grade,
+    'Driver / Vehicle': (d) => d.driverName, 'Cost/L': (d) => d.costPricePerLitre, 'Dips Before': (d) => d.dipsBefore,
+    'Dips After': (d) => d.dipsAfter, 'Qty @ 20°C': (d) => d.quantityAt20, 'Invoice Qty': (d) => d.invoiceQty, 'Gain/Loss': (d) => d.gainLoss,
   });
 
   // What does not add up on the delivery being received -- shown as it is typed.
@@ -452,13 +458,11 @@ export default function DeliveriesContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                {['Date', 'Site', 'Supplier', 'Grade', 'Driver / Vehicle', 'Cost/L', 'Dips Before', 'Dips After', 'Qty @ 20°C', 'Invoice Qty', 'Gain/Loss', 'Actions'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                ))}
+                {['Date', 'Site', 'Supplier', 'Grade', 'Driver / Vehicle', 'Cost/L', 'Dips Before', 'Dips After', 'Qty @ 20°C', 'Invoice Qty', 'Gain/Loss', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold whitespace-nowrap", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
-              {filtered.map((d, idx) => (
+              {sort.sorted.map((d, idx) => (
                 <tr key={d.id} {...rowOpen(() => setOpenId(d.id), `Open delivery ${d.deliveryNoteNo || d.deliveryDate}`)}
                     style={{ cursor: 'pointer', borderBottom: idx < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/40 transition-colors">
                   <td className="px-4 py-3 text-xs font-medium text-foreground whitespace-nowrap">{d.deliveryDate}</td>

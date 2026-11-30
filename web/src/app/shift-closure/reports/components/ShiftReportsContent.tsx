@@ -1,4 +1,5 @@
 'use client';
+import { useSort } from '@/lib/useSort';
 import { useQueryParam } from '@/lib/useQueryParam';
 import { cur } from '@/lib/currency';
 import { api } from '@/lib/api';
@@ -149,6 +150,14 @@ export default function ShiftReportsContent() {
   const { showToast } = useToast();
 
   const filtered = selectedShift === 'all' ? shiftRecords : shiftRecords.filter((r) => r.shift.toLowerCase() === selectedShift);
+  // One order for every tab: the same shifts, sorted by whichever column was chosen.
+  const sort = useSort(filtered, {
+    Status: (r) => r.status, Date: (r) => r.date, Site: (r) => r.site, Shift: (r) => r.shift, 'Opened by': (r) => r.attendant,
+    'Metered sales': (r) => r.elecSales, 'Dip Consumed': (r) => r.dipConsumed, 'Gain/Loss': (r) => r.gainLoss,
+    'Sales (fuel + shop)': (r) => r.totalSales, Short: (r) => r.short, Cash: (r) => r.cashSales, Electronic: (r) => r.electronic,
+    Credit: (r) => r.credit, 'Discounts & agreed prices': (r) => r.discounts + r.agreed, 'Short / over': (r) => r.short - r.over,
+    'Meter/Dip Var (L)': (r) => r.gainLoss, [`Cash Short (${cur()})`]: (r) => r.short, [`Discounts (${cur()})`]: (r) => r.discounts,
+  });
 
   const totals = filtered.reduce((acc, r) => ({
     elecSales: acc.elecSales + r.elecSales,
@@ -304,16 +313,14 @@ export default function ShiftReportsContent() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  {['Status', 'Date', 'Shift', 'Opened by', 'Metered sales', 'Dip Consumed', 'Gain/Loss', 'Sales (fuel + shop)', 'Short'].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                  ))}
+                  {['Status', 'Date', 'Shift', 'Opened by', 'Metered sales', 'Dip Consumed', 'Gain/Loss', 'Sales (fuel + shop)', 'Short'].map((h) => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 && (
                   <tr><td colSpan={9} className="px-4 py-6 text-xs text-center" style={{ color: 'var(--muted-foreground)' }}>No closed shifts in the last 14 days.</td></tr>
                 )}
-                {filtered.map((r, i) => {
+                {sort.sorted.map((r, i) => {
                   const sc = statusConfig[r.status] ?? { ...Object.values(statusConfig)[0], label: String(r.status) };   // unknown value: neutral, not a crash
                   return (
                     <tr key={r.id} onClick={() => setDetailFor(r.id)} title="Open this shift" style={{ cursor: 'pointer', borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
@@ -440,13 +447,11 @@ export default function ShiftReportsContent() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  {['Date', 'Site', 'Shift', 'Sales (fuel + shop)', 'Cash', 'Electronic', 'Credit', 'Discounts & agreed prices', 'Short / over', 'Balances'].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                  ))}
+                  {['Date', 'Site', 'Shift', 'Sales (fuel + shop)', 'Cash', 'Electronic', 'Credit', 'Discounts & agreed prices', 'Short / over', 'Balances'].map((h) => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((r, i) => (
+                {sort.sorted.map((r, i) => (
                   <tr key={r.id} onClick={() => setDetailFor(r.id)} title="Open this shift" style={{ cursor: 'pointer', borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{r.date}</td>
                     <td className="px-4 py-3 text-xs text-foreground">{r.site}</td>
@@ -513,13 +518,11 @@ export default function ShiftReportsContent() {
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                    {['Date', 'Shift', 'Opened by', 'Meter/Dip Var (L)', `Cash Short (${cur()})`, `Discounts (${cur()})`, 'Status'].map((h) => (
-                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                    ))}
+                    {['Date', 'Shift', 'Opened by', 'Meter/Dip Var (L)', `Cash Short (${cur()})`, `Discounts (${cur()})`, 'Status'].map((h) => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((r, i) => {
+                  {sort.sorted.map((r, i) => {
                     const sc = statusConfig[r.status] ?? { ...Object.values(statusConfig)[0], label: String(r.status) };   // unknown value: neutral, not a crash
                     return (
                       <tr key={r.id} onClick={() => setDetailFor(r.id)} title="Open this shift" style={{ cursor: 'pointer', borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">

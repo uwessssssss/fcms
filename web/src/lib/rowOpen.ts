@@ -1,4 +1,3 @@
-import type React from 'react';
 
 /** Just what the handlers read, so any event type will do. */
 type Ev = { target: EventTarget | null; currentTarget: EventTarget | null };
@@ -23,7 +22,6 @@ export function rowOpen(open: () => void, label: string) {
     tabIndex: 0,
     title: label,
     'aria-label': label,
-    'data-opens': '',
-    style: { cursor: 'pointer' } as React.CSSProperties,
+    'data-opens': '',   // styles/index.css gives it a pointer and a focus ring
   };
 }

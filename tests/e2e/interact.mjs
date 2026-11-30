@@ -100,6 +100,72 @@ try {
     await ctx.close();
   }
 
+  // ---- 2. tables sort and rows open ---------------------------------------------
+  {
+    const { ctx, page } = await signIn('HO01', '10.70.0.3');
+    const num = (t) => { const m = String(t).replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; };
+    // Click a figure's header: largest first, then turned round.
+    async function sortsBy(route, label) {
+      await go(page, route);
+      const heads = await page.locator('main table thead th').allInnerTexts();
+      const idx = heads.findIndex((h) => h.replace(/[\u25B2\u25BC\u21C5]/g, '').trim() === label);
+      if (idx < 0) return check(`${route}: "${label}" sorts`, false, 'no such column');
+      const read = async () => (await page.locator(`main table tbody tr td:nth-child(${idx + 1})`).allInnerTexts())
+        .slice(0, 12).map(num).filter((x) => !Number.isNaN(x));
+      await page.locator(`main button[data-sort="${label}"]`).first().click();
+      await page.waitForTimeout(250);
+      const down = await read();
+      await page.locator(`main button[data-sort="${label}"]`).first().click();
+      await page.waitForTimeout(250);
+      const up = await read();
+      const isDown = down.every((v, i) => i === 0 || down[i - 1] >= v);
+      const isUp = up.every((v, i) => i === 0 || up[i - 1] <= v);
+      check(`${route}: "${label}" sorts largest first, then smallest`, down.length > 1 && isDown && isUp,
+        `${down.slice(0, 3).join(', ')} ... then ${up.slice(0, 3).join(', ')}`);
+    }
+    await sortsBy('/expenses', 'Amount');
+    await sortsBy('/payments', 'Amount');
+    await sortsBy('/attendant-shorts', 'Short');
+    await sortsBy('/inventory/deliveries', 'Invoice Qty');
+    await sortsBy('/credit-customers', 'Credit Limit');   // balances read 'paid ahead' when negative
+    await sortsBy('/suppliers', 'Owed');
+
+    // A row opens its record; Enter does the same from the keyboard.
+    for (const route of ['/expenses', '/payments', '/attendant-shorts', '/other-income', '/products', '/pump-attendants']) {
+      await go(page, route);
+      const row = page.locator('main table tbody tr[data-opens]').first();
+      if (!(await row.count())) { check(`${route}: a row opens its record`, false, 'no rows that open'); continue; }
+      await row.locator('td').first().click();
+      await page.waitForTimeout(300);
+      const opened = await page.locator('[data-drawer]').count() === 1;
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(200);
+      await row.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(300);
+      const byKey = await page.locator('[data-drawer]').count() === 1;
+      check(`${route}: a row opens its record, by click and by Enter`, opened && byKey, `click ${opened}, Enter ${byKey}`);
+      if (route === '/attendant-shorts') await page.screenshot({ path: `${OUT}/short-opened.png` });
+      await page.keyboard.press('Escape');
+    }
+    await ctx.close();
+  }
+
+  // ---- the same on a phone: the record opens as a sheet ----------------------------
+  {
+    const { ctx, page } = await signIn('HO01', '10.70.0.4', { width: 390, height: 844 });
+    await go(page, '/expenses');
+    const row = page.locator('main table tbody tr[data-opens]').first();
+    if (await row.count()) {
+      await row.locator('td').first().click();
+      await page.waitForTimeout(300);
+      const box = await page.locator('[data-drawer] [role="dialog"]').boundingBox();
+      check('on a phone a record opens as a sheet from the bottom', !!box && box.width >= 380 && box.y > 50, box ? `${box.width}x${box.height} at ${box.y}` : 'none');
+      await page.screenshot({ path: `${OUT}/phone-sheet.png` });
+    }
+    await ctx.close();
+  }
+
   // ---- a station sees only its own site ----------------------------------------
   {
     const { ctx, page } = await signIn('MGR01', '10.70.0.2');

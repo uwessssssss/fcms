@@ -1,4 +1,7 @@
 'use client';
+import { useSort } from '@/lib/useSort';
+import { rowOpen } from '@/lib/rowOpen';
+import DetailDrawer from '@/components/ui/DetailDrawer';
 import { cur } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
@@ -190,6 +193,12 @@ export default function AttendantShortsContent() {
     if (dateTo && s.date > dateTo) return false;
     return true;
   });
+  // Sorts by any column with a reader; a row opens its record.
+  const sort = useSort(filtered, {
+    'Date/Shift': (s) => s.date, Attendant: (s) => s.attendantName, Nozzle: (s) => s.nozzle,
+    Expected: (s) => s.expectedAmount, Actual: (s) => s.actualAmount, Short: (s) => s.shortAmount, Status: (s) => s.status,
+  });
+  const [openRow, setOpenRow] = useState<Short | null>(null);
 
   const totalShorts = filtered.reduce((sum, s) => sum + s.shortAmount, 0);
   const pendingShorts = filtered.filter(s => s.status === 'pending').reduce((sum, s) => sum + s.shortAmount, 0);
@@ -301,14 +310,12 @@ export default function AttendantShortsContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
-                {['Date/Shift', 'Attendant', 'Nozzle', 'Expected', 'Actual', 'Short', 'Status', 'Actions'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                ))}
+                {['Date/Shift', 'Attendant', 'Nozzle', 'Expected', 'Actual', 'Short', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
-              {filtered.map((s, i) => (
-                <tr key={s.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
+              {sort.sorted.map((s, i) => (
+                <tr key={s.id} {...rowOpen(() => setOpenRow(s), `Open ${s.attendantName}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
                   <td className="px-4 py-3">
                     <p className="font-semibold text-foreground">{s.date}</p>
                     <p className="text-xs capitalize" style={{ color: 'var(--muted-foreground)' }}>{s.shift}</p>
@@ -488,6 +495,16 @@ export default function AttendantShortsContent() {
             </div>
           </div>
         </div>
+      )}
+      {openRow && (
+        <DetailDrawer title={String(openRow.attendantName)} onClose={() => setOpenRow(null)}
+          fields={[
+            ['Attendant', `${openRow.attendantName} (${openRow.badge})`], ['Date', openRow.date], ['Shift', openRow.shift], ['Site', openRow.site],
+            ['Nozzles', openRow.nozzle], ['Cash expected', `${cur()} ${Number(openRow.expectedAmount).toLocaleString()}`],
+            ['Cash handed in', `${cur()} ${Number(openRow.actualAmount).toLocaleString()}`], ['Short', `${cur()} ${Number(openRow.shortAmount).toLocaleString()}`],
+            ['Recovered', `${cur()} ${Number(openRow.recovered ?? 0).toLocaleString()}`], ['Still owed', `${cur()} ${Number(openRow.outstanding ?? openRow.shortAmount).toLocaleString()}`],
+            ['Status', openRow.status], ['Why', openRow.notes],
+          ]} />
       )}
     </div>
   );

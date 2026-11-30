@@ -1,4 +1,7 @@
 'use client';
+import { useSort } from '@/lib/useSort';
+import { rowOpen } from '@/lib/rowOpen';
+import DetailDrawer from '@/components/ui/DetailDrawer';
 import { ApiError, api } from '@/lib/api';
 import type { DashboardOverview, StaffRow } from '@/types/api';
 import { useSites } from '@/lib/useSites';
@@ -109,6 +112,12 @@ export default function PumpAttendantsContent() {
     if (search && !a.name.toLowerCase().includes(search.toLowerCase()) && !a.badge.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
+  // Sorts by any column with a reader; a row opens its record.
+  const sort = useSort(filtered, {
+    Attendant: (a) => a.name, Badge: (a) => a.badge, Phone: (a) => a.phone, Site: (a) => a.site,
+    'Assigned Nozzles': (a) => a.assignedNozzles.length, Status: (a) => a.status,
+  });
+  const [openRow, setOpenRow] = useState<Attendant | null>(null);
 
   const openAdd = () => {
     setEditId(null);
@@ -285,14 +294,12 @@ export default function PumpAttendantsContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
-                {['Attendant', 'Badge', 'Phone', 'Site', 'Assigned Nozzles', 'Status', 'Actions'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                ))}
+                {['Attendant', 'Badge', 'Phone', 'Site', 'Assigned Nozzles', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
-              {filtered.map((a, i) => (
-                <tr key={a.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
+              {sort.sorted.map((a, i) => (
+                <tr key={a.id} {...rowOpen(() => setOpenRow(a), `Open ${a.name}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: 'rgba(0,212,160,0.15)', color: 'var(--primary)' }}>
@@ -407,6 +414,13 @@ export default function PumpAttendantsContent() {
             </div>
           </div>
         </div>
+      )}
+      {openRow && (
+        <DetailDrawer title={String(openRow.name)} onClose={() => setOpenRow(null)}
+          fields={[
+            ['Badge', openRow.badge], ['Phone', openRow.phone], ['Site', openRow.site],
+            ['Nozzles held now', openRow.assignedNozzles.join(', ')], ['Status', openRow.status], ['Joined', openRow.joinDate],
+          ]} />
       )}
     </div>
   );

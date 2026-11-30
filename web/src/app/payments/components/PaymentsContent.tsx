@@ -1,4 +1,7 @@
 'use client';
+import { useSort } from '@/lib/useSort';
+import { rowOpen } from '@/lib/rowOpen';
+import DetailDrawer from '@/components/ui/DetailDrawer';
 import { cur } from '@/lib/currency';
 import { usePaged } from '@/lib/usePaged';
 import { useCan } from '@/lib/useCan';
@@ -148,9 +151,15 @@ export default function PaymentsContent() {
     if (filterDate && r.date !== filterDate) return false;
     return true;
   });
+  // Sorts by any column with a reader; a row opens its record.
+  const sort = useSort(filtered, {
+    Status: (r) => r.status, Date: (r) => r.date, Shift: (r) => r.shift, Site: (r) => r.site, Type: (r) => r.type,
+    Provider: (r) => r.provider, Ref: (r) => r.transactionRef, Grade: (r) => r.grade, Litres: (r) => r.litres, Amount: (r) => r.amount,
+  });
+  const [openRow, setOpenRow] = useState<PaymentRecord | null>(null);
 
   // The list pages; the totals above it count every row.
-  const { visible, more: moreRows } = usePaged(filtered);
+  const { visible, more: moreRows } = usePaged(sort.sorted);
   const mmTotal = filtered.filter(r => r.type === 'mobile_money').reduce((s, r) => s + r.amount, 0);
   const visaTotal = filtered.filter(r => r.type === 'visa').reduce((s, r) => s + r.amount, 0);
   const totalLitres = filtered.reduce((s, r) => s + r.litres, 0);
@@ -381,9 +390,7 @@ export default function PaymentsContent() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  {['Status', 'Date', 'Shift', 'Site', 'Type', 'Provider', 'Ref', 'Phone', 'Grade', 'Litres', 'Amount', 'Actions'].map(h => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                  ))}
+                  {['Status', 'Date', 'Shift', 'Site', 'Type', 'Provider', 'Ref', 'Phone', 'Grade', 'Litres', 'Amount', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
                 </tr>
               </thead>
               <tbody>
@@ -394,7 +401,7 @@ export default function PaymentsContent() {
                   const sc = statusConfig[r.status] ?? { ...Object.values(statusConfig)[0], label: String(r.status) };   // unknown value: neutral, not a crash
                   const provColor = r.type === 'mobile_money' ? getProviderColor(r.provider) : '#3b82f6';
                   return (
-                    <tr key={r.id} style={{ borderBottom: i < visible.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
+                    <tr key={r.id} {...rowOpen(() => setOpenRow(r), `Open ${r.transactionRef || r.provider}`)} style={{ borderBottom: i < visible.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3">
                         <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: sc.bg, color: sc.color }}>{sc.label}</span>
                       </td>
@@ -606,6 +613,15 @@ export default function PaymentsContent() {
       </Modal>
     </div>
       <PartialLoadNotice missing={partial} />
+      {openRow && (
+        <DetailDrawer title={String(openRow.transactionRef || openRow.provider)} onClose={() => setOpenRow(null)}
+          fields={[
+            ['Date', openRow.date], ['Shift', openRow.shift], ['Site', openRow.site], ['Type', openRow.type === 'visa' ? 'Card' : 'Mobile money'],
+            ['Provider', openRow.provider], ['Reference', openRow.transactionRef], ['Customer phone', openRow.customerPhone],
+            ['Attendant', openRow.attendant], ['Fuel', openRow.grade], ['Litres', `${Number(openRow.litres).toLocaleString()} L`],
+            ['Amount', `${cur()} ${Number(openRow.amount).toLocaleString()}`], ['Status', openRow.status],
+          ]} />
+      )}
     </>
   );
 }

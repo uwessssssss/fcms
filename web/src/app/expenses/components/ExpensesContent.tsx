@@ -1,4 +1,7 @@
 'use client';
+import { useSort } from '@/lib/useSort';
+import { rowOpen } from '@/lib/rowOpen';
+import DetailDrawer from '@/components/ui/DetailDrawer';
 import { cur } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
@@ -127,6 +130,12 @@ export default function ExpensesContent() {
     if (filterDate && e.date !== filterDate) return false;
     return true;
   });
+  // Sorts by any column with a reader; a row opens its record.
+  const sort = useSort(filtered, {
+    Date: (e) => e.date, Site: (e) => e.site, Category: (e) => e.category, Description: (e) => e.description,
+    Amount: (e) => e.amount, Payment: (e) => pmLabel[e.paymentMethod], 'Approved By': (e) => e.approvedBy,
+  });
+  const [openRow, setOpenRow] = useState<Expense | null>(null);
 
   const totalAmount = filtered.reduce((s, e) => s + e.amount, 0);
 
@@ -301,16 +310,14 @@ export default function ExpensesContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                {['Date', 'Site', 'Category', 'Description', 'Amount', 'Payment', 'Approved By', 'Receipt', 'Actions'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                ))}
+                {['Date', 'Site', 'Category', 'Description', 'Amount', 'Payment', 'Approved By', 'Receipt', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
                 <tr><td colSpan={10} className="px-4 py-8 text-center text-sm" style={{ color: 'var(--muted-foreground)' }}>No expenses found</td></tr>
-              ) : filtered.map((exp, i) => (
-                <tr key={exp.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
+              ) : sort.sorted.map((exp, i) => (
+                <tr key={exp.id} {...rowOpen(() => setOpenRow(exp), `Open ${exp.description || exp.category}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
                   <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{exp.date}</td>
                   <td className="px-4 py-3 text-xs text-foreground">{exp.site}</td>
                   <td className="px-4 py-3">
@@ -434,6 +441,14 @@ export default function ExpensesContent() {
           <button onClick={handleDelete} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: '#ef4444', color: '#fff' }}>Delete</button>
         </div>
       </Modal>
+      {openRow && (
+        <DetailDrawer title={String(openRow.description || openRow.category)} onClose={() => setOpenRow(null)}
+          fields={[
+            ['Date', openRow.date], ['Site', openRow.site], ['Category', openRow.category],
+            ['What for', openRow.description], ['Amount', `${cur()} ${Number(openRow.amount).toLocaleString()}`],
+            ['Paid by', pmLabel[openRow.paymentMethod]], ['Approved by', openRow.approvedBy], ['Receipt', openRow.receipt],
+          ]} />
+      )}
     </div>
   );
 }

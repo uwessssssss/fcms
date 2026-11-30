@@ -1,4 +1,7 @@
 'use client';
+import { useSort } from '@/lib/useSort';
+import { rowOpen } from '@/lib/rowOpen';
+import DetailDrawer from '@/components/ui/DetailDrawer';
 import { cur, moneyPlaces } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { api, ApiError } from '@/lib/api';
@@ -126,6 +129,12 @@ export default function OtherIncomeContent() {
     if (dateTo && i.date > dateTo) return false;
     return true;
   });
+  // Sorts by any column with a reader; a row opens its record.
+  const sort = useSort(filtered, {
+    Date: (r) => r.date, Site: (r) => r.site, Service: (r) => r.service, Category: (r) => r.category, Qty: (r) => r.quantity,
+    'Unit Price': (r) => r.unitPrice, Total: (r) => r.total, Payment: (r) => r.paymentMethod, 'Recorded by': (r) => r.attendant,
+  });
+  const [openRow, setOpenRow] = useState<IncomeItem | null>(null);
 
   const totalRevenue = filtered.reduce((s, i) => s + i.total, 0);
   const byCategory = CATEGORIES.slice(1).map(cat => ({
@@ -377,14 +386,12 @@ export default function OtherIncomeContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                {['Date', 'Site', 'Service', 'Category', 'Qty', 'Unit Price', 'Total', 'Payment', 'Recorded by', 'Actions'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                ))}
+                {['Date', 'Site', 'Service', 'Category', 'Qty', 'Unit Price', 'Total', 'Payment', 'Recorded by', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold whitespace-nowrap", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
-              {filtered.map((item, idx) => (
-                <tr key={item.id} style={{ borderBottom: idx < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/40 transition-colors">
+              {sort.sorted.map((item, idx) => (
+                <tr key={item.id} {...rowOpen(() => setOpenRow(item), `Open ${item.service}`)} style={{ borderBottom: idx < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/40 transition-colors">
                   <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{item.date}</td>
                   <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{item.site}</td>
                   <td className="px-4 py-3 text-xs font-medium text-foreground">{item.service}</td>
@@ -424,6 +431,14 @@ export default function OtherIncomeContent() {
           </table>
         </div>
       </div>
+      {openRow && (
+        <DetailDrawer title={String(openRow.service)} onClose={() => setOpenRow(null)}
+          fields={[
+            ['Date', openRow.date], ['Site', openRow.site], ['What', openRow.service], ['Category', openRow.category],
+            ['Quantity', openRow.quantity], ['Unit price', `${cur()} ${Number(openRow.unitPrice).toLocaleString()}`],
+            ['Total', `${cur()} ${Number(openRow.total).toLocaleString()}`], ['Paid by', openRow.paymentMethod], ['Recorded by', openRow.attendant], ['Notes', openRow.notes],
+          ]} />
+      )}
     </div>
   );
 }

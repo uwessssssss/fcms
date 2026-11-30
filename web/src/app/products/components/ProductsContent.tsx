@@ -1,4 +1,7 @@
 'use client';
+import { useSort } from '@/lib/useSort';
+import { rowOpen } from '@/lib/rowOpen';
+import DetailDrawer from '@/components/ui/DetailDrawer';
 import { cur } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
 import type { ProductRow } from '@/types/api';
@@ -113,6 +116,12 @@ export default function ProductsContent() {
     if (search && !p.name.toLowerCase().includes(search.toLowerCase()) && !p.sku.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
+  // Sorts by any column with a reader; a row opens its record.
+  const sort = useSort(filtered, {
+    Product: (p) => p.name, SKU: (p) => p.sku, Category: (p) => p.category, Unit: (p) => p.unit,
+    'Cost Price': (p) => p.costPrice, 'Selling Price': (p) => p.sellingPrice, Stock: (p) => p.stockQty, Status: (p) => p.status,
+  });
+  const [openRow, setOpenRow] = useState<Product | null>(null);
 
   const openAdd = () => {
     setEditId(null);
@@ -364,16 +373,14 @@ export default function ProductsContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
-                {['Product', 'SKU', 'Category', 'Unit', 'Cost Price', 'Selling Price', 'Stock', 'Status', 'Actions'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
-                ))}
+                {['Product', 'SKU', 'Category', 'Unit', 'Cost Price', 'Selling Price', 'Stock', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p, i) => {
+              {sort.sorted.map((p, i) => {
                 const isLow = p.stockQty <= p.reorderLevel;
                 return (
-                  <tr key={p.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
+                  <tr key={p.id} {...rowOpen(() => setOpenRow(p), `Open ${p.name}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-foreground">{p.name}</p>
                       <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{p.supplier}</p>
@@ -502,6 +509,14 @@ export default function ProductsContent() {
       )}
     </div>
       <PartialLoadNotice missing={partial} />
+      {openRow && (
+        <DetailDrawer title={String(openRow.name)} onClose={() => setOpenRow(null)}
+          fields={[
+            ['Code', openRow.sku], ['Category', openRow.category], ['Unit', openRow.unit],
+            ['Cost', `${cur()} ${Number(openRow.costPrice).toLocaleString()}`], ['Selling price', `${cur()} ${Number(openRow.sellingPrice).toLocaleString()}`],
+            ['In stock', openRow.stockQty], ['Reorder at', openRow.reorderLevel], ['Supplier', openRow.supplier], ['Status', openRow.status], ['About', openRow.description],
+          ]} />
+      )}
     </>
   );
 }

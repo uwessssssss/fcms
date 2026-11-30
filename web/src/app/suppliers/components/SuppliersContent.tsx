@@ -1,4 +1,5 @@
 'use client';
+import { useSort } from '@/lib/useSort';
 import { cur } from '@/lib/currency';
 
 import { useCan } from '@/lib/useCan';
@@ -40,6 +41,10 @@ export default function SuppliersContent() {
   const monthStart = today.slice(0, 8) + '01';
 
   const [suppliers, setSuppliers] = useState<SupplierBalanceRow[]>([]);
+  const sort = useSort(suppliers, {
+    Supplier: (s) => s.name, Billed: (s) => s.billed, Paid: (s) => s.paid, Owed: (s) => s.balance,
+    'Oldest invoice': (s) => s.oldestInvoice ?? null, Due: (s) => s.earliestDue ?? null,
+  });
   const [deliveries, setDeliveries] = useState<DeliveryView[]>([]);
   const [pl, setPl] = useState<ProfitStatement | null>(null);
   const [from, setFrom] = useState(monthStart);
@@ -148,11 +153,11 @@ export default function SuppliersContent() {
         <table className="w-full text-xs">
           <thead>
             <tr style={{ color: 'var(--muted-foreground)' }}>
-              {['Supplier', 'Billed', 'Paid', 'Owed', 'Oldest invoice', 'Due'].map((h) => <th key={h} className="text-left p-3">{h}</th>)}
+              {['Supplier', 'Billed', 'Paid', 'Owed', 'Oldest invoice', 'Due'].map((h) => sort.th(h, 'text-left p-3'))}
             </tr>
           </thead>
           <tbody>
-            {suppliers.map((s) => (
+            {sort.sorted.map((s) => (
               <tr key={s.supplierId} className="border-t" style={{ borderColor: 'var(--border)' }}>
                 <td className="p-3 text-foreground font-semibold">{s.name} <span className="font-normal" style={{ color: 'var(--muted-foreground)' }}>{s.code}</span></td>
                 <td className="p-3">{fmt(s.billed)}</td>
