@@ -98,7 +98,7 @@ export default function PumpHistoryContent() {
             Who held each nozzle, and what both meters counted. The meters may differ by {tol} L.
           </p>
         </div>
-        <select className="input-field text-xs" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
+        <select className="input-field text-xs w-auto" style={{ width: "auto" }} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
           <option value={7}>Last 7 days</option>
           <option value={30}>Last 30 days</option>
           <option value={92}>Last 3 months</option>
