@@ -231,8 +231,12 @@ public sealed class CashUpView
     public decimal AgreedPrices { get; set; }
     public decimal CashDropped { get; set; }
     public decimal CashAtClose { get; set; }
+    /// <summary>Less than the currency's smallest unit, settled as rounding
+    /// (790): the cents in litres x price that no one can hand in.</summary>
+    public decimal Rounding { get; set; }
     /// <summary>Fuel + shop - mobile money - card - credit - agreed prices
-    /// - discounts - drops: what the attendant should still be holding.</summary>
+    /// - discounts - drops - rounding: what the attendant should still be
+    /// holding, in what can be handed in.</summary>
     public decimal ExpectedCash { get; set; }
 }
 
@@ -623,8 +627,10 @@ public sealed class ShiftService
                    COALESCE(m.momo, 0) AS MobileMoney, COALESCE(m.card, 0) AS CardAndVouchers,
                    COALESCE(m.agreed, 0) AS AgreedPrices,
                    COALESCE(m.drops, 0) AS CashDropped, COALESCE(m.at_close, 0) AS CashAtClose,
+                   COALESCE(m.rounding, 0) AS Rounding,
                    COALESCE(m.fuel, 0) + COALESCE(m.shop, 0) - COALESCE(m.momo, 0) - COALESCE(m.card, 0)
-                     - v.credit_total - COALESCE(m.agreed, 0) - v.discount_total - COALESCE(m.drops, 0) AS ExpectedCash
+                     - v.credit_total - COALESCE(m.agreed, 0) - v.discount_total - COALESCE(m.drops, 0)
+                     - COALESCE(m.rounding, 0) AS ExpectedCash
               FROM v_cash_up_position v
               LEFT JOIN LATERAL (
                 SELECT SUM(me.gross_litres) AS metered,
@@ -641,7 +647,8 @@ public sealed class ShiftService
                        -SUM(mm.amount) FILTER (WHERE mm.settlement IN ('CARD', 'VOUCHER')) AS card,
                        -SUM(mm.amount) FILTER (WHERE mm.settlement = 'PRICE_AGREEMENT') AS agreed,
                        -SUM(mm.amount) FILTER (WHERE mm.settlement = 'CASH' AND mm.reference LIKE 'DROP %') AS drops,
-                       -SUM(mm.amount) FILTER (WHERE mm.settlement = 'CASH' AND COALESCE(mm.reference, '') NOT LIKE 'DROP %') AS at_close
+                       -SUM(mm.amount) FILTER (WHERE mm.settlement = 'CASH' AND COALESCE(mm.reference, '') NOT LIKE 'DROP %') AS at_close,
+                       -SUM(mm.amount) FILTER (WHERE mm.settlement = 'ROUNDING') AS rounding
                   FROM money_movement mm WHERE mm.cash_up_id = v.cash_up_id) m ON true
              WHERE v.shift_id = @id ORDER BY v.full_name
             """,

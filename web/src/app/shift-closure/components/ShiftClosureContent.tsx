@@ -1381,6 +1381,8 @@ export default function ShiftClosureContent() {
                             ['- agreed prices', `${cur()} ${fmt(pc.agreedPrices, moneyPlaces())}`],
                             ['- discounts', `${cur()} ${fmt(pc.discountTotal, moneyPlaces())}`],
                             ['- dropped in the safe', `${cur()} ${fmt(pc.cashDropped, moneyPlaces())}`],
+                            // Cents no one can hand in: shown to the cent, against no one.
+                            ...(pc.rounding ? [[`- rounded to whole ${cur()}`, `${cur()} ${fmt(pc.rounding, 2)}`]] : []),
                             ['= cash expected now', `${cur()} ${fmt(pc.expectedCash, moneyPlaces())}`],
                             ['cash counted', `${cur()} ${fmt(pc.cashAtClose, moneyPlaces())}`],
                           ].map(([k, v]) => (

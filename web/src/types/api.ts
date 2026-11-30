@@ -479,6 +479,8 @@ export interface CashUpView {
   cashDropped: number;
   cashAtClose: number;
   /** fuel + shop - mobile money - card - credit - agreed prices - discounts - drops */
+  /** Less than the currency's smallest unit, settled as rounding. */
+  rounding: number;
   expectedCash: number;
 }
 

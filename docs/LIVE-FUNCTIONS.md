@@ -8,7 +8,7 @@ copies it -- never an older copy.
 
 | name | kind | live in | times written |
 |---|---|---|---|
-| `fn_close_shift` | function | `730_close_everything_in.sql` | 14 |
+| `fn_close_shift` | function | `790_rounding_is_not_a_shortage.sql` | 15 |
 | `fn_close_depot_day` | function | `720_depot_day_local_date.sql` | 4 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
 | `v_daily_stock_loss` | view | `780_loss_value_from_books.sql` | 4 |
@@ -29,6 +29,7 @@ copies it -- never an older copy.
 | `fn_gl_manual_journal` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_post_banking` | function | `630_bank_reconciliation.sql` | 2 |
 | `fn_gl_post_fuel_movement` | function | `700_returns_booked_once.sql` | 2 |
+| `fn_gl_post_shift` | function | `790_rounding_is_not_a_shortage.sql` | 2 |
 | `fn_gl_reverse` | function | `650_security_hardening.sql` | 2 |
 | `fn_may_create_staff` | function | `290_platform_and_grants.sql` | 2 |
 | `fn_movement_sign` | function | `270_return_to_tank.sql` | 2 |
@@ -65,6 +66,7 @@ copies it -- never an older copy.
 | `fn_business_date` | function | `040_shift.sql` | 1 |
 | `fn_check_credit_headroom` | function | `210_credit_limit_race.sql` | 1 |
 | `fn_company_scope_ok` | function | `660_money_scope.sql` | 1 |
+| `fn_currency_unit` | function | `790_rounding_is_not_a_shortage.sql` | 1 |
 | `fn_current_price` | function | `042_pricing.sql` | 1 |
 | `fn_customer_price` | function | `600_customer_price.sql` | 1 |
 | `fn_dip_litres` | function | `190_dips_in_litres.sql` | 1 |
@@ -82,7 +84,6 @@ copies it -- never an older copy.
 | `fn_gl_post_expense` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_post_money_transfer` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_gl_post_other_income` | function | `610_general_ledger.sql` | 1 |
-| `fn_gl_post_shift` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_post_shortage_recovery` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_post_supplier_invoice` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_post_supplier_payment` | function | `610_general_ledger.sql` | 1 |

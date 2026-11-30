@@ -115,6 +115,7 @@ MIGRATIONS=(
   760_books_by_business_day.sql     # journals dated by the business day
   770_company_currency.sql          # the company's own currency and clock
   780_loss_value_from_books.sql     # a loss worth what the books say
+  790_rounding_is_not_a_shortage.sql # less than a shilling is rounding
 )
 
 ensure_ledger() {

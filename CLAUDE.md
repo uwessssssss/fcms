@@ -62,6 +62,8 @@ db/migrate.sh. The demo database (db/sim/fcms_sim.dump) is rebuilt with
 - A company keeps one currency, chosen when it is created. Screens write money
   with `cur()` and `moneyPlaces()` from lib/currency, never a currency code.
 - Each site has its own clock; its business day starts at its own hour.
+- Less than the currency's smallest unit is rounding, not a shortage: no
+  one can hand in 40 cents of a shilling.
 - A user sees their own site. Head office, auditors and administrators see the
   company. The server enforces this; the screens only reflect it.
 - A control is drawn only for someone the server will let use it (useCan).

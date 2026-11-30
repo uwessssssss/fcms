@@ -247,16 +247,25 @@ SELECT 'C3', 'cash', 'cash-up ' || c.cash_up_id || ' ' || k.kind, k.want, k.got,
  WHERE k.want <> k.got;
 
 -- The gap: owed - settled. Positive is a shortage against the person, negative an overage.
-INSERT INTO audit_count SELECT 'C4', 'cash', count(*), 'shortage = owed - settled, against the attendant; overage the other way' FROM c_calc;
+INSERT INTO audit_count SELECT 'C4', 'cash', count(*), 'shortage = owed - settled, against the attendant; overage the other way; under one unit, rounding' FROM c_calc;
 INSERT INTO audit
 SELECT 'C4', 'cash', 'cash-up ' || c.cash_up_id, x.gap,
        COALESCE((SELECT SUM(ss.amount) FROM staff_shortage ss WHERE ss.cash_up_id = c.cash_up_id), 0)
-     - COALESCE((SELECT SUM(mm.amount) FROM money_movement mm WHERE mm.cash_up_id = c.cash_up_id AND mm.settlement = 'OVERAGE'), 0),
+     - COALESCE((SELECT SUM(mm.amount) FROM money_movement mm WHERE mm.cash_up_id = c.cash_up_id AND mm.settlement = 'OVERAGE'), 0)
+     - COALESCE((SELECT SUM(mm.amount) FROM money_movement mm WHERE mm.cash_up_id = c.cash_up_id AND mm.settlement = 'ROUNDING'), 0),
        'owed ' || (c.fuel + c.shop) || ', settled ' || (c.cash + c.drops + c.tenders + c.credit + c.agreement + c.discount)
   FROM c_calc c
  CROSS JOIN LATERAL (SELECT (c.fuel + c.shop) - (c.cash + c.drops + c.tenders + c.credit + c.agreement + c.discount) AS gap) x
  WHERE x.gap <> COALESCE((SELECT SUM(ss.amount) FROM staff_shortage ss WHERE ss.cash_up_id = c.cash_up_id), 0)
-             - COALESCE((SELECT SUM(mm.amount) FROM money_movement mm WHERE mm.cash_up_id = c.cash_up_id AND mm.settlement = 'OVERAGE'), 0);
+             - COALESCE((SELECT SUM(mm.amount) FROM money_movement mm WHERE mm.cash_up_id = c.cash_up_id AND mm.settlement = 'OVERAGE'), 0)
+             - COALESCE((SELECT SUM(mm.amount) FROM money_movement mm WHERE mm.cash_up_id = c.cash_up_id AND mm.settlement = 'ROUNDING'), 0);
+
+-- (790) Rounding is less than the currency's smallest unit, never a hidden shortage.
+INSERT INTO audit_count SELECT 'C4c', 'cash', count(*), 'rounding is less than the currency''s smallest unit' FROM c_calc;
+INSERT INTO audit
+SELECT 'C4c', 'cash', 'cash-up ' || mm.cash_up_id, NULL, mm.amount, 'rounding of a whole unit or more'
+  FROM money_movement mm JOIN c_calc c ON c.cash_up_id = mm.cash_up_id
+ WHERE mm.settlement = 'ROUNDING' AND abs(mm.amount) >= fn_currency_unit(mm.currency);
 
 INSERT INTO audit_count SELECT 'C4b', 'cash', count(*), 'a shortage is against the attendant whose cash-up raised it, on that shift' FROM staff_shortage ss JOIN s_closed s ON s.id = ss.shift_id;
 INSERT INTO audit

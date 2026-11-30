@@ -61,7 +61,8 @@ namespace Fcms.Api.Infrastructure
     public enum SettlementKind
     {
         CASH, MOBILE_MONEY, CARD, VOUCHER, CREDIT, DISCOUNT, SHORTAGE, OVERAGE,
-        PRICE_AGREEMENT   // (600) agreed customer price against the pump
+        PRICE_AGREEMENT,  // (600) agreed customer price against the pump
+        ROUNDING          // (790) under the currency's smallest unit: rounding, against no one
     }
     public enum ReadingSource { MANUAL, ELECTRONIC, ATG, IMPORT }
     public enum DipContext { SHIFT_OPEN, SHIFT_CLOSE, PRE_DELIVERY, POST_DELIVERY, STOCK_TAKE, SPOT_CHECK }

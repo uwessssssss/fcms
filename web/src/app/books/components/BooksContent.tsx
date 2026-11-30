@@ -237,7 +237,7 @@ function Statement({ title, lines, total, totalLabel }: {
 }) {
   return (
     <div className="space-y-1">
-      <h3 className="text-xs font-semibold uppercase tracking-wide" style={muted}>{title}</h3>
+      <h3 className="text-xs font-semibold" style={muted}>{title}</h3>
       {lines.map((l) => (
         <div key={l.code} className="flex justify-between text-xs py-0.5">
           <span><span style={muted}>{l.code}</span> {l.name}</span><span className="tabular-nums">{n0(l.amount)}</span>
@@ -531,7 +531,7 @@ export default function BooksContent() {
         <h1 className="text-lg font-semibold text-foreground">Books</h1>
         <p className="text-xs" style={muted}>
           The general ledger, posted from every shift, delivery, payment and expense as it happens — and reconciled
-          against the records it summarises.
+          against the records it summarises. Every amount is in {cur()}.
         </p>
       </div>
       <div className="flex flex-wrap gap-1 border-b" style={{ borderColor: 'var(--border)' }}>

@@ -88,6 +88,7 @@ clock).
 | P1-P2 | priced at the shift's captured price; a price for everything sold |
 | K1 | credit: litres x unit price; pump price = the shift's; no agreement means pump price |
 | C1-C6 | fuel and shop charged; drops, credit, agreed prices, discounts settle what was recorded; shortage = owed - settled, against the right person; every cash-up nil; everyone who sold has a cash-up |
+| C4c | rounding (790) is less than the currency's smallest unit: cents no one can hand in, never a hidden shortage |
 | T1-T2 | the tank's movements, once each, net of corrections; every variance outside tolerance flagged at its true size, none inside |
 | J1-J3 | one standing journal per approved shift; its sales, cash, credit and shortages are the shift's; the books leave the tank at its dip |
 | J4 | the shift's journal is dated by its business date, so the books count a day as the station does (a closed month hands on to the next open one) |
