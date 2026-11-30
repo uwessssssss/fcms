@@ -181,14 +181,35 @@ async function settle(page) {
   await page.waitForTimeout(800);
 }
 
+// Sign-in has hung in CI with nothing on screen. Each attempt records what the
+// login request answered; a hang is tried once more and both answers are
+// printed, so the next one names its cause.
 async function signIn(page, user, password = PASSWORD) {
-  await page.goto(BASE + '/sign-up-login-screen', { waitUntil: 'domcontentloaded' });
-  await page.fill('#email', user);
-  await page.fill('#password', password);
-  await page.click('button[type="submit"]');
-  await page.waitForURL((u) => !u.pathname.startsWith('/sign-up-login-screen'), { timeout: 20000 });
-  await settle(page);
-  return new URL(page.url()).pathname.replace(/\/$/, '') || '/';
+  const seen = [];
+  let attempt = 0;
+  const onResp = (r) => { if (/\/auth\/login/.test(r.url())) seen.push(`attempt ${attempt}: ${r.status()}`); };
+  const onFail = (r) => { if (/\/auth\/login/.test(r.url())) seen.push(`attempt ${attempt}: failed ${r.failure()?.errorText}`); };
+  page.on('response', onResp); page.on('requestfailed', onFail);
+  try {
+    for (attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await page.goto(BASE + '/sign-up-login-screen', { waitUntil: 'domcontentloaded' });
+        await page.fill('#email', user);
+        await page.fill('#password', password);
+        await page.click('button[type="submit"]');
+        await page.waitForURL((u) => !u.pathname.startsWith('/sign-up-login-screen'), { timeout: 20000 });
+        if (attempt > 1) console.log(`NOTE  ${user} signed in on the second try; login answered: ${seen.join('; ') || 'nothing'}`);
+        await settle(page);
+        return new URL(page.url()).pathname.replace(/\/$/, '') || '/';
+      } catch (e) {
+        const said = (await page.locator('body').innerText().catch(() => '')).slice(0, 120).replace(/\s+/g, ' ');
+        seen.push(`attempt ${attempt}: no navigation; screen: "${said}"`);
+      }
+    }
+    throw new Error(`${user} could not sign in -- ${seen.join('; ')}`);
+  } finally {
+    page.off('response', onResp); page.off('requestfailed', onFail);
+  }
 }
 
 async function visit(page, log, user, route, tab) {

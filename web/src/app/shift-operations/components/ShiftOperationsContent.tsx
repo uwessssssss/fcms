@@ -13,6 +13,10 @@ import CashDropsPanel from '@/components/CashDropsPanel';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { isCompanyWide } from '@/lib/roles';
+import { useCan } from '@/lib/useCan';
+import { rowOpen } from '@/lib/rowOpen';
+import { useRouter } from 'next/navigation';
+import Term from '@/components/ui/Term';
 import type {
   AssignmentView,
   CreditSaleView,
@@ -74,6 +78,8 @@ export default function ShiftOperationsContent() {
   // ---- opening ----
   const { user } = useAuth();
   const companyWide = isCompanyWide(user?.role);
+  const can = useCan();
+  const router = useRouter();
   const [label, setLabel] = useState('DAY');
   const [openDips, setOpenDips] = useState<Record<string, string>>({});
   const [openTried, setOpenTried] = useState(false);
@@ -525,6 +531,58 @@ export default function ShiftOperationsContent() {
       {/* ── DURING THE SHIFT ── */}
       {shift && detail && (
         <>
+          {/* Who holds which nozzle, from which readings; and the tanks as dipped.
+              Before, this screen had only forms: the roster itself was nowhere. */}
+          <div className="rounded-xl border p-4 space-y-3" style={card} data-forecourt-now="">
+            <h2 className="text-sm font-semibold text-foreground">On the forecourt now</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead><tr style={{ color: 'var(--muted-foreground)' }}>
+                  <th className="text-left p-2">Nozzle</th><th className="text-left p-2">Fuel</th><th className="text-left p-2">Held by</th>
+                  <th className="text-right p-2"><Term k="manual">Manual</Term> at start</th>
+                  <th className="text-right p-2"><Term k="electronic">Electronic</Term> at start</th>
+                </tr></thead>
+                <tbody>
+                  {detail.assignments.filter((a) => a.state === 'ACTIVE').map((a) => (
+                    <tr key={a.id} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                      <td className="p-2 font-medium text-foreground">{a.pumpCode} {a.nozzleCode}</td>
+                      <td className="p-2">{a.productCode}</td>
+                      <td className="p-2">{a.attendantName}</td>
+                      <td className="p-2 text-right font-mono-nums">{a.openingTotalizer?.toLocaleString() ?? '\u2014'}</td>
+                      <td className="p-2 text-right font-mono-nums">{a.openingElectronic?.toLocaleString() ?? '\u2014'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {detail.tanks.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead><tr style={{ color: 'var(--muted-foreground)' }}>
+                    <th className="text-left p-2">Tank</th><th className="text-left p-2">Fuel</th>
+                    <th className="text-right p-2">Opening <Term k="dip">dip</Term></th>
+                    <th className="text-right p-2">Received</th>
+                    <th className="text-right p-2"><Term k="book">Book</Term> now</th>
+                  </tr></thead>
+                  <tbody>
+                    {detail.tanks.map((t) => (
+                      <tr key={t.tankId} className="border-t" style={{ borderColor: 'var(--border)' }}
+                          {...rowOpen(() => router.push(`/inventory/tanks?tank=${t.tankId}`), `Open tank ${t.code}`)}>
+                        <td className="p-2 font-medium text-foreground">{t.code}</td>
+                        <td className="p-2">{t.productCode}</td>
+                        <td className="p-2 text-right font-mono-nums">{t.openingLitres === null ? '\u2014' : `${t.openingLitres.toLocaleString()} L`}</td>
+                        <td className="p-2 text-right font-mono-nums">{t.receivedLitres.toLocaleString()} L</td>
+                        <td className="p-2 text-right font-mono-nums">{t.bookLitres.toLocaleString()} L</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+              Closing readings and dips are taken on <a href="/shift-closure" className="font-semibold" style={{ color: 'var(--primary)' }}>Shift closure</a>.
+            </p>
+          </div>
           <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
             <div className="rounded-xl border p-4 space-y-2" style={card}>
               <h2 className="text-sm font-semibold text-foreground">Record a dip</h2>
@@ -901,20 +959,27 @@ export default function ShiftOperationsContent() {
                   </span>
                 </div>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{x.detail}</p>
-                <input
-                  className="input-field w-full text-xs"
-                  placeholder="What was found, and what was done about it"
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter') return;
-                    const resolution = (e.target as HTMLInputElement).value.trim();
+{can('exception.resolve') ? (
+                  <form className="flex gap-2" onSubmit={(e) => {
+                    e.preventDefault();
+                    const input = e.currentTarget.querySelector('input[name="resolution"]') as HTMLInputElement | null;
+                    if (!input) return;
+                    const resolution = input.value.trim();
                     if (resolution.length < 5) {
                       showToast('Say what was actually found — "ok" explains nothing later', 'error');
                       return;
                     }
                     void run('Exception resolved', () =>
                       api.post<unknown>(`/api/forecourt/exceptions/${x.id}/resolve`, { resolution }));
-                  }}
-                />
+                  }}>
+                    <input name="resolution" className="input-field flex-1 text-xs"
+                           placeholder="What was found, and what was done about it" aria-label={`Resolve ${x.code}`} />
+                    <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-semibold"
+                            style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Resolve</button>
+                  </form>
+                ) : (
+                  <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>A manager resolves this.</p>
+                )}
               </div>
             ))}
           </div>
@@ -941,14 +1006,21 @@ export default function ShiftOperationsContent() {
                 {s.openExceptions > 0 ? ` · ${s.openExceptions} exception(s) open` : ''}
               </p>
             </div>
-            <button disabled={busy}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold"
-              style={{ background: '#22c55e', color: '#fff' }}
-              onClick={() => run('Shift approved', () =>
-                api.post<unknown>(`/api/shifts/${s.id}/approve`, {}))}
-            >
-              Approve
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Read before signing: the dips, meters and payments of this shift. */}
+              <a href={`/shift-closure/reports?shift=${s.id}`} className="px-3 py-1.5 rounded-lg text-xs font-semibold border"
+                 style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }} data-review={s.id}>Review</a>
+              {can('shift.approve') && (
+                <button disabled={busy}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold"
+                  style={{ background: '#22c55e', color: '#fff' }}
+                  onClick={() => run('Shift approved', () =>
+                    api.post<unknown>(`/api/shifts/${s.id}/approve`, {}))}
+                >
+                  Approve
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

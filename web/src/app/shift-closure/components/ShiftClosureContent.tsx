@@ -1,5 +1,6 @@
 'use client';
 import Term from '@/components/ui/Term';
+import { rowOpen } from '@/lib/rowOpen';
 import { cur, moneyPlaces } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
 import type {
@@ -365,7 +366,9 @@ export default function ShiftClosureContent() {
   const allNozzles = pumps.flatMap(p => p.nozzles.map(n => ({
     ...n,
     pumpLabel: p.label,
-    attendantId: p.attendantId,
+    // Each nozzle keeps its own holder. This was the pump's FIRST attendant:
+    // on a shared pump the next shift at a price change went to the wrong person.
+    attendantId: n.attendantId ?? p.attendantId,
     // Nothing is "sold" until a closing reading is typed. Without the guard
     // every nozzle showed 0 minus its opening -- a six-figure NEGATIVE sale.
     // Each head is compared with its OWN opening (only deltas compare), which
@@ -512,10 +515,6 @@ export default function ShiftClosureContent() {
       ? { ...p, nozzles: p.nozzles.map(n => n.id === nozzleId ? { ...n, [field]: value } : n) }
       : p
     ));
-  };
-
-  const updatePumpAttendant = (pumpId: string, attendantId: string) => {
-    setPumps(prev => prev.map(p => p.id === pumpId ? { ...p, attendantId } : p));
   };
 
   const updateTank = (id: string, field: keyof Tank, value: number | null) => {
@@ -839,7 +838,7 @@ export default function ShiftClosureContent() {
                 <Icon name="CheckCircleIcon" size={20} style={{ color: '#22c55e' } as React.CSSProperties} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-foreground">Confirm Shift Closure</h3>
+                <h3 className="text-base font-bold text-foreground">Close this shift?</h3>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>All items are balanced. This action cannot be undone.</p>
               </div>
             </div>
@@ -986,15 +985,22 @@ export default function ShiftClosureContent() {
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="UserGroupIcon" size={16} style={{ color: 'var(--primary)' } as React.CSSProperties} />
-                <h2 className="text-sm font-semibold text-foreground">Pump Attendant Allocation</h2>
+                <h2 className="text-sm font-semibold text-foreground">Who held each nozzle</h2>
                 <span className="ml-auto text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: 'rgba(0,212,160,0.1)', color: 'var(--primary)' }}>
                   {pumps.filter(p => p.attendantId).length}/{pumps.length} allocated
                 </span>
               </div>
+              <p className="px-5 pt-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                Set when the shift opened. A nozzle changes hands by a handover on{' '}
+                <a href="/shift-operations" className="font-semibold" style={{ color: 'var(--primary)' }}>Shift operations</a>,
+                so each attendant answers for the litres they pumped.
+              </p>
               <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {pumps.map(pump => {
-                  const att = attendants.find(a => a.id === pump.attendantId);
-                  const pumpSales = pump.nozzles.reduce((s, n) => s + (n.closeElec - n.openElec), 0);
+                  // Nothing is sold until a closing reading is typed (as allNozzles).
+                  const soldOn = (n: Nozzle) => (n.closeElec > 0 ? Math.max(0, n.closeElec - n.openElec) : 0);
+                  const pumpSales = pump.nozzles.reduce((s, n) => s + soldOn(n), 0);
+                  const holders = Array.from(new Set(pump.nozzles.map((n) => n.attendantName).filter(Boolean)));
                   return (
                     <div key={pump.id} className="rounded-xl border p-4" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--muted)' }}>
                       <div className="flex items-center justify-between mb-3">
@@ -1007,20 +1013,9 @@ export default function ShiftClosureContent() {
                             <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{pump.nozzles.length} nozzles · {fmt(pumpSales, 1)} L sold</p>
                           </div>
                         </div>
-                        {att && (
-                          <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.1)', color: '#22c55e' }}>{att.badge}</span>
+                        {holders.length > 0 && (
+                          <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.1)', color: '#22c55e' }}>{holders.join(', ')}</span>
                         )}
-                      </div>
-                      <div className="mb-3">
-                        <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--muted-foreground)' }}>Assigned Attendant</label>
-                        <select
-                          value={pump.attendantId}
-                          onChange={e => updatePumpAttendant(pump.id, e.target.value)}
-                          className="input-field py-2 px-3 text-sm w-full rounded-lg"
-                        >
-                          <option value="">— Select Attendant —</option>
-                          {attendants.map(a => <option key={a.id} value={a.id}>{a.name} ({a.badge})</option>)}
-                        </select>
                       </div>
                       <div className="space-y-1">
                         {pump.nozzles.map(n => (
@@ -1028,7 +1023,8 @@ export default function ShiftClosureContent() {
                             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: n.gradeColor }} />
                             <span style={{ color: 'var(--muted-foreground)' }}>Nozzle {n.nozzleNo}:</span>
                             <span className="font-medium text-foreground">{n.grade}</span>
-                            <span className="ml-auto font-mono-nums" style={{ color: 'var(--primary)' }}>{fmt(n.closeElec - n.openElec, 1)} L</span>
+                            <span data-holder="" style={{ color: 'var(--muted-foreground)' }}>{n.attendantName ?? 'No one'}</span>
+                            <span className="ml-auto font-mono-nums" style={{ color: 'var(--primary)' }}>{n.closeElec > 0 ? `${fmt(soldOn(n), 1)} L` : 'not read'}</span>
                           </div>
                         ))}
                       </div>
@@ -1138,15 +1134,17 @@ export default function ShiftClosureContent() {
                     {pump.nozzles.length} nozzles
                   </span>
                   <span className="ml-auto text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                    Attendant: <span className="font-medium text-foreground">{attendants.find(a => a.id === pump.attendantId)?.name || 'Not assigned'}</span>
+                    Held by: <span className="font-medium text-foreground">{Array.from(new Set(pump.nozzles.map((n) => n.attendantName).filter(Boolean))).join(', ') || 'No one'}</span>
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'rgba(0,0,0,0.1)' }}>
-                        {['Nozzle', 'Grade', 'Tank', 'Open Elec.', 'Close Elec.', 'Elec. Sold', 'Open Manual', 'Close Manual', 'Manual Sold', 'Variance'].map(h => (
-                          <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
+                        {['Nozzle', 'Grade', 'Tank', 'Open elec.', 'Close elec.', 'Elec. sold', 'Open manual', 'Close manual', 'Manual sold', 'Variance'].map(h => (
+                          <th key={h} className="px-3 py-2.5 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>
+                            {h === 'Open elec.' ? <Term k="electronic">{h}</Term> : h === 'Open manual' ? <Term k="manual">{h}</Term> : h === 'Variance' ? <Term k="divergence">{h}</Term> : h}
+                          </th>
                         ))}
                       </tr>
                     </thead>
@@ -1219,15 +1217,17 @@ export default function ShiftClosureContent() {
           <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
               <Icon name="BeakerIcon" size={16} style={{ color: 'var(--primary)' } as React.CSSProperties} />
-              <h2 className="text-sm font-semibold text-foreground">Tank Dipping Records</h2>
+              <h2 className="text-sm font-semibold text-foreground">Tank dips</h2>
               <span className="ml-2 text-xs" style={{ color: 'var(--muted-foreground)' }}>Nozzles across different pumps sharing the same grade draw from the same tank</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                    {['Tank', 'Grade', 'Pumps Drawing', 'Opening Dip', 'Deliveries', 'Closing Dip', 'Consumed', 'Capacity', 'Fill %'].map(h => (
-                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
+                    {['Tank', 'Grade', 'Pumps drawing', 'Opening dip', 'Deliveries', 'Closing dip', 'Consumed', 'Capacity', 'Fill %'].map(h => (
+                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>
+                        {h === 'Closing dip' ? <Term k="dip">{h}</Term> : h}
+                      </th>
                     ))}
                   </tr>
                 </thead>
@@ -1288,7 +1288,7 @@ export default function ShiftClosureContent() {
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="BanknotesIcon" size={16} style={{ color: '#22c55e' } as React.CSSProperties} />
-                <h2 className="text-sm font-semibold text-foreground">Cash & Payments Breakdown</h2>
+                <h2 className="text-sm font-semibold text-foreground">Cash and payments</h2>
               </div>
               <div className="p-5 space-y-3">
                 {/* PER ATTENDANT, because the server's cash-up is. A shortage is
@@ -1471,7 +1471,7 @@ export default function ShiftClosureContent() {
               <div className="px-5 py-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-2">
                   <Icon name="ReceiptRefundIcon" size={16} style={{ color: '#f59e0b' } as React.CSSProperties} />
-                  <h2 className="text-sm font-semibold text-foreground">Shift Expenses</h2>
+                  <h2 className="text-sm font-semibold text-foreground">Shift expenses</h2>
                 </div>
                 <button onClick={addExpense} className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
                   <Icon name="PlusIcon" size={12} />Add
@@ -1502,7 +1502,7 @@ export default function ShiftClosureContent() {
               <div className="px-5 py-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-2">
                   <Icon name="ReceiptPercentIcon" size={16} style={{ color: '#8b5cf6' } as React.CSSProperties} />
-                  <h2 className="text-sm font-semibold text-foreground">Discounts Given</h2>
+                  <h2 className="text-sm font-semibold text-foreground">Discounts given</h2>
                 </div>
                 <button onClick={addDiscount} className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
                   <Icon name="PlusIcon" size={12} />Add
@@ -1535,17 +1535,18 @@ export default function ShiftClosureContent() {
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="ArrowTrendingUpIcon" size={16} style={{ color: 'var(--primary)' } as React.CSSProperties} />
-                <h2 className="text-sm font-semibold text-foreground">Daily Gain / Loss Analysis</h2>
+                <h2 className="text-sm font-semibold text-foreground">Gain or loss, this shift</h2>
               </div>
               <div className="p-5 space-y-3">
                 {[
-                  { label: 'Electronic Meter Total', value: `${fmt(totalElecSold, 1)} L`, color: 'var(--primary)' },
-                  { label: 'Dipping Consumed Total', value: dipsPending ? '\u2014' : `${fmt(totalDipConsumed, 1)} L`, color: 'var(--foreground)' },
-                  { label: 'Daily Gain/Loss (Volume)', value: dipsPending ? '\u2014 (dip every tank)' : `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L`, color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' },
-                  { label: 'Daily Gain/Loss (Value)', value: dipsPending ? '\u2014' : `${totalGainLossValue < 0 ? '-' : '+'}${cur()} ${fmt(Math.abs(totalGainLossValue), moneyPlaces())}`, color: totalGainLossValue >= 0 ? '#22c55e' : '#ef4444' },
-                ].map(row => (
-                  <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}>
-                    <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.label}</span>
+                  { label: 'Electronic meter total', to: 'meters', value: `${fmt(totalElecSold, 1)} L`, color: 'var(--primary)' },
+                  { label: 'Dipping consumed total', to: 'dippings', value: dipsPending ? '\u2014' : `${fmt(totalDipConsumed, 1)} L`, color: 'var(--foreground)' },
+                  { label: 'Gain or loss (litres)', to: 'dippings', term: 'variance' as const, value: dipsPending ? '\u2014 (dip every tank)' : `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L`, color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' },
+                  { label: 'Gain or loss (value)', to: 'dippings', value: dipsPending ? '\u2014' : `${totalGainLossValue < 0 ? '-' : '+'}${cur()} ${fmt(Math.abs(totalGainLossValue), moneyPlaces())}`, color: totalGainLossValue >= 0 ? '#22c55e' : '#ef4444' },
+                ].map((row: { label: string; to?: string; term?: 'variance'; value: string; color: string }) => (
+                  <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}
+                       {...(row.to ? rowOpen(() => setActiveTab(row.to as typeof activeTab), `${row.label}: open the ${row.to === 'meters' ? 'meter readings' : 'dips'} behind it`) : {})}>
+                    <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.term ? <Term k={row.term}>{row.label}</Term> : row.label}</span>
                     <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>{row.value}</span>
                   </div>
                 ))}
@@ -1555,20 +1556,20 @@ export default function ShiftClosureContent() {
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="ChartBarIcon" size={16} style={{ color: 'var(--primary)' } as React.CSSProperties} />
-                <h2 className="text-sm font-semibold text-foreground">Gain/Loss by Fuel Grade</h2>
+                <h2 className="text-sm font-semibold text-foreground">Gain or loss by fuel</h2>
               </div>
               <div className="p-5 space-y-4">
                 {gradeGainLoss.map(g => {
                   const gradeColor = tanks.find(t => t.grade === g.grade)?.gradeColor || '#22c55e';
                   return (
-                    <div key={g.grade} className="space-y-1.5">
+                    <div key={g.grade} className="space-y-1.5 rounded-lg p-1 -m-1" {...rowOpen(() => setActiveTab('dippings'), `${g.grade}: open the tank dips behind it`)}>
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${gradeColor}20`, color: gradeColor }}>{g.grade}</span>
                         <span className="text-sm font-bold font-mono-nums" style={{ color: g.gl >= 0 ? '#22c55e' : '#ef4444' }}>{g.gl >= 0 ? '+' : ''}{fmt(g.gl, 2)} L</span>
                       </div>
                       <div className="flex justify-between text-xs" style={{ color: 'var(--muted-foreground)' }}>
                         <span>Elec: {fmt(g.elecTotal, 1)} L | Dip: {fmt(g.dipConsumed, 1)} L</span>
-                        <span style={{ color: g.glValue >= 0 ? '#22c55e' : '#ef4444' }}>{g.glValue >= 0 ? '+' : ''}{cur()} {fmt(Math.abs(g.glValue), moneyPlaces())}</span>
+                        <span style={{ color: g.glValue >= 0 ? '#22c55e' : '#ef4444' }}>{g.glValue >= 0 ? '+' : '-'}{cur()} {fmt(Math.abs(g.glValue), moneyPlaces())}</span>
                       </div>
                       <div className="w-full h-2 rounded-full" style={{ backgroundColor: 'var(--muted)' }}>
                         <div className="h-full rounded-full" style={{ width: `${Math.min(100, (g.dipConsumed / (g.elecTotal || 1)) * 100)}%`, backgroundColor: gradeColor }} />
@@ -1589,14 +1590,14 @@ export default function ShiftClosureContent() {
           </div>
           <div className="mb-4">
             <h2 className="font-bold text-sm mb-2 border-b">PUMP ATTENDANT ALLOCATION</h2>
-            {pumps.map(p => {
-              const att = attendants.find(a => a.id === p.attendantId);
+            {pumps.flatMap(p => p.nozzles.map(n => {
+              const att = attendants.find(a => a.id === n.attendantId);
               return (
-                <div key={p.id} className="flex justify-between text-xs py-0.5">
-                  <span>{p.label}</span><span>{att?.name || 'Not assigned'} ({att?.badge || '—'})</span>
+                <div key={n.id} className="flex justify-between text-xs py-0.5">
+                  <span>{p.label} nozzle {n.nozzleNo} ({n.grade})</span><span>{n.attendantName || 'No one'} ({att?.badge || '—'})</span>
                 </div>
               );
-            })}
+            }))}
           </div>
           <div className="grid grid-cols-2 gap-8 mb-4">
             <div>

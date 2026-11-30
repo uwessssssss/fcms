@@ -63,6 +63,9 @@ try {
   await page.getByRole('button', { name: 'Open the shift' }).click();
   check('the shift opens with no meter totals typed', await toast(/shift open since/i), errors.slice(-1)[0] || '');
   await settle(); await shot('2-opened');
+  // The open shift shows its roster: who holds each nozzle, from which readings.
+  check('the open shift shows who holds each nozzle', await page.locator('[data-forecourt-now] tbody tr').first().count() > 0
+    && (await page.locator('[data-forecourt-now]').innerText()).includes('On the forecourt now'));
   const shiftId = sql(`SELECT id FROM shift WHERE site_id = '${site}' AND state = 'OPEN'`);
   check('both meters were carried into the opening', sql(`SELECT count(*) FROM meter_reading WHERE shift_id = '${shiftId}' AND is_opening AND electronic_totalizer IS NULL`) === '0');
 
@@ -101,6 +104,20 @@ try {
   const firstBadge = nRows ? await rows.nth(0).locator('td').nth(9).innerText() : '';
   check('the meter difference shows on screen, inside 1 L', /\+0\.30\s*L/.test(firstBadge), firstBadge || badges.join(','));
   await shot('4-meters');
+
+  // ---- close: who held what, and figures that open their cause -----------------
+  await page.getByRole('button', { name: 'Attendants' }).click(); await page.waitForTimeout(300);
+  const holders = await page.locator('[data-holder]').allInnerTexts();
+  const dbHolders = sql(`SELECT s.full_name FROM nozzle_assignment na JOIN staff s ON s.id = na.attendant_id JOIN nozzle n ON n.id = na.nozzle_id
+                          WHERE na.shift_id = '${shiftId}' AND na.state = 'ACTIVE' ORDER BY n.code`).split('\n');
+  check('each nozzle names its own holder, after a handover too',
+    holders.length === dbHolders.length && dbHolders.every((h) => holders.includes(h)), `${holders.join(', ')} vs ${dbHolders.join(', ')}`);
+  check('the allocation offers no change it would not save', await page.locator('main select').filter({ hasText: 'Select Attendant' }).count() === 0);
+  await page.getByRole('button', { name: 'Gain / Loss' }).click(); await page.waitForTimeout(300);
+  await page.locator('[data-opens][aria-label^="Electronic meter total"]').click();
+  await page.waitForTimeout(300);
+  check('the meter total opens the meters behind it', await page.locator('main table th', { hasText: 'Close manual' }).count() > 0);
+  await shot('4b-holders');
 
   // ---- close: dips --------------------------------------------------------------
   await page.getByRole('button', { name: 'Dippings' }).click(); await settle();

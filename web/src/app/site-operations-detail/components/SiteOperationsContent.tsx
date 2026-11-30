@@ -10,6 +10,7 @@ import type {
   TankInventoryRow,
 } from '@/types/api';
 import { useRouter } from 'next/navigation';
+import { rowOpen } from '@/lib/rowOpen';
 import { downloadCsv } from '@/lib/csv';
 import { localDate } from '@/lib/dates';
 import React, { useState, useEffect } from 'react';
@@ -421,7 +422,6 @@ export default function SiteOperationsContent() {
               <div
                 key={`kpi-${kpi.label}`}
                 className="card p-4"
-                style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)' }}
               >
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${kpi.color}20` }}>
@@ -436,7 +436,7 @@ export default function SiteOperationsContent() {
 
           {/* Pumps Grid */}
           <div>
-            <h2 className="text-sm font-semibold text-foreground mb-3">Pump Status</h2>
+            <h2 className="text-sm font-semibold text-foreground mb-3">Pumps</h2>
             {pumps.length === 0 && (
               <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
                 This site has no pumps set up. A depot loads trucks by meter or dip; its loads are on the Depot screen.
@@ -449,7 +449,7 @@ export default function SiteOperationsContent() {
                   <div
                     key={pump.id}
                     className="card p-4 space-y-3"
-                    style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)' }}
+                    {...rowOpen(() => router.push('/shift-operations'), `Pump ${pump.number}: who holds its nozzles now`)}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -511,7 +511,7 @@ export default function SiteOperationsContent() {
 
           {/* Tanks */}
           <div>
-            <h2 className="text-sm font-semibold text-foreground mb-3">Tank Levels</h2>
+            <h2 className="text-sm font-semibold text-foreground mb-3">Tanks</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {tanks.map((tank) => {
                 const tCfg = tankStatusConfig[tank.status] ?? tankStatusConfig.normal;
@@ -519,7 +519,7 @@ export default function SiteOperationsContent() {
                   <div
                     key={tank.id}
                     className="card p-4 space-y-3"
-                    style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)' }}
+                    {...rowOpen(() => router.push(`/inventory/tanks?tank=${tank.id}`), `Open the ${tank.grade} tank: its dips and deliveries`)}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">

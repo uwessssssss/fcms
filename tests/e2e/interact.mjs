@@ -300,6 +300,31 @@ try {
     const text = await page.locator('main').innerText();
     const leaked = others ? others.split('|').filter((n) => text.includes(n)) : [];
     check('a station manager\'s dashboard holds only their own site', leaked.length === 0, leaked.join(', '));
+
+    // ---- 5. the shift screens: allocation, closure, dips, meters --------------------
+    const site = sql(`SELECT site_id FROM staff WHERE employee_no = 'MGR01'`);
+    // Site operations: a tank card opens its tank; a pump card says who holds it.
+    await go(page, `/site-operations-detail`);
+    const tankCard = page.locator('main [data-opens][aria-label*="tank"]').first();
+    if (await tankCard.count()) {
+      await tankCard.click();
+      await settle(page);
+      check('a tank card on site operations opens that tank', /\/inventory\/tanks\?tank=/.test(page.url()), page.url().replace(BASE, ''));
+    } else check('site operations draws tank cards that open', false);
+
+    // Shift operations: a shift waiting for approval can be read before it is signed.
+    await go(page, '/shift-operations');
+    const review = page.locator('[data-review]').first();
+    if (await review.count()) {
+      const id = await review.getAttribute('data-review');
+      await review.click();
+      await settle(page);
+      await page.locator('[data-shift-tanks]').waitFor({ timeout: 8000 }).catch(() => undefined);
+      check('a shift waiting for approval opens for review, dips and meters shown',
+        page.url().includes(`shift=${id}`) && await page.locator('[data-shift-meters] tbody tr').count() > 0, page.url().replace(BASE, ''));
+    } else console.log('NOTE  no shift waiting for approval at MGR01\'s site: the review link was not exercised');
+
+    // The open shift's roster and close screen are checked in closeflow.mjs, which opens one.
     await ctx.close();
   }
 } finally {
