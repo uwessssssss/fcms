@@ -1,4 +1,6 @@
 'use client';
+import { useQueryParam } from '@/lib/useQueryParam';
+import { rowOpen } from '@/lib/rowOpen';
 import { cur } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { ApiError, api } from '@/lib/api';
@@ -8,7 +10,7 @@ import { businessToday, monthStartOf } from '@/lib/dates';
 import { FormProblem, IssueSummary } from '@/components/ui/Issues';
 import { Checker } from '@/lib/checks';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import Icon from '@/components/ui/AppIcon';
 import Modal from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
@@ -220,6 +222,15 @@ export default function CreditCustomersContent() {
   // on 30. The statement is the document a trade customer is sent.
   const [ageing, setAgeing] = useState<AgeingRow[]>([]);
   const [stmtFor, setStmtFor] = useState<CreditCustomer | null>(null);
+  // An alert or a link names a customer: open their statement once they load.
+  // Once only: closing the statement must not reopen it.
+  const askedFor = useQueryParam('customer');
+  const linkDone = useRef(false);
+  useEffect(() => {
+    if (!askedFor || linkDone.current) return;
+    const c = customers.find((x) => x.id === askedFor);
+    if (c) { linkDone.current = true; setStmtFor(c); }
+  }, [askedFor, customers]);
   const [stmt, setStmt] = useState<StatementLineRow[]>([]);
   const [stmtFrom, setStmtFrom] = useState(monthStartOf(businessToday()));
   const [stmtTo, setStmtTo] = useState(businessToday());
@@ -459,7 +470,8 @@ export default function CreditCustomersContent() {
                   const sc = statusConfig[c.status] ?? { ...Object.values(statusConfig)[0], label: String(c.status) };   // unknown value: neutral, not a crash
                   const utilisation = c.creditLimit > 0 ? (c.balance / c.creditLimit) * 100 : 0;
                   return (
-                    <tr key={c.id} style={{ borderBottom: i < filteredCustomers.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
+                    <tr key={c.id} {...rowOpen(() => setStmtFor(c), `Open ${c.name}'s statement`)}
+                        style={{ cursor: 'pointer', borderBottom: i < filteredCustomers.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold" style={{ backgroundColor: sc.bg, color: sc.color }}>{sc.label}</span>
                       </td>
@@ -479,9 +491,11 @@ export default function CreditCustomersContent() {
                       <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{c.lastTransaction}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1">
-                          <button onClick={() => openAddTx(c)} className="p-1.5 rounded-lg hover:bg-muted transition-colors" title="Add Transaction">
+                          {can('credit_payment.record') && (
+                          <button onClick={() => openAddTx(c)} className="p-1.5 rounded-lg hover:bg-muted transition-colors" title="Record a payment" aria-label="Record a payment">
                             <Icon name="PlusCircleIcon" size={14} style={{ color: '#22c55e' } as React.CSSProperties} />
                           </button>
+                          )}
                           <button
                             onClick={() => setStmtFor(c)}
                             title="Statement to send the customer"

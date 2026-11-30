@@ -202,6 +202,8 @@ export interface AlertRow {
    * answering it — which is what an exception log exists to prevent.
    */
   acknowledged: boolean;
+  /** The screen that answers it: its shift, customer, delivery or tank. */
+  link?: string | null;
 }
 
 export interface CustomerLedgerRow {

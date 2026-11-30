@@ -43,6 +43,8 @@ public sealed class AlertRow
     public string Message { get; set; } = "";
     public DateTime RaisedAt { get; set; }
     public bool Acknowledged { get; set; }
+    /// <summary>The screen that answers it: its shift, customer, delivery or tank.</summary>
+    public string? Link { get; set; }
 }
 
 public record DashboardOverview(
@@ -86,6 +88,13 @@ public sealed class DashboardService
 
     public DashboardService(IUnitOfWork uow, ICurrentUser user)
         => (_uow, _user) = (uow, user);
+
+    private static readonly HashSet<string> CompanyWide =
+        new(StringComparer.OrdinalIgnoreCase) { "HEAD_OFFICE", "AUDITOR", "SYSTEM_ADMIN" };
+
+    /// <summary>Head office sees the company; everyone else their own site.
+    /// The dashboard showed every site's figures and alerts to a station.</summary>
+    private Guid? ScopeSite => CompanyWide.Contains(_user.Role) ? null : _user.SiteId;
 
     public async Task<DashboardOverview> OverviewAsync(DateOnly? on, CancellationToken ct)
     {
@@ -169,9 +178,10 @@ public sealed class DashboardService
              -- Trading sites only. A head office sells nothing, so as a card
              -- here it would read as a station with every pump idle.
              WHERE si.kind <> 'HEAD_OFFICE'
+               AND (@site::uuid IS NULL OR si.id = @site)
              ORDER BY si.name
             """,
-            new { date },
+            new { date, site = ScopeSite },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
 
         // Yesterday, for the movement figures. A percentage against nothing is
@@ -185,8 +195,9 @@ public sealed class DashboardService
               JOIN metered_disposition md
                      ON md.meter_event_id = me.id AND md.kind = 'SALE'
              WHERE s.business_date = @date - 1
+               AND (@site::uuid IS NULL OR s.site_id = @site)
             """,
-            new { date },
+            new { date, site = ScopeSite },
             transaction: _uow.Transaction, cancellationToken: ct));
 
         var revenue = sites.Sum(s => s.TodayRevenue);
@@ -257,13 +268,28 @@ public sealed class DashboardService
                    -- are excluded below. A half-state would let somebody make a
                    -- red row go quiet without answering it, which is exactly
                    -- what an exception log exists to prevent.
-                   FALSE       AS Acknowledged
+                   FALSE       AS Acknowledged,
+                   -- Where the answer is: the shift it was raised in, else the
+                   -- customer, delivery or tank it is about. An alert you
+                   -- could only hide or dismiss told you to go and look.
+                   CASE
+                     WHEN e.shift_id IS NOT NULL THEN '/shift-closure/reports?shift=' || e.shift_id
+                     WHEN e.entity = 'credit_sale' THEN '/credit-customers?customer='
+                          || (SELECT customer_id FROM credit_sale WHERE id::text = e.entity_id)
+                     WHEN e.entity = 'bulk_sale' THEN '/credit-customers?customer='
+                          || (SELECT customer_id FROM bulk_sale WHERE id::text = e.entity_id)
+                     WHEN e.entity = 'delivery_line' THEN '/inventory/deliveries?delivery='
+                          || (SELECT delivery_id FROM delivery_line WHERE id::text = e.entity_id)
+                     WHEN e.entity = 'tank' THEN '/inventory/tanks?tank=' || e.entity_id
+                   END         AS Link
               FROM exception_flag e
               JOIN site si ON si.id = e.site_id
              WHERE e.resolved_at IS NULL
+               AND (@site::uuid IS NULL OR e.site_id = @site)
              ORDER BY (e.level = 'CRITICAL') DESC, e.raised_at DESC
              LIMIT 50
             """,
+            new { site = ScopeSite },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 

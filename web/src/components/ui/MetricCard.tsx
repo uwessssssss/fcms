@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import Icon from '@/components/ui/AppIcon';
 
 interface MetricCardProps {
@@ -13,6 +14,8 @@ interface MetricCardProps {
   className?: string;
   featured?: boolean;
   accentColor?: string;
+  /** Where the figure comes from: the card opens it. */
+  href?: string;
 }
 
 export default function MetricCard({
@@ -27,6 +30,7 @@ export default function MetricCard({
   className = '',
   featured = false,
   accentColor,
+  href,
 }: MetricCardProps) {
   const color = alert
     ? '#F43F5E'
@@ -41,22 +45,16 @@ export default function MetricCard({
 
   const glowClass = alert ? 'glow-danger' : warning ? 'glow-warning' : '';
 
-  return (
+  // It lifts on hover only when it opens something: a card that moved under
+  // the pointer and did nothing promised a click it did not keep.
+  const card = (
     <div
-      className={`relative overflow-hidden flex flex-col gap-3 p-5 rounded-2xl transition-all duration-300 hover:translate-y-[-2px] ${glowClass} ${className}`}
+      className={`relative overflow-hidden flex flex-col gap-3 p-5 rounded-2xl transition-all duration-200 ${href ? 'hover:translate-y-[-2px]' : ''} ${glowClass} ${className}`}
       style={{
-        background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)',
+        background: 'var(--card)',
         border: `1px solid ${borderColor}`,
-        boxShadow: '0 4px 20px rgba(0,0,0,0.4), 0 1px 4px rgba(0,0,0,0.3)',
       }}
     >
-      {/* Subtle top accent line */}
-      <div
-        className="absolute top-0 left-0 right-0 h-px"
-        style={{
-          background: `linear-gradient(90deg, transparent 0%, ${color}40 50%, transparent 100%)`,
-        }}
-      />
 
       <div className="flex items-start justify-between gap-2 relative">
         <p className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
@@ -125,4 +123,9 @@ export default function MetricCard({
       )}
     </div>
   );
+  return href ? (
+    <Link href={href} className="block rounded-2xl focus-visible:outline focus-visible:outline-2" aria-label={`${label}: ${value}. Open`}>
+      {card}
+    </Link>
+  ) : card;
 }

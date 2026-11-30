@@ -1,4 +1,5 @@
 'use client';
+import { useQueryParam } from '@/lib/useQueryParam';
 import { api, ApiError } from '@/lib/api';
 import type { TankInventoryRow } from '@/types/api';
 import { useSites } from '@/lib/useSites';
@@ -66,6 +67,13 @@ const statusColors: Record<string, string> = {
 };
 
 export default function TankInventoryContent() {
+  // A figure or an alert names a tank: show it, marked.
+  const askedTank = useQueryParam('tank');
+  useEffect(() => {
+    if (!askedTank) return;
+    const t = window.setTimeout(() => document.getElementById(`tank-${askedTank}`)?.scrollIntoView({ block: 'center' }), 600);
+    return () => window.clearTimeout(t);
+  }, [askedTank]);
   const allSites = ['All Sites', ...useSites()];
   const [tanks, setTanks] = useState<Tank[]>([]);
   const [loading, setLoading] = useState(true);
@@ -220,8 +228,11 @@ export default function TankInventoryContent() {
         {filtered.map((tank) => (
           <div
             key={tank.id}
+            id={`tank-${tank.id}`}
+            data-linked={tank.id === askedTank ? '' : undefined}
             className="rounded-xl p-5 border"
-            style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+            style={{ backgroundColor: 'var(--card)', borderColor: tank.id === askedTank ? 'var(--primary)' : 'var(--border)',
+                     boxShadow: tank.id === askedTank ? '0 0 0 2px var(--primary)' : undefined }}
           >
             <div className="flex items-start justify-between mb-3">
               <div>

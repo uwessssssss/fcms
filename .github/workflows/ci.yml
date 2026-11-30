@@ -203,9 +203,10 @@ jobs:
           node closeflow.mjs; closescreen=$?
           node flow.mjs;   flow=$?
           node currency.mjs; currency=$?
+          node interact.mjs; interact=$?
           # the shift it closed, recomputed from its readings with the rest
           psql -d fcms -X -q -v ON_ERROR_STOP=1 -f ../../tools/audit/shift_math.sql | grep "SHIFT MATH"; audit=${PIPESTATUS[0]}
-          exit $(( screens || phone || values || closescreen || flow || currency || audit ))
+          exit $(( screens || phone || values || closescreen || flow || currency || interact || audit ))
 
       - name: Publish the screenshots for review (demo data only)
         if: always() && github.event_name == 'push'
@@ -218,6 +219,7 @@ jobs:
           cp -r out-phone/shots /tmp/review/phone 2>/dev/null || true
           cp out/report.json /tmp/review/desktop.json 2>/dev/null || true
           cp out-phone/report.json /tmp/review/phone.json 2>/dev/null || true
+          mkdir -p /tmp/review/interact && cp out-interact/*.png /tmp/review/interact/ 2>/dev/null || true
           cp out-phone.log /tmp/review/phone.log 2>/dev/null || true
           cp out/REPORT.md out/VALUES.md out/CLOSEFLOW.json out/FLOW.json /tmp/review/ 2>/dev/null || true
           cd /tmp/review

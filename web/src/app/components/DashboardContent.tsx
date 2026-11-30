@@ -1,4 +1,5 @@
 'use client';
+import { rowOpen } from '@/lib/rowOpen';
 import { usePaged } from '@/lib/usePaged';
 import { cur } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
@@ -87,6 +88,8 @@ interface AlertItem {
   message: string;
   time: string;
   acknowledged: boolean;
+  /** The screen that answers it: its shift, customer, delivery or tank. */
+  link: string | null;
 }
 
 /** Unresolved exceptions, from GET /api/v1/dashboard/alerts. */
@@ -104,6 +107,7 @@ function toAlert(r: AlertRow): AlertItem {
       minute: '2-digit',
     }),
     acknowledged: r.acknowledged,
+    link: r.link ?? null,
   };
 }
 
@@ -303,6 +307,7 @@ export default function DashboardContent() {
         <MetricCard
           featured
           label="Revenue today"
+            href="/shift-closure/reports"
           value={formatCurrency(totalRevenue)}
           subtext={totalTarget > 0 ? `Target: ${formatCurrency(totalTarget)} · ${Math.round((totalRevenue / totalTarget) * 100)}% achieved` : 'No revenue target set'}
           trend={vsYesterday.revenue == null ? undefined : { value: `${vsYesterday.revenue >= 0 ? '+' : ''}${vsYesterday.revenue.toFixed(1)}% vs yesterday`, direction: vsYesterday.revenue >= 0 ? 'up' : 'down', positive: vsYesterday.revenue >= 0 }}
@@ -310,6 +315,7 @@ export default function DashboardContent() {
         />
         <MetricCard
           label="Nozzles on a shift"
+            href="/shift-operations"
           value={`${pumpPct}%`}
           subtext={`${activePumps} active of ${totalPumps} total across all sites`}
           icon="BoltIcon"
@@ -317,6 +323,7 @@ export default function DashboardContent() {
         />
         <MetricCard
           label="Tanks running low"
+            href="/inventory/tanks"
           value={String(criticalTanks)}
           subtext={lowTanks === 0 ? 'Every site has its tanks above 30%' : `${lowTanks} site${lowTanks === 1 ? ' has a tank' : 's have tanks'} below 30%${criticalTanks ? ' · order now' : ''}`}
           icon="ExclamationTriangleIcon"
@@ -324,6 +331,7 @@ export default function DashboardContent() {
         />
         <MetricCard
           label="Litres sold today"
+            href="/shift-closure/reports"
           value={formatLitres(totalLitres)}
           subtext={(() => { const active = sites.filter(s => s.litresDispensed > 0).length; return active ? `Across all ${sites.length} sites · avg ${Math.round(totalLitres / active / 100) * 100}L per active site` : `Across all ${sites.length} sites · none has sold yet today`; })()}
           trend={vsYesterday.litres == null ? undefined : { value: `${vsYesterday.litres >= 0 ? '+' : ''}${vsYesterday.litres.toFixed(1)}% vs yesterday`, direction: vsYesterday.litres >= 0 ? 'up' : 'down', positive: vsYesterday.litres >= 0 }}
@@ -537,10 +545,11 @@ export default function DashboardContent() {
               return (
                 <div
                   key={alert.id}
-                  className={`flex items-start gap-4 px-5 py-3.5 transition-all duration-200 ${
+                  {...(alert.link ? rowOpen(() => router.push(alert.link as string), `${alert.message}: open ${alert.siteName}'s record`) : {})}
+                  className={`flex items-start gap-4 px-5 py-3.5 transition-all duration-200 ${alert.link ? 'hover:bg-muted/30' : ''} ${
                     alert.acknowledged ? 'opacity-50' : ''
                   }`}
-                  style={!alert.acknowledged ? { backgroundColor: cfg.bg } : {}}
+                  style={{ ...(!alert.acknowledged ? { backgroundColor: cfg.bg } : {}), ...(alert.link ? { cursor: 'pointer' } : {}) }}
                 >
                   <div
                     className="w-2 h-2 rounded-full mt-1.5 shrink-0"

@@ -359,7 +359,8 @@ public sealed class StatementService
                    da.product_litres  AS "dip_after",
                    dl.unit_cost       AS "cost_per_litre",
                    round(COALESCE(dl.received_litres, 0) * COALESCE(dl.unit_cost, 0), 2) AS "cost",
-                   d.driver_name      AS "driver"
+                   d.driver_name      AS "driver",
+                   d.id::text         AS "delivery_id"   -- what a link opens; not a column
               FROM delivery d
               JOIN delivery_line dl ON dl.delivery_id = d.id
               JOIN tank t   ON t.id = dl.tank_id

@@ -205,6 +205,22 @@ public sealed class DeliveryService
             },
             transaction: _uow.Transaction, cancellationToken: ct));
 
+    /// <summary>
+    /// The company's suppliers, by name, for whoever receives a truck. The form
+    /// offered six Ugandan names typed into the screen and sent none of them:
+    /// the supplier went into the transporter field and no delivery recorded
+    /// who supplied it. Names only -- balances are a financial report.
+    /// </summary>
+    public async Task<IReadOnlyList<SupplierChoice>> SuppliersAsync(CancellationToken ct)
+    {
+        if (!_user.Can("delivery.receive") && !_user.Can("report.view"))
+            throw new DomainException("FORBIDDEN", "Suppliers are listed for people who receive deliveries.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<SupplierChoice>(new CommandDefinition(
+            "SELECT id AS Id, name AS Name FROM supplier WHERE is_active ORDER BY name",
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
     public async Task<IReadOnlyList<DeliveryView>> ListAsync(int days, CancellationToken ct)
     {
         var conn = await _uow.ConnectionAsync(ct);
@@ -240,6 +256,13 @@ public sealed class DeliveryService
     }
 }
 
+/// <summary>A supplier to choose on a delivery.</summary>
+public sealed class SupplierChoice
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+}
+
 public static class DeliveryEndpoints
 {
     public static void MapDeliveries(this IEndpointRouteBuilder app)
@@ -248,6 +271,9 @@ public static class DeliveryEndpoints
 
         g.MapGet("/", async (int? days, DeliveryService s, CancellationToken ct) =>
             Results.Ok(await s.ListAsync(days ?? 30, ct)));
+
+        g.MapGet("/suppliers", async (DeliveryService s, CancellationToken ct) =>
+            Results.Ok(await s.SuppliersAsync(ct)));
 
 
         g.MapPost("/", async (CreateDelivery req, DeliveryService s, CancellationToken ct) =>

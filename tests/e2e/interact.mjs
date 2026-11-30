@@ -1,0 +1,118 @@
+// =============================================================================
+// FCMS -- every number answers "why?" in one tap.
+//
+//   BASE=... PASSWORD=... PGHOST=... PGPORT=... PGUSER=... node interact.mjs
+//
+// Clicks through as a person would: a dashboard figure opens what is behind
+// it; an alert opens its shift, customer, delivery or tank; a row opens its
+// record and Esc closes it; a column sorts. A station manager's dashboard
+// holds only their own site.
+// =============================================================================
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const BASE = (process.env.BASE || 'http://localhost:3000').replace(/\/$/, '');
+const PASSWORD = process.env.PASSWORD || 'Demo-2026!';
+const OUT = process.env.OUT || 'out-interact';
+fs.mkdirSync(OUT, { recursive: true });
+const sql = (q) => execFileSync('psql', ['-d', process.env.PGDATABASE || 'fcms', '-X', '-At', '-c', q],
+  { encoding: 'utf8', env: { ...process.env, PGTZ: 'Africa/Kampala' } }).trim();
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => {
+  if (ok) pass++; else fail++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  interact: ${name}${detail ? ' -- ' + detail : ''}`);
+};
+
+const browser = await chromium.launch();
+async function signIn(who, ip, viewport = { width: 1440, height: 900 }) {
+  const ctx = await browser.newContext({ viewport, extraHTTPHeaders: { 'X-Forwarded-For': ip } });
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/sign-up-login-screen', { waitUntil: 'domcontentloaded' });
+  await page.fill('#email', who); await page.fill('#password', PASSWORD); await page.click('button[type="submit"]');
+  await page.waitForURL((u) => !u.pathname.startsWith('/sign-up-login-screen'), { timeout: 20000 });
+  return { ctx, page };
+}
+const settle = async (page) => {
+  try { await page.waitForLoadState('networkidle', { timeout: 15000 }); } catch { /* polls */ }
+  await page.waitForTimeout(700);
+};
+const go = async (page, route) => { await page.goto(BASE + route, { waitUntil: 'domcontentloaded' }); await settle(page); };
+
+try {
+  // ---- 1. figures and alerts lead to their cause ----------------------------
+  {
+    const { ctx, page } = await signIn('HO01', '10.70.0.1');
+    await go(page, '/');
+    await page.getByRole('link', { name: /^Revenue today/ }).click();
+    await settle(page);
+    check('the revenue figure opens the shifts behind it', page.url().includes('/shift-closure/reports'), page.url());
+
+    await go(page, '/');
+    await page.getByRole('link', { name: /^Tanks running low/ }).click();
+    await settle(page);
+    check('the low-tanks figure opens the tanks', page.url().includes('/inventory/tanks'), page.url());
+
+    // An alert raised in a shift opens that shift.
+    await go(page, '/');
+    const shiftAlert = page.locator('#alerts [data-opens]').first();
+    const alertsThatOpen = await page.locator('#alerts [data-opens]').count();
+    check('every alert on screen opens something', alertsThatOpen > 0 && alertsThatOpen === await page.locator('#alerts .divide-y > div').count(),
+      `${alertsThatOpen} open of ${await page.locator('#alerts .divide-y > div').count()}`);
+    if (alertsThatOpen) {
+      await shiftAlert.click();
+      await settle(page);
+      const url = page.url();
+      const opened = url.includes('/shift-closure/reports?shift=') ? await page.getByText('The shift, opened').count()
+                   : url.includes('/credit-customers?customer=') ? await page.getByText(/^Statement - /).count()
+                   : url.includes('/inventory/deliveries?delivery=') ? await page.locator('[data-drawer]').count()
+                   : url.includes('/inventory/tanks?tank=') ? await page.locator('[data-linked]').count() : 0;
+      check('an alert opens its record, not just a screen', opened > 0, url.replace(BASE, ''));
+      await page.screenshot({ path: `${OUT}/alert-opened.png` });
+    }
+
+    // A customer link opens that customer's statement.
+    const cust = sql(`SELECT id FROM credit_customer WHERE is_active ORDER BY code LIMIT 1`);
+    const custName = sql(`SELECT name FROM credit_customer WHERE id = '${cust}'`);
+    await go(page, `/credit-customers?customer=${cust}`);
+    check('a link to a customer opens their statement', await page.getByText(`Statement - ${custName}`).count() > 0, custName);
+
+    // A delivery row opens the delivery; Esc closes it.
+    await go(page, '/inventory/deliveries');
+    const delRow = page.locator('main table tbody tr[data-opens]').first();
+    if (await delRow.count()) {
+      await delRow.click();
+      await page.waitForTimeout(400);
+      check('a delivery row opens the delivery', await page.locator('[data-drawer]').count() === 1);
+      await page.screenshot({ path: `${OUT}/delivery-opened.png` });
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+      check('Esc closes it', await page.locator('[data-drawer]').count() === 0);
+    } else check('a delivery row opens the delivery', false, 'no delivery rows');
+
+    // A tank link marks the tank.
+    const tank = sql(`SELECT t.id FROM tank t JOIN site s ON s.id = t.site_id WHERE t.is_active AND s.kind = 'STATION' ORDER BY t.code LIMIT 1`);
+    await go(page, `/inventory/tanks?tank=${tank}`);
+    check('a link to a tank marks it', await page.locator(`#tank-${tank}[data-linked]`).count() === 1);
+    await ctx.close();
+  }
+
+  // ---- a station sees only its own site ----------------------------------------
+  {
+    const { ctx, page } = await signIn('MGR01', '10.70.0.2');
+    const own = sql(`SELECT s.name FROM staff st JOIN site s ON s.id = st.site_id WHERE st.employee_no = 'MGR01'`);
+    await go(page, '/');
+    const others = sql(`SELECT string_agg(name, '|') FROM site WHERE kind <> 'HEAD_OFFICE' AND name <> '${own.replace(/'/g, "''")}'`);
+    const text = await page.locator('main').innerText();
+    const leaked = others ? others.split('|').filter((n) => text.includes(n)) : [];
+    check('a station manager\'s dashboard holds only their own site', leaked.length === 0, leaked.join(', '));
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+}
+console.log(`\n${pass}/${pass + fail} interaction checks pass`);
+process.exit(fail ? 1 : 0);

@@ -1,5 +1,8 @@
 'use client';
-import { cur } from '@/lib/currency';
+import DetailDrawer from '@/components/ui/DetailDrawer';
+import { rowOpen } from '@/lib/rowOpen';
+import { useQueryParam } from '@/lib/useQueryParam';
+import { cur, moneyPlaces } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
 import type { ShiftSummary, TankInventoryRow } from '@/types/api';
@@ -36,7 +39,6 @@ interface Delivery {
   sealNumbers?: string;
 }
 
-const SUPPLIERS = ['Total Energies', 'Vivo Energy (Shell)', 'Stabex International', 'Hashi Energy', 'Petro Uganda', 'Ola Energy'];
 const GRADES = [
   { label: 'AGO (Diesel)', color: '#f59e0b' },
   { label: 'PMS (Petrol)', color: '#22c55e' },
@@ -63,7 +65,7 @@ const GRADE_COLOUR: Record<string, string> = {
 function toDelivery(r: Record<string, unknown>): Delivery {
   const grade = field(r, 'tank').split('-').pop() ?? '';
   return {
-    id: field(r, 'note') + field(r, 'date'),
+    id: field(r, 'delivery_id') || field(r, 'note') + field(r, 'date'),
     site: field(r, 'site'),
     supplier: field(r, 'supplier'),
     grade,
@@ -109,10 +111,21 @@ export default function DeliveriesContent() {
 
   const { isSiteManager, assignedSite } = useAuth();
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  // The company's own suppliers. Six Ugandan names were typed into this screen
+  // and none was ever sent: deliveries recorded no supplier at all.
+  const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    void api.get<{ id: string; name: string }[]>('/api/deliveries/suppliers').then(setSuppliers).catch(() => setSuppliers([]));
+  }, []);
   // Seeded from the server. Without this the hook fetched, the rows sat in
   // `liveRows`, and the table rendered this array -- which nothing ever filled.
   // The screen was blank while reporting no error at all.
   useEffect(() => setDeliveries(liveRows), [liveRows]);
+  // The delivery a row or a link (an alert) opens.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const askedFor = useQueryParam('delivery');
+  useEffect(() => { if (askedFor) setOpenId(askedFor); }, [askedFor]);
+  const opened = openId ? deliveries.find((d) => d.id === openId) ?? null : null;
   const [siteFilter, setSiteFilter] = useState('all');
   const [gradeFilter, setGradeFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -210,10 +223,10 @@ export default function DeliveriesContent() {
       if (!tank) { flagProblem('p0', `No ${code} tank at this site`); return; }
 
       const created = await api.post<{ deliveryId: string }>('/api/deliveries', {
-        supplierId: null,
+        supplierId: form.supplier || null,   // the supplier's id, from the company's list
         // The number printed on the note, required above.
         deliveryNoteNo: form.deliveryNoteNo.trim(),
-        invoiceNo: null, depot: null, transporter: form.supplier || null,
+        invoiceNo: null, depot: null, transporter: null,
         truckReg: form.vehicleReg || null, driverName: form.driverName || null,
         sealNumbers: (form.sealNumbers ?? '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean),
         lines: [{ tankId: tank.id, loadedLitres: form.invoiceQty, unitCost: form.costPricePerLitre > 0 ? form.costPricePerLitre : null }],
@@ -279,8 +292,8 @@ export default function DeliveriesContent() {
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Supplier</label>
                   <select value={form.supplier} onChange={e => updateForm('supplier', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg">
-                    <option value="">— Select Supplier —</option>
-                    {SUPPLIERS.map(s => <option key={s} value={s}>{s}</option>)}
+                    <option value="">Choose the supplier</option>
+                    {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
                 </div>
                 <div>
@@ -446,7 +459,8 @@ export default function DeliveriesContent() {
             </thead>
             <tbody>
               {filtered.map((d, idx) => (
-                <tr key={d.id} style={{ borderBottom: idx < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/40 transition-colors">
+                <tr key={d.id} {...rowOpen(() => setOpenId(d.id), `Open delivery ${d.deliveryNoteNo || d.deliveryDate}`)}
+                    style={{ cursor: 'pointer', borderBottom: idx < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/40 transition-colors">
                   <td className="px-4 py-3 text-xs font-medium text-foreground whitespace-nowrap">{d.deliveryDate}</td>
                   <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{d.site}</td>
                   <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{d.supplier}</td>
@@ -504,6 +518,32 @@ export default function DeliveriesContent() {
           </table>
         </div>
       </div>
+      {opened && (
+        <DetailDrawer
+          title={`Delivery ${opened.deliveryNoteNo || ''}`.trim()}
+          subtitle={`${opened.deliveryDate} at ${opened.site}`}
+          onClose={() => setOpenId(null)}
+          fields={[
+            ['Supplier', opened.supplier],
+            ['Fuel', opened.grade],
+            ['Driver', opened.driverName],
+            ['Truck', opened.vehicleReg],
+            ['On the note', `${fmt(opened.invoiceQty)} L`],
+            ['Dip before', `${fmt(opened.dipsBefore)} L`],
+            ['Dip after', `${fmt(opened.dipsAfter)} L`],
+            ['Received', `${fmt(opened.quantityAt20)} L`],
+            ['Against the note', `${opened.gainLoss >= 0 ? '+' : ''}${fmt(opened.gainLoss)} L`],
+            ['Cost per litre', `${cur()} ${fmt(opened.costPricePerLitre, moneyPlaces())}`],
+            ['Cost', `${cur()} ${fmt(opened.quantityAt20 * opened.costPricePerLitre, moneyPlaces())}`],
+          ]}
+        >
+          {opened.gainLoss < 0 && (
+            <p className="text-xs" style={{ color: '#ef4444' }}>
+              The tank received {fmt(Math.abs(opened.gainLoss))} L less than the note. Raise it with the supplier, or re-dip if the dips are in doubt.
+            </p>
+          )}
+        </DetailDrawer>
+      )}
     </div>
   );
 }

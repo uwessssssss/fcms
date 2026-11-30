@@ -1,4 +1,5 @@
 'use client';
+import { useQueryParam } from '@/lib/useQueryParam';
 import { cur } from '@/lib/currency';
 import { api } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
@@ -105,6 +106,9 @@ export default function ShiftReportsContent() {
   const [shiftsError, setShiftsError] = useState<string | null>(null);
   // A shift, opened: what happened during it and who handed in what.
   const [detailFor, setDetailFor] = useState<string | null>(null);
+  // An alert or a link names a shift: open it straight away.
+  const askedFor = useQueryParam('shift');
+  useEffect(() => { if (askedFor) setDetailFor(askedFor); }, [askedFor]);
   const [activity, setActivity] = useState<ShiftActivity | null>(null);
   const [tenders, setTenders] = useState<AttendantTenderRow[]>([]);
   useEffect(() => {
