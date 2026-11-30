@@ -190,6 +190,8 @@ try {
     await go(page, '/');
     const chart = page.locator('.recharts-wrapper').first();
     if (await chart.count()) {
+      // Below the fold on a laptop screen: a click at its coordinates hit nothing.
+      await chart.scrollIntoViewIfNeeded();
       const b = await chart.boundingBox();
       await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.5);
       await page.mouse.click(b.x + b.width * 0.7, b.y + b.height * 0.5);
@@ -233,6 +235,7 @@ try {
     } else {
       // On the bar itself: recharts reports the bar under the pointer.
       const bar = fuelCard.locator('.recharts-bar-rectangle path, .recharts-rectangle').first();
+      await bar.scrollIntoViewIfNeeded().catch(() => undefined);
       const bb = await bar.boundingBox();
       if (bb) {
         await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);

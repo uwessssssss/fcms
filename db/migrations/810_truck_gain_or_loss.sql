@@ -320,7 +320,9 @@ SELECT dl.id                                   AS delivery_line_id,
        d.tenant_id, d.site_id,
        si.name                                 AS site_name,
        si.kind::text                           AS site_kind,
-       (COALESCE(d.decant_ended_at, d.arrived_at) AT TIME ZONE si.timezone)::date AS delivered_on,
+       -- The station's business date, as the books count a day: a truck offloaded at
+       -- 01:00 belongs to the business day that started the morning before.
+       fn_business_date(d.site_id, COALESCE(d.decant_ended_at, d.arrived_at)) AS delivered_on,
        COALESCE(NULLIF(upper(regexp_replace(d.truck_reg, '\s+', '', 'g')), ''), 'NO PLATE') AS truck_reg,
        COALESCE(NULLIF(d.transporter, ''), 'Not named') AS transporter,
        d.driver_name, d.delivery_note_no, su.name AS supplier_name,
