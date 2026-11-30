@@ -244,6 +244,16 @@ SELECT COALESCE(-SUM(mm.amount), 0) FROM money_movement mm JOIN shift sh ON sh.i
             self.expense(mgr, y, "RENT", "Plot rent, monthly", 1500000, "BANK")
         if y.day == 28:
             self.expense(mgr, y, "WAGES", "Forecourt wages, monthly", 4200000, "BANK")
+        if y.day == 1:
+            # CatalogueService.RecordIncomeAsync: the kiosk on the forecourt is
+            # invoiced its rent; it pays later, so it is owed, not cash.
+            self.db.run(mgr, f"""
+INSERT INTO other_income (tenant_id, site_id, category_id, business_date, description,
+                          quantity, unit_price, amount, settlement, reference, recorded_by)
+SELECT {q(T)}, {q(SITE)}, c.id, {q(str(y))}, 'Kiosk rent, monthly', 1, 400000, 400000,
+       'ACCOUNT', 'KIOSK-' || {q(y.strftime('%Y%m'))}, {q(mgr)}
+  FROM income_category c WHERE c.tenant_id = {q(T)} AND c.code = 'RENT';""")
+            self.stats["income"] = self.stats.get("income", 0) + 1
         if self.rng.random() < 0.08:
             self.expense(mgr, y, "REPAIRS", "Nozzle hose and swivel replaced", float(self.rng.choice([85000, 120000, 240000])), "BANK")
         to_bank = round(cash - till_paid, 2)

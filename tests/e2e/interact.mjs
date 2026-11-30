@@ -107,10 +107,12 @@ try {
     // Click a figure's header: largest first, then turned round.
     async function sortsBy(route, label) {
       await go(page, route);
-      const heads = await page.locator('main table thead th').allInnerTexts();
+      // The table that holds this column: a screen may have several.
+      const table = page.locator('main table', { has: page.locator(`button[data-sort="${label}"]`) }).first();
+      const heads = await table.locator('thead th').allInnerTexts();
       const idx = heads.findIndex((h) => h.replace(/[\u25B2\u25BC\u21C5]/g, '').trim() === label);
       if (idx < 0) return check(`${route}: "${label}" sorts`, false, 'no such column');
-      const read = async () => (await page.locator(`main table tbody tr td:nth-child(${idx + 1})`).allInnerTexts())
+      const read = async () => (await table.locator(`tbody tr td:nth-child(${idx + 1})`).allInnerTexts())
         .slice(0, 12).map(num).filter((x) => !Number.isNaN(x));
       await page.locator(`main button[data-sort="${label}"]`).first().click();
       await page.waitForTimeout(250);
