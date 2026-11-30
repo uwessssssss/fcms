@@ -876,8 +876,9 @@ public sealed class ShiftService
         // Whoever reads pumps: a supervisor runs them, a manager or head office reports on them.
         if (!_user.Can("report.view")) Require("shift.close");
         var conn = await _uow.ConnectionAsync(ct);
-        var site = siteId ?? _user.SiteId
-            ?? throw new DomainException("SITE_REQUIRED", "Choose the station whose pump to show.");
+        var site = siteId ?? _user.SiteId;
+        if (site == Guid.Empty)
+            throw new DomainException("SITE_REQUIRED", "Choose the station whose pump to show.");
         var ok = await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
             "SELECT fn_station_scope_ok(@site)", new { site }, transaction: _uow.Transaction, cancellationToken: ct));
         if (!ok)
@@ -894,7 +895,7 @@ public sealed class ShiftService
              WHERE pu.site_id = @site AND pu.code = @pump
             """, new { site, pump }, transaction: _uow.Transaction, cancellationToken: ct))
             ?? throw new DomainException("NOT_FOUND", $"There is no pump {pump} at this station.", 404);
-        head.Rows = (await conn.QueryAsync<PumpHistoryRow>(new CommandDefinition(
+        head.SetRows((await conn.QueryAsync<PumpHistoryRow>(new CommandDefinition(
             """
             SELECT sh.id AS ShiftId, sh.business_date::text AS BusinessDate, sh.label AS ShiftLabel,
                    sh.state::text AS ShiftState,
@@ -917,7 +918,7 @@ public sealed class ShiftService
                AND sh.business_date >= (now() AT TIME ZONE 'UTC')::date - @days
              ORDER BY sh.business_date DESC, sh.opened_at DESC, n.code, o.captured_at
             """, new { pumpId = head.PumpId, days = Math.Clamp(days, 1, 92) },
-            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList());
         return head;
     }
 
@@ -991,7 +992,10 @@ public sealed class PumpHistory
     public string SiteName { get; set; } = "";
     /// <summary>How far the two meters may differ, in litres (company policy).</summary>
     public decimal ToleranceLitres { get; set; }
-    public IReadOnlyList<PumpHistoryRow> Rows { get; set; } = Array.Empty<PumpHistoryRow>();
+    /// <summary>The holdings, filled from a second query (not a column of the first).</summary>
+    public IReadOnlyList<PumpHistoryRow> Rows => _rows;
+    private IReadOnlyList<PumpHistoryRow> _rows = Array.Empty<PumpHistoryRow>();
+    internal void SetRows(IReadOnlyList<PumpHistoryRow> rows) => _rows = rows;
 }
 
 /// <summary>One person's holding of one nozzle in one shift, by both meters.</summary>
