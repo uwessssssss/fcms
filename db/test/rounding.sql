@@ -70,6 +70,24 @@ BEGIN
   IF v_second IS NULL THEN RAISE EXCEPTION 'FAIL rounding: the seeded shift needs two attendants'; END IF;
   IF v_frac = 0 THEN RAISE EXCEPTION 'FAIL rounding: the test shift left no cents to round (setup)'; END IF;
 
+  -- Over by the cents: the first hands in the next whole shilling up. Rounding
+  -- the other way, still against no one (a subtransaction, rolled back).
+  BEGIN
+    PERFORM pg_temp.close_with(v_cash || jsonb_build_object(v_first::text,
+              jsonb_build_object('cash', floor((v_owed->>(v_first::text))::numeric) + 1)));
+    SELECT COALESCE(-sum(amount), 0) INTO v_round FROM money_movement
+     WHERE shift_id = v_shf AND staff_id = v_first AND settlement = 'ROUNDING';
+    IF EXISTS (SELECT 1 FROM money_movement WHERE shift_id = v_shf AND staff_id = v_first AND settlement IN ('OVERAGE', 'SHORTAGE')) THEN
+      RAISE EXCEPTION 'FAIL rounding: % over became an overage', 1 - v_frac;
+    END IF;
+    IF v_round <> v_frac - 1 THEN
+      RAISE EXCEPTION 'FAIL rounding: over by %, rounding should be %, not %', 1 - v_frac, v_frac - 1, v_round;
+    END IF;
+    RAISE EXCEPTION 'OVER_DONE';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'OVER_DONE' THEN RAISE; END IF;
+  END;
+
   PERFORM pg_temp.close_with(v_cash);
 
   SELECT COALESCE(sum(amount), 0) INTO v_short FROM staff_shortage WHERE shift_id = v_shf AND staff_id = v_first;
@@ -85,6 +103,6 @@ BEGIN
   IF v_short < 1 THEN
     RAISE EXCEPTION 'FAIL rounding: a shilling short was not a shortage (%)', v_short;
   END IF;
-  RAISE NOTICE 'PASS  rounding: % cents settle as rounding against no one; a shilling short is a shortage of %', v_frac, v_short;
+  RAISE NOTICE 'PASS  rounding: % cents short or % over settle as rounding against no one; a shilling short is a shortage of %', v_frac, 1 - v_frac, v_short;
 END $$;
 ROLLBACK;
