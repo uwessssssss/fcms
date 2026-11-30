@@ -80,6 +80,11 @@ phone. Clarity and consistency beat expression.
 - Say what something is in the user's words: "Litres sold today", not a
   system name. Errors say what happened and how to fix it.
 - Long lists page (usePaged). Tables scroll inside their own box on a phone.
+- Every figure answers "why?" in one tap. Tables sort (lib/useSort); a row
+  opens its record (lib/rowOpen with components/ui/DetailDrawer, Esc closes);
+  a link to a record uses its query parameter (?shift=, ?customer=,
+  ?delivery=, ?tank=, ?date=). A term a manager may not know is wrapped in
+  components/ui/Term, worded once in lib/glossary.ts.
 - Empty states say why it is empty and what to do next.
 - Check the result at 390 px wide as well as on a desktop; CI publishes both
   sets of screenshots to the audit-shots branch.

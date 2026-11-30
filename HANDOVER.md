@@ -125,6 +125,14 @@ through a chart. They are kept only for a station that records stick readings.
 
 ## Things that were wrong and are worth not re-introducing
 
+**A screen showed what the server did not scope.** The dashboard queried every
+site for every role; the menu hid it from nobody. A role-scoped figure needs the
+filter in the SQL (`ScopeSite`), not in the screen.
+
+**Fixed text that looks like data.** A hard-coded supplier list and an
+"Updated 16:57" stamp both read as live. If a screen states a fact, it comes
+from the server.
+
 Each of these shipped, reached a real screen, and was fixed. They are recorded
 because the shape recurs.
 
