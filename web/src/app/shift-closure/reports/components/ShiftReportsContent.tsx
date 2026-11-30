@@ -2,10 +2,11 @@
 import Term from '@/components/ui/Term';
 import { useSort } from '@/lib/useSort';
 import { useQueryParam } from '@/lib/useQueryParam';
-import { cur } from '@/lib/currency';
+import { cur, moneyPlaces } from '@/lib/currency';
+import { rowOpen } from '@/lib/rowOpen';
 import { api } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
-import type { AttendantTenderRow, ShiftActivity, ShiftDetail, ShiftReportRow } from '@/types/api';
+import type { AttendantTenderRow, GradeFigure, ShiftActivity, ShiftDetail, ShiftReportRow } from '@/types/api';
 import { localDate } from '@/lib/dates';
 import { shiftLabelName } from '@/lib/shiftLabel';
 import React, { useState, useCallback, useEffect } from 'react';
@@ -37,6 +38,8 @@ interface ShiftRecord {
   short: number;
   over: number;
   status: 'closed' | 'pending' | 'flagged';
+  /** Each fuel on its own: litres, value and its tanks' gain or loss. */
+  grades: GradeFigure[];
 }
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
@@ -83,6 +86,7 @@ function toShiftRecord(r: ShiftReportRow): ShiftRecord {
     short: r.shortageRaised,
     over: r.overageRaised,
     status: r.openExceptions > 0 ? 'flagged' : state === 'DECLARED' ? 'pending' : 'closed',
+    grades: r.grades ?? [],
   };
 }
 
@@ -137,6 +141,10 @@ export default function ShiftReportsContent() {
   const askedDate = useQueryParam('date');
   const [onlyDate, setOnlyDate] = useState<string | null>(null);
   useEffect(() => { if (askedDate) setOnlyDate(askedDate); }, [askedDate]);
+  // One fuel, shift by shift: a fuel bar on the dashboard asks for it.
+  const askedGrade = useQueryParam('grade');
+  const [grade, setGrade] = useState<string>('all');
+  useEffect(() => { if (askedGrade) setGrade(askedGrade); }, [askedGrade]);
 
   useEffect(() => {
     let cancelled = false;
@@ -169,6 +177,14 @@ export default function ShiftReportsContent() {
 
   const filtered = (selectedShift === 'all' ? shiftRecords : shiftRecords.filter((r) => r.shift.toLowerCase() === selectedShift))
     .filter((r) => !onlyDate || r.date.slice(0, 10) === onlyDate);
+  const grades = Array.from(new Set(shiftRecords.flatMap((r) => r.grades.map((g) => g.code)))).sort();
+  // The chosen fuel's part of each shift. Money other than its sales value is
+  // the whole shift's and cannot be split by fuel, so it is not shown here.
+  const gradeRows = grade === 'all' ? [] : filtered
+    .map((r) => ({ r, g: r.grades.find((x) => x.code === grade) }))
+    .filter((x): x is { r: ShiftRecord; g: GradeFigure } => !!x.g);
+  const gradeTotal = gradeRows.reduce((a, { g }) => ({ litres: a.litres + g.litres, value: a.value + g.value, variance: a.variance + g.varianceLitres }),
+    { litres: 0, value: 0, variance: 0 });
   // One order for every tab: the same shifts, sorted by whichever column was chosen.
   const sort = useSort(filtered, {
     Status: (r) => r.status, Date: (r) => r.date, Site: (r) => r.site, Shift: (r) => r.shift, 'Opened by': (r) => r.attendant,
@@ -321,16 +337,79 @@ export default function ShiftReportsContent() {
             <option value="mid">Mid</option>
             <option value="night">Night</option>
           </select>
-          {onlyDate && (
-            <span className="inline-flex items-center gap-2 text-xs px-2 py-1 rounded-lg" data-only-date={onlyDate}
-                  style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>
-              Showing {onlyDate}
-              <button onClick={() => setOnlyDate(null)} className="font-semibold" style={{ color: 'var(--primary)' }}>Show every day</button>
-            </span>
-          )}
           <Icon name="ChevronDownIcon" size={12} className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
         </div>
+        {grades.length > 1 && (
+          <div className="relative">
+            <select value={grade} onChange={(e) => setGrade(e.target.value)} aria-label="Fuel"
+                    className="input-field py-1.5 px-3 text-xs appearance-none cursor-pointer pr-7" data-grade-select="">
+              <option value="all">All fuels</option>
+              {grades.map((c) => <option key={c} value={c}>{c} only</option>)}
+            </select>
+            <Icon name="ChevronDownIcon" size={12} className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
+          </div>
+        )}
       </div>
+      {onlyDate && (
+        <div className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg" data-only-date={onlyDate}
+             style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>
+          Showing {onlyDate}
+          <button onClick={() => setOnlyDate(null)} className="font-semibold" style={{ color: 'var(--primary)' }}>Show every day</button>
+        </div>
+      )}
+
+      {grade !== 'all' && (
+        <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} data-grade-table={grade}>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
+            <h2 className="text-sm font-semibold text-foreground">{grade}, shift by shift</h2>
+            <button onClick={() => setGrade('all')} className="text-xs font-semibold" style={{ color: 'var(--primary)' }}>Show all fuels</button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr style={{ color: 'var(--muted-foreground)' }}>
+                  {['Date', 'Shift', 'Site', 'Litres sold', `Value (${cur()})`].map((h) => <th key={h} className="px-4 py-2 text-left text-xs font-semibold">{h}</th>)}
+                  <th className="px-4 py-2 text-left text-xs font-semibold"><Term k="variance">Tank gain / loss</Term></th>
+                </tr>
+              </thead>
+              <tbody>
+                {gradeRows.map(({ r, g }) => (
+                  <tr key={r.id} className="border-t" style={{ borderColor: 'var(--border)' }} {...rowOpen(() => setDetailFor(r.id), `Open the ${r.shift} shift of ${r.date}`)}>
+                    <td className="px-4 py-2 text-xs font-mono-nums">{r.date}</td>
+                    <td className="px-4 py-2 text-xs">{r.shift}</td>
+                    <td className="px-4 py-2 text-xs">{r.site}</td>
+                    <td className="px-4 py-2 text-xs font-mono-nums">{fmtL(g.litres)}</td>
+                    <td className="px-4 py-2 text-xs font-mono-nums">{fmt(g.value, moneyPlaces())}</td>
+                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: g.varianceLitres < 0 ? '#ef4444' : undefined }}>
+                      {g.varianceLitres > 0 ? '+' : ''}{fmt(g.varianceLitres, 1)} L
+                    </td>
+                  </tr>
+                ))}
+                {gradeRows.length === 0 && (
+                  <tr><td colSpan={6} className="px-4 py-6 text-center text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                    No shift in this view sold or dipped {grade}. Choose another day or show all fuels.
+                  </td></tr>
+                )}
+              </tbody>
+              {gradeRows.length > 0 && (
+                <tfoot>
+                  <tr className="border-t font-semibold" style={{ borderColor: 'var(--border)' }}>
+                    <td className="px-4 py-2 text-xs" colSpan={3}>Total, {gradeRows.length} shift{gradeRows.length === 1 ? '' : 's'}</td>
+                    <td className="px-4 py-2 text-xs font-mono-nums">{fmtL(gradeTotal.litres)}</td>
+                    <td className="px-4 py-2 text-xs font-mono-nums">{fmt(gradeTotal.value, moneyPlaces())}</td>
+                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: gradeTotal.variance < 0 ? '#ef4444' : undefined }}>
+                      {gradeTotal.variance > 0 ? '+' : ''}{fmt(gradeTotal.variance, 1)} L
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+          <p className="px-4 py-2 text-xs border-t" style={{ borderColor: 'var(--border)', color: 'var(--muted-foreground)' }}>
+            Cash, credit and shorts belong to the whole shift, not to one fuel: the reports below cover all fuels.
+          </p>
+        </div>
+      )}
 
       {/* Report: Shift Summary */}
       {activeReport === 'summary' && (
@@ -673,6 +752,8 @@ export default function ShiftReportsContent() {
           <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl border p-5 space-y-4"
                style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={(e) => e.stopPropagation()}>
             <h2 className="text-base font-semibold text-foreground">The shift, opened</h2>
+            {(() => { const r = shiftRecords.find((x) => x.id === detailFor); return r ? (
+              <p className="text-sm text-foreground -mt-3">{r.shift} shift, {r.date.slice(0, 10)}, {r.site}</p>) : null; })()}
             {!activity && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Loading...</p>}
             {activity && (
               <>
@@ -683,39 +764,7 @@ export default function ShiftReportsContent() {
                   {' '}{activity.drySales} shop sale(s), {cur()} {activity.dryValue.toLocaleString()} ·
                   {' '}{activity.handovers} handover(s)
                 </p>
-                <div className="space-y-1">
-                  {activity.items.map((it, i) => (
-                    <p key={i} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                      <span className="text-foreground">{new Date(it.at).toLocaleTimeString()}</span> · {it.kind.toLowerCase().replace(/_/g, ' ')}
-                      {' '}· {it.description}{it.litres !== null ? ` · ${it.litres.toLocaleString()} L` : ''}
-                      {it.amount !== null ? ` · ${cur()} ${it.amount.toLocaleString()}` : ''} · {it.recordedBy}
-                    </p>
-                  ))}
-                </div>
               </>
-            )}
-            {tenders.length > 0 && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr style={{ color: 'var(--muted-foreground)' }}>
-                      {['Attendant', 'How', 'Channel', 'Till', 'Amount', 'Reference'].map((h) => <th key={h} className="text-left p-2">{h}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tenders.map((t, i) => (
-                      <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
-                        <td className="p-2">{t.attendantName}</td>
-                        <td className="p-2">{t.settlement.toLowerCase().replace('_', ' ')}</td>
-                        <td className="p-2">{t.channelName ?? ''}</td>
-                        <td className="p-2">{t.tillNumber ?? ''}</td>
-                        <td className="p-2">{t.amount.toLocaleString()}</td>
-                        <td className="p-2">{t.reference ?? ''}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             )}
             {detail && detail.tanks.length > 0 && (
               <div className="overflow-x-auto" data-shift-tanks="">
@@ -763,6 +812,42 @@ export default function ShiftReportsContent() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+            {tenders.length > 0 && (
+              <div className="overflow-x-auto">
+                <h3 className="text-sm font-semibold text-foreground mb-1">How it was paid</h3>
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr style={{ color: 'var(--muted-foreground)' }}>
+                      {['Attendant', 'How', 'Channel', 'Till', `Amount (${cur()})`, 'Reference'].map((h) => <th key={h} className={h.startsWith('Amount') ? 'text-right p-2' : 'text-left p-2'}>{h}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tenders.map((t, i) => (
+                      <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                        <td className="p-2">{t.attendantName}</td>
+                        <td className="p-2">{t.settlement.toLowerCase().replace('_', ' ')}</td>
+                        <td className="p-2">{t.channelName ?? ''}</td>
+                        <td className="p-2">{t.tillNumber ?? ''}</td>
+                        <td className="p-2 text-right font-mono-nums">{fmt(t.amount, moneyPlaces())}</td>
+                        <td className="p-2">{t.reference ?? ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {activity && activity.items.length > 0 && (
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-foreground mb-1">What happened, in order</h3>
+                  {activity.items.map((it, i) => (
+                    <p key={i} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                      <span className="text-foreground">{new Date(it.at).toLocaleTimeString()}</span> · {it.kind.toLowerCase().replace(/_/g, ' ')}
+                      {' '}· {it.description}{it.litres !== null ? ` · ${it.litres.toLocaleString()} L` : ''}
+                      {it.amount !== null ? ` · ${cur()} ${it.amount.toLocaleString()}` : ''} · {it.recordedBy}
+                    </p>
+                  ))}
               </div>
             )}
             <button onClick={() => setDetailFor(null)} className="px-3 py-2 rounded-xl text-sm"

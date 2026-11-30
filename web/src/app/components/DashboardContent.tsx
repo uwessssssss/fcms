@@ -500,7 +500,7 @@ export default function DashboardContent() {
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-foreground">Volume by fuel grade</h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-              Litres dispensed today. Tap a bar to open today's shifts.
+              Litres dispensed today. Tap a bar to see that fuel, shift by shift.
             </p>
           </div>
           <FuelGradeBarChart businessDate={businessDate} />

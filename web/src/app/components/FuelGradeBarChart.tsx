@@ -34,7 +34,7 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
   );
 }
 
-/** A bar opens the business day's shifts, where those litres were measured. */
+/** A bar opens that fuel's shifts on the business day, where those litres were measured. */
 export default function FuelGradeBarChart({ businessDate }: { businessDate?: string | null }) {
   const router = useRouter();
   const [data, setData] = useState<FuelGradeSlice[] | null>(null);
@@ -62,7 +62,12 @@ export default function FuelGradeBarChart({ businessDate }: { businessDate?: str
   return (
     <ResponsiveContainer width="100%" height={220}>
       <BarChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} barSize={28} style={{ cursor: 'pointer' }}
-        onClick={() => router.push(businessDate ? `/shift-closure/reports?date=${businessDate}` : '/shift-closure/reports')}>
+        onClick={(st: { activePayload?: Array<{ payload?: { gradeCode?: string } }> } | null) => {
+          // A bar opens that fuel, shift by shift, on the business day.
+          const g = st?.activePayload?.[0]?.payload?.gradeCode;
+          const q = [businessDate ? `date=${businessDate}` : '', g ? `grade=${encodeURIComponent(g)}` : ''].filter(Boolean).join('&');
+          router.push(`/shift-closure/reports${q ? `?${q}` : ''}`);
+        }}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal vertical={false} />
         <XAxis dataKey="gradeCode" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
         <YAxis

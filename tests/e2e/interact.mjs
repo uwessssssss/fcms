@@ -195,6 +195,49 @@ try {
     await page.waitForTimeout(200);
     check('Esc closes the opened shift', await page.getByText('The shift, opened').count() === 0);
 
+    // The dips and meters come before the payments: they explain the figures.
+    await go(page, `/shift-closure/reports?shift=${shift}`);
+    await page.locator('[data-shift-tanks]').waitFor({ timeout: 8000 }).catch(() => undefined);
+    const yTanks = (await page.locator('[data-shift-tanks]').boundingBox())?.y ?? 1e9;
+    const paid = page.getByRole('heading', { name: 'How it was paid' });
+    const yPaid = (await paid.count()) ? (await paid.boundingBox())?.y ?? -1 : 1e9;
+    check('an opened shift shows its dips and meters before its payments', yTanks < yPaid, `tanks at ${Math.round(yTanks)}, payments at ${Math.round(yPaid)}`);
+    await page.keyboard.press('Escape');
+
+    // A fuel bar opens that fuel, shift by shift; its litres are the database's.
+    await go(page, '/');
+    // The fuel chart is today's; on a day with nothing closed yet it says so,
+    // and the fuel table is opened by its link instead.
+    const fuelCard = page.locator('.card', { has: page.getByRole('heading', { name: 'Volume by fuel grade' }) });
+    const bars = fuelCard.locator('.recharts-wrapper');
+    if (!(await bars.count())) {
+      const last = sql(`SELECT business_date || '|' || (SELECT p.code FROM product p WHERE p.is_wet_stock ORDER BY p.code LIMIT 1)
+                          FROM shift WHERE state = 'APPROVED' ORDER BY business_date DESC LIMIT 1`).split('|');
+      await go(page, `/shift-closure/reports?date=${last[0]}&grade=${last[1]}`);
+    } else {
+      const bb = await bars.boundingBox();
+      await page.mouse.move(bb.x + bb.width * 0.3, bb.y + bb.height * 0.6);
+      await page.mouse.click(bb.x + bb.width * 0.3, bb.y + bb.height * 0.6);
+      await settle(page);
+    }
+    {
+      const m = page.url().match(/[?&]grade=([A-Z0-9_]+)/);
+      check('a fuel opens shift by shift, from its bar or its link', !!m && page.url().includes('date='), page.url().replace(BASE, ''));
+      if (m) {
+        const g = m[1], d = page.url().match(/date=(\d{4}-\d{2}-\d{2})/)?.[1];
+        await page.locator(`[data-grade-table="${g}"]`).waitFor({ timeout: 8000 }).catch(() => undefined);
+        const foot = await page.locator(`[data-grade-table="${g}"] tfoot td`).allInnerTexts();
+        const shown = foot.length > 1 ? Number(foot[1].replace(/[^0-9.-]/g, '')) : NaN;
+        const db = Number(sql(`SELECT COALESCE(round(SUM(md.litres), 1), 0) FROM meter_event me
+            JOIN metered_disposition md ON md.meter_event_id = me.id AND md.kind = 'SALE'
+            JOIN tank t ON t.id = me.tank_id JOIN product p ON p.id = t.product_id
+            JOIN shift s ON s.id = me.shift_id
+           WHERE p.code = '${g}' AND s.business_date = '${d}' AND s.state <> 'OPEN'`));
+        check(`${g} litres on ${d} are the database's`, Math.abs(shown - db) < 0.05, `screen ${shown}, database ${db}`);
+        await page.screenshot({ path: `${OUT}/grade-table.png`, fullPage: true });
+      }
+    }
+
     // A day of losses opens that day's shifts.
     await go(page, '/losses');
     const lossRow = page.locator('tbody tr[data-opens]').first();

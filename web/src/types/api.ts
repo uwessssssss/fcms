@@ -1108,6 +1108,13 @@ export interface RosterTemplateView {
 }
 
 /** A closed shift with its money and tank variance -- the shift report, in one query. */
+export interface GradeFigure {
+  code: string;
+  litres: number;
+  value: number;
+  varianceLitres: number;
+}
+
 export interface ShiftReportRow {
   id: string;
   businessDate: string;
@@ -1134,6 +1141,8 @@ export interface ShiftReportRow {
   varianceLitres: number;
   /** The variance at each tank's average cost. */
   varianceValue: number;
+  /** Each fuel on its own; they sum to the litres, value and variance above. */
+  grades: GradeFigure[];
 }
 
 // --- cash drops (580) ---------------------------------------------------------

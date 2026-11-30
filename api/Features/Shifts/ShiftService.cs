@@ -124,6 +124,22 @@ public sealed class ShiftReportRow
     public decimal VarianceLitres { get; set; }
     /// <summary>The variance at each tank's average cost.</summary>
     public decimal VarianceValue { get; set; }
+    /// <summary>Read from the query as JSON; sent as <see cref="Grades"/>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string GradesJson { get; set; } = "[]";
+    /// <summary>Each fuel on its own; they sum to the shift's litres, value and variance.</summary>
+    public IReadOnlyList<GradeFigure> Grades =>
+        JsonSerializer.Deserialize<List<GradeFigure>>(GradesJson, GradeJson) ?? new();
+    private static readonly JsonSerializerOptions GradeJson = new() { PropertyNameCaseInsensitive = true };
+}
+
+/// <summary>One fuel's part of a shift.</summary>
+public sealed class GradeFigure
+{
+    public string Code { get; set; } = "";
+    public decimal Litres { get; set; }
+    public decimal Value { get; set; }
+    public decimal VarianceLitres { get; set; }
 }
 
 /// <summary>Dapper target: a class with settable properties, so Dapper
@@ -750,7 +766,27 @@ public sealed class ShiftService
                                WHERE j.source = 'shift' AND j.source_id = s.id::text AND a.code = '5100'
                                  AND j.reverses_id IS NULL
                                  AND NOT EXISTS (SELECT 1 FROM gl_journal r WHERE r.reverses_id = j.id)),
-                            v.value, 0)      AS VarianceValue
+                            v.value, 0)      AS VarianceValue,
+                   -- Each fuel on its own: litres and value sold (the same lines as
+                   -- the totals) and its tanks' gain or loss. Sums to the totals.
+                   (SELECT COALESCE(jsonb_agg(g ORDER BY g.code), '[]'::jsonb)::text FROM (
+                      SELECT p.code,
+                             COALESCE(gs.litres, 0) AS litres,
+                             COALESCE(gs.value, 0)  AS value,
+                             COALESCE(gv.var, 0)    AS "varianceLitres"
+                        FROM product p
+                        LEFT JOIN (SELECT t.product_id, SUM(md.litres) AS litres,
+                                          SUM(round(md.litres * md.unit_price, 2)) AS value
+                                     FROM meter_event me
+                                     JOIN metered_disposition md ON md.meter_event_id = me.id AND md.kind = 'SALE'
+                                     JOIN tank t ON t.id = me.tank_id
+                                    WHERE me.shift_id = s.id GROUP BY t.product_id) gs ON gs.product_id = p.id
+                        LEFT JOIN (SELECT t.product_id,
+                                          SUM(fn_close_variance(d.tank_id, d.product_litres, s.closed_at, s.id)) AS var
+                                     FROM dip_reading d JOIN tank t ON t.id = d.tank_id
+                                    WHERE d.shift_id = s.id AND d.context = 'SHIFT_CLOSE' GROUP BY t.product_id) gv
+                               ON gv.product_id = p.id
+                       WHERE gs.product_id IS NOT NULL OR gv.product_id IS NOT NULL) g) AS GradesJson
               FROM shift s
               JOIN staff op ON op.id = s.opened_by
               JOIN site si ON si.id = s.site_id
