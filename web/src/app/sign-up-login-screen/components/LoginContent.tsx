@@ -32,6 +32,12 @@ export default function LoginContent() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // Until the script runs, the form is plain HTML: a tap would submit it by
+  // GET and put the password in the address bar, history and proxy logs. On
+  // a slow phone that tap comes first. The button waits until the page can
+  // send the sign-in itself, and the form posts if it ever submits natively.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const [loginError, setLoginError] = useState('');
   // Sent here because the session ended (W4): say so, once.
   useEffect(() => {
@@ -184,7 +190,7 @@ export default function LoginContent() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             {/* Error banner */}
             {loginError && (
               <div
@@ -293,9 +299,9 @@ export default function LoginContent() {
             {/* Submit */}
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !ready}
               className="btn-primary w-full justify-center py-2.5"
-              style={{ opacity: isLoading ? 0.7 : 1 }}
+              style={{ opacity: isLoading || !ready ? 0.7 : 1 }}
             >
               {isLoading ? (
                 <>
