@@ -563,10 +563,10 @@ export default function SiteOperationsContent() {
           </div>
 
           {/* Sales by shift */}
-          <div className="card p-4" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)' }}>
-            <h2 className="text-sm font-semibold text-foreground mb-1">Sales by shift — this business day</h2>
+          <div className="card p-4">
+            <h2 className="text-sm font-semibold text-foreground mb-1">Sales by shift, this business day</h2>
             <p className="text-xs mb-4" style={{ color: 'var(--muted-foreground)' }}>
-              Measured from the meters when each shift closes. Sales are not recorded hour by hour, so no hourly figure is shown.
+              Measured from the meters when each shift closes. Sales are not recorded hour by hour, so no hourly figure is shown. Tap a bar to open that shift.
             </p>
             <ShiftSalesChart rows={shiftSales} />
           </div>

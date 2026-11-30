@@ -3,6 +3,7 @@ import { cur } from '@/lib/currency';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
+import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { RevenuePoint } from '@/types/api';
 
@@ -18,6 +19,7 @@ import type { RevenuePoint } from '@/types/api';
 const PALETTE = ['#00D4A0', '#3B82F6', '#F59E0B', '#8B5CF6', '#EF4444', '#14B8A6'];
 
 export default function RevenueAreaChart({ days = 7 }: { days?: number }) {
+  const router = useRouter();
   const [rows, setRows] = useState<RevenuePoint[] | null>(null);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function RevenueAreaChart({ days = 7 }: { days?: number }) {
     const siteSet = new Set<string>();
     for (const r of rows ?? []) {
       siteSet.add(r.siteName);
-      const d = byDay.get(r.date) ?? { date: r.date.slice(5) };
+      const d = byDay.get(r.date) ?? { date: r.date.slice(5), full: r.date.slice(0, 10) };
       d[r.siteName] = r.revenue;
       byDay.set(r.date, d);
     }
@@ -54,7 +56,12 @@ export default function RevenueAreaChart({ days = 7 }: { days?: number }) {
 
   return (
     <ResponsiveContainer width="100%" height={220}>
-      <AreaChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+      <AreaChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} style={{ cursor: 'pointer' }}
+        onClick={(st: { activePayload?: Array<{ payload?: { full?: string } }> } | null) => {
+          // A day on the chart opens that day's shifts.
+          const day = st?.activePayload?.[0]?.payload?.full;
+          if (day) router.push(`/shift-closure/reports?date=${day}`);
+        }}>
         <defs>
           {sites.map((_, i) => (
             <linearGradient key={`grad-${i}`} id={`grad-${i}`} x1="0" y1="0" x2="0" y2="1">

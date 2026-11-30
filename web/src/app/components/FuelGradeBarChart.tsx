@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
+import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { FuelGradeSlice } from '@/types/api';
 
@@ -33,7 +34,9 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
   );
 }
 
-export default function FuelGradeBarChart() {
+/** A bar opens the business day's shifts, where those litres were measured. */
+export default function FuelGradeBarChart({ businessDate }: { businessDate?: string | null }) {
+  const router = useRouter();
   const [data, setData] = useState<FuelGradeSlice[] | null>(null);
 
   useEffect(() => {
@@ -58,7 +61,8 @@ export default function FuelGradeBarChart() {
 
   return (
     <ResponsiveContainer width="100%" height={220}>
-      <BarChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} barSize={28}>
+      <BarChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} barSize={28} style={{ cursor: 'pointer' }}
+        onClick={() => router.push(businessDate ? `/shift-closure/reports?date=${businessDate}` : '/shift-closure/reports')}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal vertical={false} />
         <XAxis dataKey="gradeCode" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
         <YAxis

@@ -2,6 +2,7 @@
 import { cur } from '@/lib/currency';
 import { shiftLabelName } from '@/lib/shiftLabel';
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TooltipProps } from 'recharts';
 
@@ -20,11 +21,13 @@ export const shiftName = (p: ShiftSalesPoint) =>
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export default function ShiftSalesChart({ rows }: { rows: ShiftSalesPoint[] }) {
+  const router = useRouter();
   if (rows.length === 0) {
     return <p className="text-sm py-8 text-center" style={{ color: 'var(--muted-foreground)' }}>No shift has been opened on this business day yet.</p>;
   }
   const data = rows.map((p) => ({
     name: shiftName(p),
+    shiftId: p.shiftId,
     when: `${hhmm(p.openedAt)} - ${p.closedAt ? hhmm(p.closedAt) : 'open'}`,
     open: p.state === 'OPEN' || p.state === 'COUNTING',
     revenue: Math.round(p.revenue),
@@ -33,7 +36,12 @@ export default function ShiftSalesChart({ rows }: { rows: ShiftSalesPoint[] }) {
   return (
     <div className="space-y-3">
       <ResponsiveContainer width="100%" height={220}>
-        <BarChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+        <BarChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} style={{ cursor: 'pointer' }}
+          onClick={(st: { activePayload?: Array<{ payload?: { shiftId?: string } }> } | null) => {
+            // A bar opens its shift: the meters and dips behind the figure.
+            const id = st?.activePayload?.[0]?.payload?.shiftId;
+            if (id) router.push(`/shift-closure/reports?shift=${id}`);
+          }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
           <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
           <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false}

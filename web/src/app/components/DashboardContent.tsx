@@ -486,9 +486,9 @@ export default function DashboardContent() {
         <div className="xl:col-span-2 card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-semibold text-foreground">Revenue by Site — Last {selectedPeriod === 'month' ? 30 : 7} Days</h3>
+              <h3 className="text-sm font-semibold text-foreground">Revenue by site, last {selectedPeriod === 'month' ? 30 : 7} days</h3>
               <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                Daily revenue ({cur()}) per site
+                Daily revenue ({cur()}) per site. Tap a day to open its shifts.
               </p>
             </div>
           </div>
@@ -498,12 +498,12 @@ export default function DashboardContent() {
         {/* Fuel grade bar */}
         <div className="card p-5">
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-foreground">Volume by Fuel Grade</h3>
+            <h3 className="text-sm font-semibold text-foreground">Volume by fuel grade</h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-              Litres dispensed today · all sites
+              Litres dispensed today. Tap a bar to open today's shifts.
             </p>
           </div>
-          <FuelGradeBarChart />
+          <FuelGradeBarChart businessDate={businessDate} />
         </div>
       </div>
 

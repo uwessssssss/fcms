@@ -4,7 +4,7 @@ import { useQueryParam } from '@/lib/useQueryParam';
 import { cur } from '@/lib/currency';
 import { api } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
-import type { AttendantTenderRow, ShiftActivity, ShiftReportRow } from '@/types/api';
+import type { AttendantTenderRow, ShiftActivity, ShiftDetail, ShiftReportRow } from '@/types/api';
 import { localDate } from '@/lib/dates';
 import { shiftLabelName } from '@/lib/shiftLabel';
 import React, { useState, useCallback, useEffect } from 'react';
@@ -112,15 +112,30 @@ export default function ShiftReportsContent() {
   useEffect(() => { if (askedFor) setDetailFor(askedFor); }, [askedFor]);
   const [activity, setActivity] = useState<ShiftActivity | null>(null);
   const [tenders, setTenders] = useState<AttendantTenderRow[]>([]);
+  // The shift's tanks and meters: why its stock gained or lost.
+  const [detail, setDetail] = useState<ShiftDetail | null>(null);
   useEffect(() => {
     if (!detailFor) return;
     setActivity(null);
     setTenders([]);
+    setDetail(null);
     void Promise.all([
       api.get<ShiftActivity>(`/api/shifts/${detailFor}/activity`),
       api.get<AttendantTenderRow[]>(`/api/shifts/${detailFor}/tenders`),
     ]).then(([x, t]) => { setActivity(x); setTenders(t); }).catch(() => undefined);
+    void api.get<ShiftDetail>(`/api/shifts/${detailFor}`).then(setDetail).catch(() => undefined);
   }, [detailFor]);
+  // Esc closes the shift, as every opened record does.
+  useEffect(() => {
+    if (!detailFor) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDetailFor(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [detailFor]);
+  // A chart's day opens that day's shifts.
+  const askedDate = useQueryParam('date');
+  const [onlyDate, setOnlyDate] = useState<string | null>(null);
+  useEffect(() => { if (askedDate) setOnlyDate(askedDate); }, [askedDate]);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,7 +144,9 @@ export default function ShiftReportsContent() {
         // ONE request. This fetched the list, then every shift's full detail
         // separately -- forty requests for a fortnight, each one a round trip
         // on a forecourt's connection.
-        const rows = await api.get<ShiftReportRow[]>('/api/shifts/report?days=14');
+        // Back as far as a chart's day asks, at least a fortnight.
+        const back = askedDate ? Math.ceil((Date.now() - new Date(askedDate + 'T00:00:00').getTime()) / 86400000) + 2 : 14;
+        const rows = await api.get<ShiftReportRow[]>(`/api/shifts/report?days=${Math.min(Math.max(14, back), 92)}`);
         if (!cancelled) setShiftRecords(rows.map(toShiftRecord));
       } catch (e) {
         // Said, not swallowed: an empty report reads as "no shifts", which
@@ -142,14 +159,15 @@ export default function ShiftReportsContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [askedDate]);
 
   const [activeReport, setActiveReport] = useState<'summary' | 'gainloss' | 'sales' | 'variances' | 'statement'>('summary');
   const [selectedShift, setSelectedShift] = useState<string>('all');
   const [exporting, setExporting] = useState(false);
   const { showToast } = useToast();
 
-  const filtered = selectedShift === 'all' ? shiftRecords : shiftRecords.filter((r) => r.shift.toLowerCase() === selectedShift);
+  const filtered = (selectedShift === 'all' ? shiftRecords : shiftRecords.filter((r) => r.shift.toLowerCase() === selectedShift))
+    .filter((r) => !onlyDate || r.date.slice(0, 10) === onlyDate);
   // One order for every tab: the same shifts, sorted by whichever column was chosen.
   const sort = useSort(filtered, {
     Status: (r) => r.status, Date: (r) => r.date, Site: (r) => r.site, Shift: (r) => r.shift, 'Opened by': (r) => r.attendant,
@@ -302,6 +320,13 @@ export default function ShiftReportsContent() {
             <option value="mid">Mid</option>
             <option value="night">Night</option>
           </select>
+          {onlyDate && (
+            <span className="inline-flex items-center gap-2 text-xs px-2 py-1 rounded-lg" data-only-date={onlyDate}
+                  style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>
+              Showing {onlyDate}
+              <button onClick={() => setOnlyDate(null)} className="font-semibold" style={{ color: 'var(--primary)' }}>Show every day</button>
+            </span>
+          )}
           <Icon name="ChevronDownIcon" size={12} className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
         </div>
       </div>
@@ -685,6 +710,54 @@ export default function ShiftReportsContent() {
                         <td className="p-2">{t.tillNumber ?? ''}</td>
                         <td className="p-2">{t.amount.toLocaleString()}</td>
                         <td className="p-2">{t.reference ?? ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {detail && detail.tanks.length > 0 && (
+              <div className="overflow-x-auto" data-shift-tanks="">
+                <h3 className="text-sm font-semibold text-foreground mb-1">Tanks: dipped at open and close</h3>
+                <table className="w-full text-xs">
+                  <thead><tr style={{ color: 'var(--muted-foreground)' }}>
+                    {['Tank', 'Fuel', 'Opening dip', 'Received', 'Closing dip', 'Book', 'Gain / loss'].map((h) => <th key={h} className="text-left p-2">{h}</th>)}
+                  </tr></thead>
+                  <tbody>
+                    {detail.tanks.map((t) => (
+                      <tr key={t.tankId} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                        <td className="p-2">{t.code}</td>
+                        <td className="p-2">{t.productCode}</td>
+                        <td className="p-2 font-mono-nums">{t.openingLitres === null ? '\u2014' : `${t.openingLitres.toLocaleString()} L`}</td>
+                        <td className="p-2 font-mono-nums">{t.receivedLitres.toLocaleString()} L</td>
+                        <td className="p-2 font-mono-nums">{t.actualLitres === null ? '\u2014' : `${t.actualLitres.toLocaleString()} L`}</td>
+                        <td className="p-2 font-mono-nums">{t.bookLitres.toLocaleString()} L</td>
+                        <td className="p-2 font-mono-nums" style={{ color: (t.varianceLitres ?? 0) < 0 ? '#ef4444' : undefined }}>
+                          {t.varianceLitres === null ? '\u2014' : `${t.varianceLitres > 0 ? '+' : ''}${t.varianceLitres.toLocaleString()} L`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {detail && detail.assignments.length > 0 && (
+              <div className="overflow-x-auto" data-shift-meters="">
+                <h3 className="text-sm font-semibold text-foreground mb-1">Meters: both read at open and close</h3>
+                <table className="w-full text-xs">
+                  <thead><tr style={{ color: 'var(--muted-foreground)' }}>
+                    {['Nozzle', 'Attendant', 'Manual open', 'Manual close', 'Electronic open', 'Electronic close', 'Litres'].map((h) => <th key={h} className="text-left p-2">{h}</th>)}
+                  </tr></thead>
+                  <tbody>
+                    {detail.assignments.map((a) => (
+                      <tr key={a.id} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                        <td className="p-2">{a.nozzleCode}</td>
+                        <td className="p-2">{a.attendantName}</td>
+                        <td className="p-2 font-mono-nums">{a.openingTotalizer?.toLocaleString() ?? '\u2014'}</td>
+                        <td className="p-2 font-mono-nums">{a.closingTotalizer?.toLocaleString() ?? '\u2014'}</td>
+                        <td className="p-2 font-mono-nums">{a.openingElectronic?.toLocaleString() ?? '\u2014'}</td>
+                        <td className="p-2 font-mono-nums">{a.closingElectronic?.toLocaleString() ?? '\u2014'}</td>
+                        <td className="p-2 font-mono-nums">{a.grossLitres === null ? '\u2014' : `${a.grossLitres.toLocaleString()} L`}</td>
                       </tr>
                     ))}
                   </tbody>

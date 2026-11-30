@@ -5,6 +5,8 @@ import { usePaged } from '@/lib/usePaged';
 import { businessToday } from '@/lib/dates';
 import React, { useCallback, useEffect, useState } from 'react';
 
+import { useRouter } from 'next/navigation';
+import { rowOpen } from '@/lib/rowOpen';
 import { api, ApiError } from '@/lib/api';
 import type { DailyLossRow, DivergenceRow } from '@/types/api';
 
@@ -32,6 +34,7 @@ import type { DailyLossRow, DivergenceRow } from '@/types/api';
  * were poured back without a return-to-tank. Both directions are flagged.
  */
 export default function LossesContent() {
+  const router = useRouter();
   const today = businessToday();
   const monthStart = today.slice(0, 8) + '01';
 
@@ -157,7 +160,8 @@ export default function LossesContent() {
               </thead>
               <tbody>
                 {daily.map((r, i) => (
-                  <tr key={`${r.businessDate}-${r.tankCode}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                  <tr key={`${r.businessDate}-${r.tankCode}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}
+                      {...rowOpen(() => router.push(`/shift-closure/reports?date=${r.businessDate.slice(0, 10)}`), `Open the shifts of ${r.businessDate.slice(0, 10)}`)}>
                     <td className="p-3">{r.businessDate}</td>
                     <td className="p-3">{r.tankCode} · {r.productCode}</td>
                     <td className="p-3 text-right">{fmt(r.receivedLitres)}</td>
@@ -208,7 +212,8 @@ export default function LossesContent() {
             </thead>
             <tbody>
               {divShown.map((r, i) => (
-                <tr key={`${r.businessDate}-${r.nozzleLabel}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                <tr key={`${r.businessDate}-${r.nozzleLabel}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}
+                    {...rowOpen(() => router.push(`/shift-closure/reports?date=${r.businessDate.slice(0, 10)}`), `Open the shifts of ${r.businessDate.slice(0, 10)}`)}>
                   <td className="p-3">{r.businessDate}</td>
                   <td className="p-3">{r.nozzleLabel} · {r.productCode}</td>
                   <td className="p-3">{r.attendantName}</td>

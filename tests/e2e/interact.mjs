@@ -166,6 +166,44 @@ try {
     await ctx.close();
   }
 
+  // ---- 3. charts drill down to the shifts behind them --------------------------
+  {
+    const { ctx, page } = await signIn('HO01', '10.70.0.1');
+    await go(page, '/');
+    const chart = page.locator('.recharts-wrapper').first();
+    if (await chart.count()) {
+      const b = await chart.boundingBox();
+      await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.5);
+      await page.mouse.click(b.x + b.width * 0.7, b.y + b.height * 0.5);
+      await settle(page);
+      check('a day on the revenue chart opens that day\'s shifts', /\/shift-closure\/reports\?date=\d{4}-\d{2}-\d{2}/.test(page.url()), page.url().replace(BASE, ''));
+      const note = await page.locator('[data-only-date]').count();
+      check('the day is said, with a way back to every day', note > 0 && await page.getByRole('button', { name: 'Show every day' }).count() > 0);
+      await page.screenshot({ path: `${OUT}/chart-day.png` });
+    } else check('the dashboard draws its revenue chart', false);
+
+    // A shift opened shows the dips and meters that explain its figures.
+    const shift = sql(`SELECT id FROM shift WHERE state = 'APPROVED' ORDER BY closed_at DESC NULLS LAST LIMIT 1`);
+    await go(page, `/shift-closure/reports?shift=${shift}`);
+    await page.locator('[data-shift-tanks]').waitFor({ timeout: 8000 }).catch(() => undefined);
+    check('an opened shift shows its tank dips', await page.locator('[data-shift-tanks] tbody tr').count() > 0);
+    check('an opened shift shows both meters per nozzle', await page.locator('[data-shift-meters] tbody tr').count() > 0);
+    await page.screenshot({ path: `${OUT}/shift-dips-meters.png`, fullPage: true });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    check('Esc closes the opened shift', await page.getByText('The shift, opened').count() === 0);
+
+    // A day of losses opens that day's shifts.
+    await go(page, '/losses');
+    const lossRow = page.locator('tbody tr[data-opens]').first();
+    if (await lossRow.count()) {
+      await lossRow.locator('td').first().click();
+      await settle(page);
+      check('a day of losses opens that day\'s shifts', page.url().includes('/shift-closure/reports?date='), page.url().replace(BASE, ''));
+    } else check('the losses screen has rows to open', false);
+    await ctx.close();
+  }
+
   // ---- a station sees only its own site ----------------------------------------
   {
     const { ctx, page } = await signIn('MGR01', '10.70.0.2');
