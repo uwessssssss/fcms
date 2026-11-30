@@ -215,9 +215,14 @@ try {
                           FROM shift WHERE state = 'APPROVED' ORDER BY business_date DESC LIMIT 1`).split('|');
       await go(page, `/shift-closure/reports?date=${last[0]}&grade=${last[1]}`);
     } else {
-      const bb = await bars.boundingBox();
-      await page.mouse.move(bb.x + bb.width * 0.3, bb.y + bb.height * 0.6);
-      await page.mouse.click(bb.x + bb.width * 0.3, bb.y + bb.height * 0.6);
+      // On the bar itself: recharts reports the bar under the pointer.
+      const bar = fuelCard.locator('.recharts-bar-rectangle path, .recharts-rectangle').first();
+      const bb = await bar.boundingBox();
+      if (bb) {
+        await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+        await page.waitForTimeout(150);
+        await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+      }
       await settle(page);
     }
     {
