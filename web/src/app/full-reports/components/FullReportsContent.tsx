@@ -1,4 +1,6 @@
 'use client';
+import { useRouter } from 'next/navigation';
+import { rowOpen } from '@/lib/rowOpen';
 import { cur, moneyPlaces } from '@/lib/currency';
 import { useStatement, field, num } from '@/lib/useStatement';
 import { useSiteOptions } from '@/lib/useSites';
@@ -123,6 +125,7 @@ function TableWrapper({ children }: { children: React.ReactNode }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function FullReportsContent() {
+  const router = useRouter();
   const [partial, setPartial] = useState<string[]>([]);
   const SITES = useSiteOptions();
   const { isSiteManager, assignedSite } = useAuth();
@@ -492,7 +495,7 @@ export default function FullReportsContent() {
                       </td></tr>
                     )}
                     {filteredDaily.map((d) => (
-                      <tr key={`${d.date}-${d.site}`}>
+                      <tr key={`${d.date}-${d.site}`} {...rowOpen(() => router.push(`/shift-closure/reports?date=${d.date}`), `${d.site}, ${d.date}: open that day's shifts`)}>
                         <td className="text-xs font-mono-nums whitespace-nowrap" style={{ color: 'var(--muted-foreground)' }}>{d.date}</td>
                         <td className="text-xs font-semibold text-foreground">{d.site}</td>
                         <td className="font-mono-nums text-xs font-bold" style={{ color: '#00D4A0' }}>{fmtUGX(d.totalSales)}</td>
@@ -546,7 +549,7 @@ export default function FullReportsContent() {
                   </thead>
                   <tbody>
                     {stockData.map((s) => (
-                      <tr key={s.grade}>
+                      <tr key={s.grade} {...rowOpen(() => router.push(`/shift-closure/reports?grade=${encodeURIComponent(s.grade)}`), `${s.grade}: open it shift by shift`)}>
                         <td className="text-xs font-semibold text-foreground">{s.grade}</td>
                         <td className="font-mono-nums text-xs text-foreground">{fmt(s.openingStock)} L</td>
                         <td className="font-mono-nums text-xs" style={{ color: '#00D4A0' }}>{s.received > 0 ? `+${fmt(s.received)} L` : <span style={{ color: 'var(--muted-foreground)' }}>—</span>}</td>
@@ -653,7 +656,7 @@ export default function FullReportsContent() {
                       const status = Math.abs(variancePct) < 0.5 ? 'Normal' : Math.abs(variancePct) < 1 ? 'Watch' : 'Alert';
                       const statusColor = status === 'Normal' ? '#00D4A0' : status === 'Watch' ? '#F59E0B' : '#F43F5E';
                       return (
-                        <tr key={s.grade}>
+                        <tr key={s.grade} {...rowOpen(() => router.push(`/shift-closure/reports?grade=${encodeURIComponent(s.grade)}`), `${s.grade}: open it shift by shift`)}>
                           <td className="text-xs font-semibold text-foreground">{s.grade}</td>
                           <td className="font-mono-nums text-xs text-foreground">{fmt(s.sold)} L</td>
                           <td className="font-mono-nums text-xs text-foreground">{fmt(s.sold - variance, 1)} L</td>
@@ -695,7 +698,7 @@ export default function FullReportsContent() {
                   </thead>
                   <tbody>
                     {filteredDaily.map((d) => (
-                      <tr key={`${d.date}-${d.site}`}>
+                      <tr key={`${d.date}-${d.site}`} {...rowOpen(() => router.push(`/shift-closure/reports?date=${d.date}`), `${d.site}, ${d.date}: open that day's shifts`)}>
                         <td className="text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>{d.date}</td>
                         <td className="text-xs font-semibold text-foreground">{d.site}</td>
                         <td className="font-mono-nums text-xs font-semibold" style={{ color: '#F43F5E' }}>{cur()} {fmt(d.expenses, moneyPlaces())}</td>
@@ -722,7 +725,7 @@ export default function FullReportsContent() {
                   </thead>
                   <tbody>
                     {filteredDaily.map((d) => (
-                      <tr key={`${d.date}-${d.site}`}>
+                      <tr key={`${d.date}-${d.site}`} {...rowOpen(() => router.push(`/shift-closure/reports?date=${d.date}`), `${d.site}, ${d.date}: open that day's shifts`)}>
                         <td className="text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>{d.date}</td>
                         <td className="text-xs font-semibold text-foreground">{d.site}</td>
                         <td className="font-mono-nums text-xs font-semibold" style={{ color: '#A78BFA' }}>{cur()} {fmt(d.credit, moneyPlaces())}</td>
@@ -749,7 +752,7 @@ export default function FullReportsContent() {
                   </thead>
                   <tbody>
                     {filteredDaily.map((d) => (
-                      <tr key={`${d.date}-${d.site}`}>
+                      <tr key={`${d.date}-${d.site}`} {...rowOpen(() => router.push(`/shift-closure/reports?date=${d.date}`), `${d.site}, ${d.date}: open that day's shifts`)}>
                         <td className="text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>{d.date}</td>
                         <td className="text-xs font-semibold text-foreground">{d.site}</td>
                         <td className="font-mono-nums text-xs" style={{ color: '#00D4A0' }}>{cur()} {fmt(d.cashSales, moneyPlaces())}</td>

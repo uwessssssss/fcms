@@ -420,7 +420,12 @@ export default function PumpAttendantsContent() {
           fields={[
             ['Badge', openRow.badge], ['Phone', openRow.phone], ['Site', openRow.site],
             ['Nozzles held now', openRow.assignedNozzles.join(', ')], ['Status', openRow.status], ['Joined', openRow.joinDate],
-          ]} />
+          ]}>
+          <a href={`/attendant-shorts?attendant=${encodeURIComponent(openRow.badge)}`} className="text-xs font-semibold"
+             style={{ color: 'var(--primary)' }} data-attendant-shorts="">
+            Their shortages: what they came up short, and what is still owed
+          </a>
+        </DetailDrawer>
       )}
     </div>
   );

@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { rowOpen } from '@/lib/rowOpen';
 import Term from '@/components/ui/Term';
 import { businessToday } from '@/lib/dates';
 import { FormProblem } from '@/components/ui/Issues';
@@ -62,6 +64,7 @@ function CountNote({ raw, book, reason, unit, tol }: { raw?: string; book: numbe
 }
 
 export default function StockCountsContent() {
+  const router = useRouter();
   // A form's problem stays beside its save button until fixed (FormProblem).
   const [problems, setProblems] = useState<Record<string, string>>({});
   const flagProblem = (k: string, m: string) => setProblems((p) => ({ ...p, [k]: m }));
@@ -240,7 +243,8 @@ export default function StockCountsContent() {
             </thead>
             <tbody>
               {wetLines.map((l) => (
-                <tr key={l.tankId} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                <tr key={l.tankId} className="border-t" style={{ borderColor: 'var(--border)' }}
+                    {...rowOpen(() => router.push(`/inventory/tanks?tank=${l.tankId}`), 'Open this tank')}>
                   <td className="p-3">{l.tankCode} · {l.productCode}</td>
                   <td className="p-3">{fmt(l.bookLitres)}</td>
                   <td className="p-3">

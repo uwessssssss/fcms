@@ -11,6 +11,7 @@ import type {
 } from '@/types/api';
 import { useRouter } from 'next/navigation';
 import { rowOpen } from '@/lib/rowOpen';
+import { useQueryParam } from '@/lib/useQueryParam';
 import { downloadCsv } from '@/lib/csv';
 import { localDate } from '@/lib/dates';
 import React, { useState, useEffect } from 'react';
@@ -72,6 +73,8 @@ interface SiteAlert {
   time: string;
   acknowledged: boolean;
   source: string;
+  /** The record behind the alert: its shift, tank, delivery or customer. */
+  link?: string | null;
 }
 
 // Site-specific data keyed by site name
@@ -164,6 +167,7 @@ function toSiteAlert(r: AlertRow): SiteAlert {
     message: r.message,
     time: new Date(r.raisedAt).toLocaleString(),
     acknowledged: r.acknowledged,
+    link: r.link ?? null,
   } as unknown as SiteAlert;
 }
 
@@ -220,6 +224,12 @@ export default function SiteOperationsContent() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [alerts, setAlerts] = useState<SiteAlert[]>([]);
+  // Head office chooses the site (a picker, or ?site= from a report's row);
+  // it saw only the first trading site before.
+  const askedSite = useQueryParam('site');
+  const [pickedSite, setPickedSite] = useState<string | null>(null);
+  useEffect(() => { if (askedSite) setPickedSite(askedSite); }, [askedSite]);
+  const [siteChoices, setSiteChoices] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -227,12 +237,12 @@ export default function SiteOperationsContent() {
     (async () => {
       try {
         // A site manager sees their own site. Head office has no site of its
-        // own, so it sees the first trading site -- a picker belongs here, and
-        // until there is one this at least shows something real.
+        // own: the one it picked, or the first trading site.
         let siteId = isSiteManager ? assignedSiteId : null;
         if (!siteId) {
           const overview = await api.get<DashboardOverview>('/api/v1/dashboard/overview');
-          siteId = overview.sites[0]?.id ?? null;
+          if (!cancelled) setSiteChoices(overview.sites.map((x) => ({ id: x.id, name: x.name })));
+          siteId = (pickedSite && overview.sites.some((x) => x.id === pickedSite) ? pickedSite : overview.sites[0]?.id) ?? null;
         }
         if (!siteId) throw new Error('There are no trading sites yet.');
         setShownSite(siteId);
@@ -273,7 +283,7 @@ export default function SiteOperationsContent() {
     return () => {
       cancelled = true;
     };
-  }, [isSiteManager, assignedSiteId]);
+  }, [isSiteManager, assignedSiteId, pickedSite]);
 
   const pumps = siteData.pumps;
   const tanks = siteData.tanks;
@@ -331,6 +341,12 @@ export default function SiteOperationsContent() {
             <div>
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="text-xl font-semibold text-foreground">{siteData.siteName}</h1>
+                {siteChoices.length > 1 && (
+                  <select className="input-field text-xs" style={{ width: 'auto' }} aria-label="Site" data-site-picker=""
+                          value={shownSite ?? ''} onChange={(e) => setPickedSite(e.target.value)}>
+                    {siteChoices.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
+                )}
                 <StatusBadge
                   status={siteData.status === 'active' ? 'active' : siteData.status === 'fault' ? 'fault' : 'offline'}
                   label={siteData.status === 'active' ? 'Trading' : siteData.status === 'fault' ? 'Needs attention' : 'No shift open'}
@@ -599,13 +615,14 @@ export default function SiteOperationsContent() {
                 key={alert.id}
                 className="card p-4 flex items-start gap-3"
                 style={{ backgroundColor: ac.bg, borderColor: ac.border, opacity: alert.acknowledged ? 0.6 : 1 }}
+                {...(alert.link ? rowOpen(() => router.push(alert.link!), `${alert.message}: open its cause`) : {})}
               >
                 <div className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ backgroundColor: ac.dot }} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-foreground">{alert.message}</p>
                   <div className="flex items-center gap-3 mt-1">
                     <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{alert.time}</span>
-                    <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>· {alert.source}</span>
+                    {alert.source && <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>· {alert.source}</span>}
                     {alert.acknowledged && <span className="text-xs text-primary">· Acknowledged</span>}
                   </div>
                 </div>

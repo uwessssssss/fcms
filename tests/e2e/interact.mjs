@@ -367,6 +367,64 @@ try {
     await ctx.close();
   }
 
+  // ---- 7. reports, people and sites open what they summarise -----------------------
+  {
+    const { ctx, page } = await signIn('HO01', '10.70.0.7');
+    // A site's row on Reports opens that site's operations, which head office can now choose.
+    await go(page, '/reports');
+    const siteRow = page.locator('main table tbody tr[data-opens]').last();
+    if (await siteRow.count()) {
+      const name = (await siteRow.locator('td').first().locator('p').first().innerText()).trim();
+      await siteRow.locator('td').first().click();
+      await settle(page);
+      const shown = (await page.locator('main h1').first().innerText().catch(() => '')).trim();
+      check('a site on Reports opens that site\'s operations', page.url().includes('/site-operations-detail?site=') && shown === name,
+        `${page.url().replace(BASE, '')}: ${shown} (asked ${name})`);
+    } else check('Reports lists sites that open', false);
+
+    // A day on the full report opens that day's shifts.
+    await go(page, '/full-reports');
+    const dayRow = page.locator('main table tbody tr[data-opens][aria-label*="open that day"]').first();
+    await dayRow.waitFor({ timeout: 8000 }).catch(() => undefined);
+    if (await dayRow.count()) {
+      await dayRow.locator('td').first().click();
+      await settle(page);
+      check('a day on the full report opens its shifts', page.url().includes('/shift-closure/reports?date='), page.url().replace(BASE, ''));
+    } else check('the full report has days that open', false);
+
+    // An attendant's record leads to their shortages; a shortage to its shift.
+    await go(page, '/pump-attendants');
+    const att = page.locator('main table tbody tr[data-opens]').first();
+    if (await att.count()) {
+      await att.locator('td').first().click();
+      const link = page.locator('[data-attendant-shorts]');
+      await link.waitFor({ timeout: 5000 }).catch(() => undefined);
+      if (await link.count()) {
+        await link.click();
+        await settle(page);
+        check('an attendant opens their shortages', page.url().includes('/attendant-shorts?attendant=')
+          && await page.locator('[data-attendant-filter]').count() > 0, page.url().replace(BASE, ''));
+      } else check('an attendant\'s record links to their shortages', false);
+    }
+    await go(page, '/attendant-shorts');
+    const shortRow = page.locator('main table tbody tr[data-opens]').first();
+    if (!(await shortRow.count())) {
+      await page.getByLabel('From', { exact: true }).first().fill(new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10)).catch(() => undefined);
+      await settle(page);
+    }
+    if (await shortRow.count()) {
+      await shortRow.locator('td').first().click();
+      const sh = page.locator('[data-short-shift]');
+      await sh.waitFor({ timeout: 5000 }).catch(() => undefined);
+      if (await sh.count()) {
+        await sh.click();
+        await settle(page);
+        check('a shortage opens the shift it was found in', page.url().includes('/shift-closure/reports?shift='), page.url().replace(BASE, ''));
+      } else check('a shortage links to its shift', false);
+    }
+    await ctx.close();
+  }
+
   // ---- a station sees only its own site ----------------------------------------
   {
     const { ctx, page } = await signIn('MGR01', '10.70.0.2');

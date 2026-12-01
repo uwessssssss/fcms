@@ -1,4 +1,6 @@
 'use client';
+import { useRouter } from 'next/navigation';
+import { rowOpen } from '@/lib/rowOpen';
 import { cur } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
@@ -92,6 +94,7 @@ function fmtGbp(n: number) {
 
 
 export default function ReportsContent() {
+  const router = useRouter();
   const [dailyData, setDailyData] = useState<SiteReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -324,6 +327,7 @@ export default function ReportsContent() {
                 return (
                   <tr
                     key={site.id}
+                    {...rowOpen(() => router.push(`/site-operations-detail?site=${site.id}`), `${site.name}: open its operations`)}
                     className="transition-colors duration-100 hover:bg-muted/40"
                     style={{
                       borderBottom: idx < filtered.length - 1 ? '1px solid var(--border)' : undefined,

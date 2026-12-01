@@ -1,4 +1,6 @@
 'use client';
+import { useRouter } from 'next/navigation';
+import { rowOpen } from '@/lib/rowOpen';
 import { ApiError, api } from '@/lib/api';
 import type { EquipmentRow, ProductRow, TankInventoryRow, UpsertNozzle, UpsertPump, UpsertTank } from '@/types/api';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
@@ -96,6 +98,7 @@ function toPumps(rows: EquipmentRow[]): Pump[] {
 function fmt(n: number) { return n.toLocaleString('en-UG'); }
 
 export default function PumpSetupContent() {
+  const router = useRouter();
   // A form's problem stays beside its save button until fixed (FormProblem).
   const [problems, setProblems] = useState<Record<string, string>>({});
   const flagProblem = (k: string, m: string) => setProblems((p) => ({ ...p, [k]: m }));
@@ -529,7 +532,8 @@ export default function PumpSetupContent() {
                 {tanks.map((tank, i) => {
                   const linkedNozzles = pumps.flatMap(p => p.nozzles.filter(n => n.tankId === tank.id).map(n => `${p.label} N${n.nozzleNo}`));
                   return (
-                    <tr key={tank.id} style={{ borderBottom: i < tanks.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
+                    <tr key={tank.id} style={{ borderBottom: i < tanks.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}
+                        {...rowOpen(() => router.push(`/inventory/tanks?tank=${tank.id}`), 'Open this tank: its level and dips')}>
                       <td className="px-4 py-3 font-semibold text-foreground">{tank.label}</td>
                       <td className="px-4 py-3">
                         <span className="flex items-center gap-2">

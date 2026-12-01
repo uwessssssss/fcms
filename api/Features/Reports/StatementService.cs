@@ -160,6 +160,7 @@ public sealed class StatementService
                    -- and the person, and a statement without them left the
                    -- recovery screen with nothing to recover against.
                    ss.id              AS "shortage_id",
+                   sh.id              AS "shift_id",     -- carried: a shortage opens its shift
                    sh.label::text     AS "shift",
                    st.id              AS "staff_id",
                    st.full_name       AS "attendant",

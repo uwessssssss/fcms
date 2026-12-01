@@ -11,6 +11,7 @@ import type { StaffRow } from '@/types/api';
 import { businessToday } from '@/lib/dates';
 import { FormProblem } from '@/components/ui/Issues';
 import React, { useState, useEffect } from 'react';
+import { useQueryParam } from '@/lib/useQueryParam';
 import Icon from '@/components/ui/AppIcon';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
@@ -18,6 +19,8 @@ import { shiftLabelName } from '@/lib/shiftLabel';
 
 interface Short {
   id: string;
+  /** The shift it was found in: a shortage opens its shift. */
+  shiftId?: string;
   date: string;
   shift: string;
   attendantName: string;
@@ -64,6 +67,7 @@ function toShort(r: Record<string, unknown>): Short {
     // a settled shortage rendered with a badge for nothing.
     status: field(r, 'status').toLowerCase() === 'settled' ? 'resolved' : 'pending',
     shortageId: field(r, 'shortage_id') || undefined,
+    shiftId: field(r, 'shift_id') || undefined,
     staffId: field(r, 'staff_id') || undefined,
     recovered: num(r, 'recovered'),
     outstanding: num(r, 'outstanding'),
@@ -177,6 +181,10 @@ export default function AttendantShortsContent() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  // One attendant's shortages (?attendant=, from their record on Pump attendants).
+  const [attendantFilter, setAttendantFilter] = useState('');
+  const askedAttendant = useQueryParam('attendant');
+  useEffect(() => { if (askedAttendant) setAttendantFilter(askedAttendant); }, [askedAttendant]);
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ ...EMPTY_FORM });
@@ -187,6 +195,7 @@ export default function AttendantShortsContent() {
     : shorts;
 
   const filtered = scopedShorts.filter(s => {
+    if (attendantFilter && s.badge !== attendantFilter) return false;
     if (!isSiteManager && siteFilter !== 'all' && s.site !== siteFilter) return false;
     if (statusFilter !== 'all' && s.status !== statusFilter) return false;
     if (dateFrom && s.date < dateFrom) return false;
@@ -282,6 +291,13 @@ export default function AttendantShortsContent() {
         ))}
       </div>
 
+      {attendantFilter && (
+        <div className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg" data-attendant-filter={attendantFilter}
+             style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>
+          Showing {scopedShorts.find((x) => x.badge === attendantFilter)?.attendantName ?? attendantFilter}&apos;s shortages
+          <button onClick={() => setAttendantFilter('')} className="font-semibold" style={{ color: 'var(--primary)' }}>Show everyone</button>
+        </div>
+      )}
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
         {isSiteManager && assignedSite ? (
@@ -504,7 +520,19 @@ export default function AttendantShortsContent() {
             ['Cash handed in', `${cur()} ${Number(openRow.actualAmount).toLocaleString()}`], ['Short', `${cur()} ${Number(openRow.shortAmount).toLocaleString()}`],
             ['Recovered', `${cur()} ${Number(openRow.recovered ?? 0).toLocaleString()}`], ['Still owed', `${cur()} ${Number(openRow.outstanding ?? openRow.shortAmount).toLocaleString()}`],
             ['Status', openRow.status], ['Why', openRow.notes],
-          ]} />
+          ]}>
+          <div className="flex flex-wrap gap-3 text-xs font-semibold">
+            {openRow.shiftId && (
+              <a href={`/shift-closure/reports?shift=${openRow.shiftId}`} style={{ color: 'var(--primary)' }} data-short-shift="">
+                Open the shift: its meters, dips and cash
+              </a>
+            )}
+            <button type="button" style={{ color: 'var(--primary)' }}
+                    onClick={() => { setAttendantFilter(openRow.badge); setOpenRow(null); }}>
+              All of {openRow.attendantName}&apos;s shortages
+            </button>
+          </div>
+        </DetailDrawer>
       )}
     </div>
   );
