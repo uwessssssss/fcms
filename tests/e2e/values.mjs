@@ -337,7 +337,14 @@ for (const [who, ip] of [['AUD01', '10.30.0.2'], ['ACC01', '10.30.0.3']]) {
     check('display', 'Expenses', 'an auditor is offered no Add Expense', !(await at('/expenses')).includes('Add Expense'));
     check('display', 'Books', 'an auditor is offered no Close month', !(await at('/books')).includes('Close month'));
   } else {
-    const daily = await at('/full-reports');
+    let daily = await at('/full-reports');
+    // At the start of a month this month is empty; the screen offers the month
+    // before, and the demo's data ends last month.
+    if (daily.includes('No closed shifts in this period') && await p2.locator('[data-last-month]').count()) {
+      await p2.locator('[data-last-month]').click();
+      try { await p2.waitForLoadState('networkidle', { timeout: 15000 }); } catch { /* polls */ } await p2.waitForTimeout(800);
+      daily = await p2.locator('main').innerText();
+    }
     check('display', 'Reports', 'a station accountant\'s daily statement has the month\'s days', !daily.includes('No closed shifts in this period'),
       daily.includes('No closed shifts in this period') ? 'empty' : '');
     const depotDebtor = sql(`SELECT c.name FROM credit_customer c JOIN site s ON s.id = c.site_id WHERE s.kind = 'DEPOT' ORDER BY c.name LIMIT 1`);

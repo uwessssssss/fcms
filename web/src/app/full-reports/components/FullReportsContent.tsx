@@ -492,6 +492,16 @@ export default function FullReportsContent() {
                     {filteredDaily.length === 0 && (
                       <tr><td colSpan={12} className="text-xs text-center py-6" style={{ color: 'var(--muted-foreground)' }}>
                         No closed shifts in this period. A depot&apos;s loads are on the Depot screen.
+                        {/* At the start of a month this month is empty: one tap to the last. */}
+                        <button type="button" className="ml-2 font-semibold" style={{ color: 'var(--primary)' }} data-last-month=""
+                                onClick={() => {
+                                  const first = new Date(dateFrom + 'T00:00:00');
+                                  const prevEnd = new Date(first.getTime() - 86400000);
+                                  setDateTo(prevEnd.toISOString().slice(0, 10));
+                                  setDateFrom(prevEnd.toISOString().slice(0, 8) + '01');
+                                }}>
+                          Show the month before
+                        </button>
                       </td></tr>
                     )}
                     {filteredDaily.map((d) => (

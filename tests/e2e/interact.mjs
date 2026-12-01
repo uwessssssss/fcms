@@ -148,8 +148,10 @@ try {
       const up = await read();
       const isDown = down.every((v, i) => i === 0 || down[i - 1] >= v);
       const isUp = up.every((v, i) => i === 0 || up[i - 1] <= v);
-      check(`${route}: "${label}" sorts largest first, then smallest`, down.length > 1 && isDown && isUp,
-        `${down.slice(0, 3).join(', ')} ... then ${up.slice(0, 3).join(', ')}`);
+      const ok = down.length > 1 && isDown && isUp;
+      check(`${route}: "${label}" sorts largest first, then smallest`, ok,
+        ok ? '' : `column ${idx + 1} of [${heads.join(' | ')}], ${await table.locator('tbody tr').count()} rows; down [${down.join(', ')}] up [${up.join(', ')}]`);
+      if (!ok) await page.screenshot({ path: `${OUT}/sort-fail-${label.replace(/\W+/g, '')}.png`, fullPage: true });
     }
     await sortsBy('/expenses', 'Amount');
     await sortsBy('/payments', 'Amount');
