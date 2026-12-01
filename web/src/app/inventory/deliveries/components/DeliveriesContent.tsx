@@ -20,7 +20,10 @@ import Icon from '@/components/ui/AppIcon';
 import { useAuth } from '@/context/AuthContext';
 
 interface Delivery {
+  /** One row a tank: a delivery of two fuels is two rows, each its own key. */
   id: string;
+  /** The delivery the row belongs to: what a link (?delivery=) names. */
+  deliveryId: string;
   site: string;
   supplier: string;
   grade: string;
@@ -75,7 +78,10 @@ const GRADE_COLOUR: Record<string, string> = {
 function toDelivery(r: Record<string, unknown>): Delivery {
   const grade = field(r, 'tank').split('-').pop() ?? '';
   return {
-    id: field(r, 'delivery_id') || field(r, 'note') + field(r, 'date'),
+    // Keyed by delivery and tank: a two-fuel delivery's rows shared one key,
+    // so a sort could not move them and the second opened the first's figures.
+    id: `${field(r, 'delivery_id') || field(r, 'note') + field(r, 'date')}:${field(r, 'tank')}`,
+    deliveryId: field(r, 'delivery_id'),
     site: field(r, 'site'),
     supplier: field(r, 'supplier'),
     grade,
@@ -100,7 +106,7 @@ function toDelivery(r: Record<string, unknown>): Delivery {
   } satisfies Delivery;
 }
 
-const EMPTY_DELIVERY: Omit<Delivery, 'id'> = {
+const EMPTY_DELIVERY: Omit<Delivery, 'id' | 'deliveryId'> = {
   site: '', supplier: '', grade: 'AGO (Diesel)', gradeColor: '#f59e0b',
   costPricePerLitre: 0, driverName: '', vehicleReg: '', deliveryDate: businessToday(),
   dipsBefore: 0, dipsAfter: 0, intoTank: 0, invoiceQty: 0, soldDuring: 0, transporter: '', transporterId: '', gainLoss: 0, notes: '',
@@ -168,13 +174,18 @@ export default function DeliveriesContent() {
   const askedTab = useQueryParam('tab');
   const [tab, setTab] = useState<'deliveries' | 'trucks'>('deliveries');
   useEffect(() => { if (askedTab === 'trucks') setTab('trucks'); }, [askedTab]);
-  useEffect(() => { if (askedFor) setOpenId(askedFor); }, [askedFor]);
+  // A link names the delivery: open its first row once the rows are in.
+  useEffect(() => {
+    if (!askedFor) return;
+    const hit = deliveries.find((d) => d.deliveryId === askedFor);
+    if (hit) setOpenId(hit.id);
+  }, [askedFor, deliveries]);
   const opened = openId ? deliveries.find((d) => d.id === openId) ?? null : null;
   const [siteFilter, setSiteFilter] = useState('all');
   const [gradeFilter, setGradeFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState<Omit<Delivery, 'id'>>({
+  const [form, setForm] = useState<Omit<Delivery, 'id' | 'deliveryId'>>({
     ...EMPTY_DELIVERY,
     site: (isSiteManager && assignedSite) ? assignedSite : EMPTY_DELIVERY.site,
   });

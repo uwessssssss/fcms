@@ -23,12 +23,22 @@ export function useSort<T>(rows: T[], by: Record<string, (r: T) => Value>) {
     const read = key ? by[key] : undefined;
     if (!read) return rows;
     const sign = dir === 'asc' ? 1 : -1;
+    // One rule for every pair, or the order is not an order: a number beside
+    // numeric text, or a NaN, compared by different rules mid-sort and left
+    // rows stuck where they were. Numeric text is a number; NaN is a blank.
+    const norm = (v: Value): number | string | null => {
+      if (v === null || v === undefined || v === '') return null;
+      if (typeof v === 'number') return Number.isNaN(v) ? null : v;
+      const t = String(v).trim();
+      return t !== '' && /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : t;
+    };
     return [...rows].sort((a, b) => {
-      const x = read(a), y = read(b);
-      const xe = x === null || x === undefined || x === '', ye = y === null || y === undefined || y === '';
-      if (xe || ye) return xe === ye ? 0 : xe ? 1 : -1;          // blanks last, either way
+      const x = norm(read(a)), y = norm(read(b));
+      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;   // blanks last, either way
       if (typeof x === 'number' && typeof y === 'number') return (x - y) * sign;
-      return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }) * sign;
+      if (typeof x === 'number') return -1 * sign;                               // figures before words
+      if (typeof y === 'number') return 1 * sign;
+      return x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' }) * sign;
     });
     // `by` is rebuilt each render; the readers only change with the rows.
   }, [rows, key, dir]);   // eslint-disable-line react-hooks/exhaustive-deps
