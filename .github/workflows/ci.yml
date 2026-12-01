@@ -122,7 +122,7 @@ jobs:
     permissions:
       contents: write   # pushes the screenshots branch
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     services:
       postgres:
         image: postgres:16
@@ -147,6 +147,15 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
+
+      # The demo is simulated afresh for every run, ending yesterday. The saved
+      # dump ended the day it was made: a month later every 'this month'
+      # screen opened empty and the tests were checking nothing.
+      - name: Demo -- 90 trading days to yesterday (simulated)
+        run: |
+          sudo apt-get install -y -q gcc >/dev/null
+          bash tools/sim/run.sh 90
+          ls -la db/sim/fcms_sim.dump
 
       - name: Database -- the 90-day demo (simulated, no real station)
         env:
