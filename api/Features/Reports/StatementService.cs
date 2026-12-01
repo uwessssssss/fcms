@@ -237,7 +237,7 @@ public sealed class StatementService
             "Wet stock",
             """
             SELECT (SELECT name FROM site WHERE id = d.site_id) AS "site",
-                   COALESCE(sh.business_date, d.captured_at::date) AS "date",
+                   COALESCE(sh.business_date, fn_business_date(t.site_id, d.captured_at)) AS "date",
                    t.code             AS "tank",
                    p.code             AS "product",
                    d.context          AS "context",
@@ -251,7 +251,7 @@ public sealed class StatementService
               LEFT JOIN shift sh ON sh.id = d.shift_id
               LEFT JOIN staff st ON st.id = d.recorded_by
              WHERE (@site::uuid IS NULL OR d.site_id = @site)
-               AND COALESCE(sh.business_date, d.captured_at::date) BETWEEN @from AND @to
+               AND COALESCE(sh.business_date, fn_business_date(t.site_id, d.captured_at)) BETWEEN @from AND @to
              ORDER BY d.captured_at DESC
             """,
             [C("date", "Date", "date"), C("tank", "Tank"), C("product", "Product"),
@@ -346,7 +346,7 @@ public sealed class StatementService
             "Wet stock",
             """
             SELECT (SELECT name FROM site WHERE id = d.site_id) AS "site",
-                   d.decant_ended_at::date AS "date",
+                   fn_business_date(d.site_id, d.decant_ended_at) AS "date",
                    d.delivery_note_no AS "note",
                    sup.name           AS "supplier",
                    d.truck_reg        AS "truck",
@@ -369,7 +369,7 @@ public sealed class StatementService
               LEFT JOIN dip_reading db ON db.id = dl.dip_before_id
               LEFT JOIN dip_reading da ON da.id = dl.dip_after_id
              WHERE (@site::uuid IS NULL OR d.site_id = @site)
-               AND COALESCE(d.decant_ended_at, d.arrived_at)::date BETWEEN @from AND @to
+               AND fn_business_date(d.site_id, COALESCE(d.decant_ended_at, d.arrived_at)) BETWEEN @from AND @to
              ORDER BY COALESCE(d.decant_ended_at, d.arrived_at) DESC
             """,
             [C("date", "Date", "date"), C("note", "Note", "figure"), C("supplier", "Supplier"),
@@ -443,7 +443,7 @@ public sealed class StatementService
             "Credit",
             """
             SELECT (SELECT name FROM site WHERE id = cs.site_id) AS "site",
-                   cs.recorded_at::date AS "date",
+                   fn_business_date(cs.site_id, cs.recorded_at) AS "date",
                    c.name        AS "customer",
                    cs.voucher_no AS "voucher",
                    v.plate_no    AS "vehicle",
@@ -455,7 +455,7 @@ public sealed class StatementService
               JOIN credit_customer c ON c.id = cs.customer_id
               JOIN product p ON p.id = cs.product_id
               LEFT JOIN credit_vehicle v ON v.id = cs.vehicle_id
-             WHERE (@site::uuid IS NULL OR cs.site_id = @site) AND cs.recorded_at::date BETWEEN @from AND @to
+             WHERE (@site::uuid IS NULL OR cs.site_id = @site) AND fn_business_date(cs.site_id, cs.recorded_at) BETWEEN @from AND @to
              ORDER BY cs.recorded_at DESC
             """,
             [C("date", "Date", "date"), C("customer", "Customer"),
@@ -471,7 +471,7 @@ public sealed class StatementService
             + "to show whether a customer is paying or only promising.",
             "Credit",
             """
-            SELECT cp.received_at::date AS "date",
+            SELECT (CASE WHEN c.site_id IS NULL THEN cp.received_at::date ELSE fn_business_date(c.site_id, cp.received_at) END) AS "date",
                    c.name       AS "customer",
                    cp.method::text AS "method",
                    cp.reference AS "reference",
@@ -480,7 +480,7 @@ public sealed class StatementService
               FROM credit_payment cp
               JOIN credit_customer c ON c.id = cp.customer_id
               LEFT JOIN staff st ON st.id = cp.received_by
-             WHERE cp.received_at::date BETWEEN @from AND @to
+             WHERE (CASE WHEN c.site_id IS NULL THEN cp.received_at::date ELSE fn_business_date(c.site_id, cp.received_at) END) BETWEEN @from AND @to
              ORDER BY cp.received_at DESC
             """,
             [C("date", "Date", "date"), C("customer", "Customer"),
@@ -579,7 +579,7 @@ public sealed class StatementService
             "Trading",
             """
             SELECT (SELECT name FROM site WHERE id = pc.site_id) AS "site",
-                   pc.effective_from::date AS "date",
+                   fn_business_date(pc.site_id, pc.effective_from) AS "date",
                    p.code        AS "product",
                    pc.old_price  AS "from_price",
                    pc.new_price  AS "to_price",
@@ -587,7 +587,7 @@ public sealed class StatementService
                    pc.status::text AS "status"
               FROM price_change pc
               JOIN product p ON p.id = pc.product_id
-             WHERE (@site::uuid IS NULL OR pc.site_id = @site) AND pc.effective_from::date BETWEEN @from AND @to
+             WHERE (@site::uuid IS NULL OR pc.site_id = @site) AND fn_business_date(pc.site_id, pc.effective_from) BETWEEN @from AND @to
              ORDER BY pc.effective_from DESC
             """,
             [C("date", "Date", "date"), C("product", "Product"),
@@ -631,7 +631,7 @@ public sealed class StatementService
             "Trading",
             """
             SELECT (SELECT name FROM site WHERE id = bs.site_id) AS "site",
-                   bs.loaded_at::date AS "date",
+                   fn_business_date(bs.site_id, bs.loaded_at) AS "date",
                    bs.invoice_no  AS "invoice",
                    c.name         AS "customer",
                    bs.truck_reg   AS "truck",
@@ -643,7 +643,7 @@ public sealed class StatementService
               FROM bulk_sale bs
               JOIN product p ON p.id = bs.product_id
               LEFT JOIN credit_customer c ON c.id = bs.customer_id
-             WHERE (@site::uuid IS NULL OR bs.site_id = @site) AND bs.loaded_at::date BETWEEN @from AND @to
+             WHERE (@site::uuid IS NULL OR bs.site_id = @site) AND fn_business_date(bs.site_id, bs.loaded_at) BETWEEN @from AND @to
              ORDER BY bs.loaded_at DESC
             """,
             [C("date", "Date", "date"), C("invoice", "Invoice", "figure"),
@@ -682,11 +682,11 @@ public sealed class StatementService
                GROUP BY t.business_date
             ),
             credit AS (
-              SELECT cs.recorded_at::date AS d, SUM(cs.amount) AS amount
+              SELECT fn_business_date(cs.site_id, cs.recorded_at) AS d, SUM(cs.amount) AS amount
                 FROM credit_sale cs
                WHERE (@site::uuid IS NULL OR cs.site_id = @site)
-                 AND cs.recorded_at::date BETWEEN @from AND @to
-               GROUP BY cs.recorded_at::date
+                 AND fn_business_date(cs.site_id, cs.recorded_at) BETWEEN @from AND @to
+               GROUP BY fn_business_date(cs.site_id, cs.recorded_at)
             ),
             disc AS (
               SELECT sh.business_date AS d, SUM(dg.amount) AS amount
@@ -754,7 +754,7 @@ public sealed class StatementService
             "Control",
             """
             SELECT (SELECT name FROM site WHERE id = e.site_id) AS "site",
-                   e.raised_at::date AS "date",
+                   fn_business_date(e.site_id, e.raised_at) AS "date",
                    e.code      AS "kind",
                    e.level     AS "level",
                    e.entity    AS "about",
@@ -763,7 +763,7 @@ public sealed class StatementService
                    e.resolution AS "resolution"
               FROM exception_flag e
               LEFT JOIN staff st ON st.id = e.resolved_by
-             WHERE (@site::uuid IS NULL OR e.site_id = @site) AND e.raised_at::date BETWEEN @from AND @to
+             WHERE (@site::uuid IS NULL OR e.site_id = @site) AND fn_business_date(e.site_id, e.raised_at) BETWEEN @from AND @to
              ORDER BY e.raised_at DESC
             """,
             [C("date", "Date", "date"), C("kind", "Kind"), C("level", "Level", "pill"),
@@ -880,10 +880,14 @@ public static class StatementEndpoints
             // Unasked, the last 30 days. "This month so far" was the default
             // and on the 1st it is empty: every list opened blank on the first
             // morning of the month, which reads as "nothing happened".
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            // "Today" is the stations' day, not the server's: rows are dated by
+            // business date in the site's timezone, which runs ahead of UTC in
+            // East Africa. A UTC today dropped everything after local midnight.
+            // Nothing is dated in the future, so a bound a day ahead is safe.
+            var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(14));
             return Results.Ok(await s.RunAsync(
                 key,
-                from ?? today.AddDays(-29),
+                from ?? today.AddDays(-30),
                 to ?? today,
                 ct, site));
         });
