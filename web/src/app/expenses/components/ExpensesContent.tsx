@@ -96,12 +96,15 @@ export default function ExpensesContent() {
   const clearProblem = (k: string) => setProblems((p) => { if (!(k in p)) return p; const n = { ...p }; delete n[k]; return n; });
   const SITES = useSites();
   const { isSiteManager, assignedSite } = useAuth();
+  // The period, read by the loader below: declared before it.
+  const [filterDate, setFilterDate] = useState('');
+  const [filterTo, setFilterTo] = useState('');
   const {
     rows: liveExpenses,
     loading: loadingExpenses,
     error: expensesError,
     reload: reloadExpenses,
-  } = useStatement<Expense>('expenses', toExpense);
+  } = useStatement<Expense>('expenses', toExpense, { from: filterDate || undefined, to: filterTo || undefined });
 
   // Local state so a newly recorded expense appears at once, seeded from the
   // server whenever the fetch returns.
@@ -116,7 +119,8 @@ export default function ExpensesContent() {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [filterSite, setFilterSite] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
-  const [filterDate, setFilterDate] = useState('');
+  // The period: this month unless chosen. One day used to be the only choice,
+  // and only within this month, so last month could not be seen here at all.
   const { showToast } = useToast();
 
   // Site managers only see their own site's expenses
@@ -127,7 +131,8 @@ export default function ExpensesContent() {
   const filtered = scopedExpenses.filter((e) => {
     if (!isSiteManager && filterSite !== 'all' && e.site !== filterSite) return false;
     if (filterCategory !== 'all' && e.category !== filterCategory) return false;
-    if (filterDate && e.date !== filterDate) return false;
+    if (filterDate && e.date < filterDate) return false;
+    if (filterTo && e.date > filterTo) return false;
     return true;
   });
   // Sorts by any column with a reader; a row opens its record.
@@ -294,9 +299,12 @@ export default function ExpensesContent() {
           <option value="all">All Categories</option>
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
-        <input type="date" value={filterDate} onChange={e => setFilterDate(e.target.value)} className="input-field py-1.5 px-3 text-xs" />
-        {(filterSite !== 'all' || filterCategory !== 'all' || filterDate) && (
-          <button onClick={() => { setFilterSite('all'); setFilterCategory('all'); setFilterDate(''); }} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: 'var(--border)', color: 'var(--muted-foreground)' }}>
+        <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>From</span>
+        <input type="date" aria-label="From" value={filterDate} onChange={e => setFilterDate(e.target.value)} className="input-field py-1.5 px-3 text-xs" />
+        <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>To</span>
+        <input type="date" aria-label="To" value={filterTo} onChange={e => setFilterTo(e.target.value)} className="input-field py-1.5 px-3 text-xs" />
+        {(filterSite !== 'all' || filterCategory !== 'all' || filterDate || filterTo) && (
+          <button onClick={() => { setFilterSite('all'); setFilterCategory('all'); setFilterDate(''); setFilterTo(''); }} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: 'var(--border)', color: 'var(--muted-foreground)' }}>
             Clear Filters
           </button>
         )}

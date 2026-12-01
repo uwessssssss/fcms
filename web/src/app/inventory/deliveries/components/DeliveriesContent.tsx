@@ -116,8 +116,13 @@ export default function DeliveriesContent() {
   const clearProblem = (k: string) => setProblems((p) => { if (!(k in p)) return p; const n = { ...p }; delete n[k]; return n; });
   const SITES = useSites();
   const { showToast } = useToast();
+  // The period, read by the loader below: declared before it.
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const { rows: liveRows, loading, error: loadError, reload: reloadDeliveries } =
-    useStatement<Delivery>('deliveries', toDelivery);
+    // The period goes to the server (this month unless asked); the dates filtered
+    // only this month's rows before.
+    useStatement<Delivery>('deliveries', toDelivery, { from: dateFrom || undefined, to: dateTo || undefined });
 
   const { isSiteManager, assignedSite } = useAuth();
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -142,8 +147,6 @@ export default function DeliveriesContent() {
   const opened = openId ? deliveries.find((d) => d.id === openId) ?? null : null;
   const [siteFilter, setSiteFilter] = useState('all');
   const [gradeFilter, setGradeFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Omit<Delivery, 'id'>>({
@@ -489,11 +492,11 @@ export default function DeliveriesContent() {
         </select>
         <div className="flex items-center gap-2">
           <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>From</span>
-          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
+          <input type="date" aria-label="From" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>To</span>
-          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
+          <input type="date" aria-label="To" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
         </div>
         {(siteFilter !== 'all' || gradeFilter !== 'all' || dateFrom || dateTo) && (
           <button onClick={() => { setSiteFilter('all'); setGradeFilter('all'); setDateFrom(''); setDateTo(''); }} className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs" style={{ color: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)' }}>

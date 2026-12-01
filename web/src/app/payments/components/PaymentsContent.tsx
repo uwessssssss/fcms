@@ -121,8 +121,11 @@ export default function PaymentsContent() {
   const flagProblem = (k: string, m: string) => setProblems((p) => ({ ...p, [k]: m }));
   const clearProblem = (k: string) => setProblems((p) => { if (!(k in p)) return p; const n = { ...p }; delete n[k]; return n; });
   const SITES = useSites();
+  // The period, read by the loader below: declared before it.
+  const [filterDate, setFilterDate] = useState('');
+  const [filterTo, setFilterTo] = useState('');
   const { rows: liveRows, loading, error: loadError } =
-    useStatement<PaymentRecord>('mobile-money', toPaymentRecord);
+    useStatement<PaymentRecord>('mobile-money', toPaymentRecord, { from: filterDate || undefined, to: filterTo || undefined });
 
   const { isSiteManager, assignedSite } = useAuth();
   const [records, setRecords] = useState<PaymentRecord[]>([]);
@@ -136,7 +139,8 @@ export default function PaymentsContent() {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<'all' | 'mobile_money' | 'visa'>('all');
   const [filterSite, setFilterSite] = useState('all');
-  const [filterDate, setFilterDate] = useState('');
+  // The period: this month unless chosen. One day used to be the only choice,
+  // and only within this month, so last month could not be seen here at all.
   const [activeTab, setActiveTab] = useState<'transactions' | 'summary'>('transactions');
   const { showToast } = useToast();
 
@@ -148,7 +152,8 @@ export default function PaymentsContent() {
   const filtered = scopedRecords.filter((r) => {
     if (filterType !== 'all' && r.type !== filterType) return false;
     if (!isSiteManager && filterSite !== 'all' && r.site !== filterSite) return false;
-    if (filterDate && r.date !== filterDate) return false;
+    if (filterDate && r.date < filterDate) return false;
+    if (filterTo && r.date > filterTo) return false;
     return true;
   });
   // Sorts by any column with a reader; a row opens its record.
@@ -380,7 +385,10 @@ export default function PaymentsContent() {
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
-        <input type="date" value={filterDate} onChange={e => setFilterDate(e.target.value)} className="input-field py-1.5 px-3 text-xs" />
+        <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>From</span>
+        <input type="date" aria-label="From" value={filterDate} onChange={e => setFilterDate(e.target.value)} className="input-field py-1.5 px-3 text-xs" />
+        <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>To</span>
+        <input type="date" aria-label="To" value={filterTo} onChange={e => setFilterTo(e.target.value)} className="input-field py-1.5 px-3 text-xs" />
       </div>
 
       {/* Transactions Table */}

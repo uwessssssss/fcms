@@ -121,8 +121,18 @@ try {
     const { ctx, page } = await signIn('HO01', '10.70.0.3');
     const num = (t) => { const m = String(t).replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; };
     // Click a figure's header: largest first, then turned round.
+    // A list screen opens on this month; on the 1st, or on demo data that ends
+    // last month, that is empty. Reach back with the screen's own From date.
+    async function widen() {
+      if (await page.locator('main table tbody tr').count() >= 3) return;
+      const from = page.getByLabel('From', { exact: true }).first();
+      if (!(await from.count())) return;
+      await from.fill(new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10));
+      await settle(page);
+    }
     async function sortsBy(route, label) {
       await go(page, route);
+      await widen();
       // The table that holds this column: a screen may have several.
       const table = page.locator('main table', { has: page.locator(`button[data-sort="${label}"]`) }).first();
       const heads = await table.locator('thead th').allInnerTexts();
@@ -151,6 +161,7 @@ try {
     // A row opens its record; Enter does the same from the keyboard.
     for (const route of ['/expenses', '/payments', '/attendant-shorts', '/other-income', '/products', '/pump-attendants']) {
       await go(page, route);
+      await widen();
       const row = page.locator('main table tbody tr[data-opens]').first();
       if (!(await row.count())) { check(`${route}: a row opens its record`, false, 'no rows that open'); continue; }
       await row.locator('td').first().click();

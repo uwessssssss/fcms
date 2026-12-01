@@ -96,10 +96,15 @@ export default function OtherIncomeContent() {
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Omit<IncomeItem, 'id'>>(EMPTY_ITEM);
 
+  // The period goes to the server: it sends this month unless asked, so the
+  // dates only filtered this month's rows and an earlier period showed nothing.
+  // Unset, this month to today, as the server would choose.
+  const incomeFrom = dateFrom || businessToday().slice(0, 8) + '01';
+  const incomeTo = dateTo || businessToday();
   useEffect(() => {
     let cancelled = false;
     void api
-      .get<IncomeRow[]>('/api/v1/income')
+      .get<IncomeRow[]>(`/api/v1/income?from=${incomeFrom}&to=${incomeTo}`)
       .then((rows) => {
         if (!cancelled) {
           setIncome(rows.map(toIncomeItem));
@@ -115,7 +120,7 @@ export default function OtherIncomeContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [incomeFrom, incomeTo]);
   const { showToast } = useToast();
 
   const scopedIncome = isSiteManager && assignedSite
@@ -199,7 +204,7 @@ export default function OtherIncomeContent() {
       // Re-read rather than inventing the row: the server computes the total
       // and assigns the id, and a guessed row would differ from what everyone
       // else sees.
-      const rows = await api.get<IncomeRow[]>('/api/v1/income');
+      const rows = await api.get<IncomeRow[]>(`/api/v1/income?from=${incomeFrom}&to=${incomeTo}`);
       setIncome(rows.map(toIncomeItem));
       setShowModal(false);
       showToast('Income recorded', 'success');
@@ -369,11 +374,11 @@ export default function OtherIncomeContent() {
         )}
         <div className="flex items-center gap-2">
           <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>From</span>
-          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
+          <input type="date" aria-label="From" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>To</span>
-          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
+          <input type="date" aria-label="To" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
         </div>
         <div className="ml-auto font-bold text-sm" style={{ color: 'var(--primary)' }}>
           Total: {cur()} {fmt(totalRevenue, moneyPlaces())}
