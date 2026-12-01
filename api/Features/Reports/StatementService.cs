@@ -877,10 +877,13 @@ public static class StatementEndpoints
         g.MapGet("/{key}", async (string key, DateOnly? from, DateOnly? to, Guid? site,
                                   StatementService s, CancellationToken ct) =>
         {
+            // Unasked, the last 30 days. "This month so far" was the default
+            // and on the 1st it is empty: every list opened blank on the first
+            // morning of the month, which reads as "nothing happened".
             var today = DateOnly.FromDateTime(DateTime.Today);
             return Results.Ok(await s.RunAsync(
                 key,
-                from ?? new DateOnly(today.Year, today.Month, 1),
+                from ?? today.AddDays(-29),
                 to ?? today,
                 ct, site));
         });

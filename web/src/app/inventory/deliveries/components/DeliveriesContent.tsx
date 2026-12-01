@@ -129,8 +129,8 @@ export default function DeliveriesContent() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const { rows: liveRows, loading, error: loadError, reload: reloadDeliveries } =
-    // The period goes to the server (this month unless asked); the dates filtered
-    // only this month's rows before.
+    // The period goes to the server (the last 30 days unless asked); the dates
+    // used to filter only this month's rows.
     useStatement<Delivery>('deliveries', toDelivery, { from: dateFrom || undefined, to: dateTo || undefined });
 
   const { isSiteManager, assignedSite } = useAuth();
