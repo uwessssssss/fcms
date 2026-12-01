@@ -119,6 +119,7 @@ MIGRATIONS=(
   800_rounding_either_way.sql       # rounding up or down
   810_truck_gain_or_loss.sql        # a truck: gain free into stock, loss owed by the transporter
   820_depot_shifts.sql              # a depot runs day and night shifts
+  830_second_shift_same_date.sql    # a second shift of one name on a date is its next part
 )
 
 ensure_ledger() {

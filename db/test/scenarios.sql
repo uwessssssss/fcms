@@ -297,7 +297,7 @@ DECLARE
   c_t   uuid := '0a000000-0000-4000-8000-000000000001';
   c_sup uuid := '10000000-0000-4000-8000-000000000002';
   c_mgr uuid := '10000000-0000-4000-8000-000000000001';
-  v_j uuid; v_r uuid; v_acct uuid;
+  v_j uuid; v_r uuid; v_acct uuid; v_open_month date;
 BEGIN
   -- Every closed shift is in the books, and the books balance.
   IF EXISTS (SELECT 1 FROM shift sh WHERE sh.state IN ('DECLARED', 'APPROVED')
@@ -361,15 +361,18 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL; END;
 
   -- Closing a month: not a supervisor's, and not with a shift still open.
+  -- The open shift's own month, by the station's business date: current_date
+  -- (UTC) is a month ahead from midnight UTC to the site's turn on the 1st.
+  SELECT business_date INTO v_open_month FROM shift WHERE state = 'OPEN' ORDER BY opened_at DESC LIMIT 1;
   PERFORM set_config('app.staff_id', c_sup::text, true);
   BEGIN
-    PERFORM fn_gl_close_period(current_date, c_sup);
+    PERFORM fn_gl_close_period(v_open_month, c_sup);
     RAISE EXCEPTION 'SCENARIO: a supervisor closed a month';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   -- (650) the books act only as the signed-in user: sign in as the accountant.
   PERFORM set_config('app.staff_id', '10000000-0000-4000-8000-000000000004', true);
   BEGIN
-    PERFORM fn_gl_close_period(current_date, '10000000-0000-4000-8000-000000000004');
+    PERFORM fn_gl_close_period(v_open_month, '10000000-0000-4000-8000-000000000004');
     RAISE EXCEPTION 'SCENARIO: a month closed with a shift still open';
   EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;

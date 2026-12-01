@@ -4,8 +4,8 @@
 -- A depot runs day and night shifts, as a station does, each opened and closed
 -- with its own dips. It ran one 'depot day' per business date.
 --
---   open    takes DAY or NIGHT; a second shift of the same name on a date is
---           its next part (segment), as at a station;
+--   open    takes DAY or NIGHT; a second of the same name on one business
+--           date is refused in words (a later part needs a predecessor);
 --   close   counts THIS shift's loads for the percentage test -- by the whole
 --           date, a night close counted the day shift's loads again;
 --   view    a shift's loads, transfers and deliveries are those made while it
@@ -55,9 +55,14 @@ BEGIN
     RAISE EXCEPTION 'BAD_SHIFT_LABEL: a depot shift is DAY or NIGHT, not %', COALESCE(p_label, 'nothing')
       USING ERRCODE = 'check_violation';
   END IF;
-  -- (820) A second day (or night) shift on the same date is its next part.
-  SELECT COALESCE(MAX(segment), 0) + 1 INTO v_segment
-    FROM shift WHERE site_id = p_site_id AND business_date = v_date AND label = p_label;
+  -- (820) One DAY and one NIGHT shift a business date: a later part needs a
+  -- predecessor (shift_check1). A second is refused in words.
+  IF EXISTS (SELECT 1 FROM shift WHERE site_id = p_site_id AND business_date = v_date AND label = p_label) THEN
+    RAISE EXCEPTION 'SHIFT_ALREADY_RAN: a % shift has already run on % at this depot. Its business day turns at %; open the next one from then.',
+      lower(p_label), v_date, (SELECT to_char(day_starts_at, 'HH24:MI') FROM site WHERE id = p_site_id)
+      USING ERRCODE = 'check_violation';
+  END IF;
+  v_segment := 1;
 
   INSERT INTO shift (tenant_id, site_id, business_date, label, segment,
                      state, opened_at, opened_by, is_depot_day)

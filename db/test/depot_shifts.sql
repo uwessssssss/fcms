@@ -64,6 +64,15 @@ BEGIN
   IF v_view_day <> 3000 OR v_view_night <> 1000 THEN
     RAISE EXCEPTION 'FAIL depot shifts: the screen shows % L for the day and % for the night; expected 3,000 and 1,000', v_view_day, v_view_night;
   END IF;
+  -- A second day shift on that date is refused in words, not by the unique key.
+  BEGIN
+    PERFORM fn_open_depot_day(c_site, c_mgr, jsonb_build_array(
+             jsonb_build_object('tank_id', c_tank, 'product_litres', fn_book_stock(c_tank)),
+             jsonb_build_object('tank_id', c_tank2, 'product_litres', fn_book_stock(c_tank2))), v_date, 'DAY');
+    RAISE EXCEPTION 'FAIL depot shifts: a second day shift opened on %', v_date;
+  EXCEPTION WHEN check_violation THEN
+    IF SQLERRM NOT LIKE 'SHIFT_ALREADY_RAN:%' THEN RAISE EXCEPTION 'FAIL depot shifts: refused as %, not in words', SQLERRM; END IF;
+  END;
   BEGIN
     PERFORM fn_open_depot_day(c_site, c_mgr, '[{"tank_id":"0d000000-0000-4000-8000-00000000d001","product_litres":1}]'::jsonb, NULL, 'EVENING');
     RAISE EXCEPTION 'FAIL depot shifts: an EVENING shift was opened';

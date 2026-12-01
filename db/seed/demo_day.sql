@@ -79,8 +79,11 @@ SELECT fn_open_shift(
 \echo 'Opened day shift'
 
 -- Backdate it so it looks like a real shift rather than one that lasted a second.
+-- Its business date is the station's, 30 hours back, as the books count a day.
+-- (current_date - 1 was the UTC calendar: from 03:00 to 06:00 in Kampala it
+-- gave the night shift's date, and the next day shift collided with it.)
 UPDATE shift SET opened_at = now() - interval '30 hours',
-                 business_date = current_date - 1
+                 business_date = fn_business_date(site_id, now() - interval '30 hours')
  WHERE id = :'day_shift_id';
 UPDATE meter_reading SET captured_at = now() - interval '30 hours'
  WHERE shift_id = :'day_shift_id';

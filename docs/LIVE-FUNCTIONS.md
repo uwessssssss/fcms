@@ -36,6 +36,7 @@ copies it -- never an older copy.
 | `fn_gl_reverse` | function | `650_security_hardening.sql` | 2 |
 | `fn_may_create_staff` | function | `290_platform_and_grants.sql` | 2 |
 | `fn_movement_sign` | function | `270_return_to_tank.sql` | 2 |
+| `fn_open_shift` | function | `830_second_shift_same_date.sql` | 2 |
 | `fn_platform_create_company` | function | `300_company_first_person.sql` | 2 |
 | `fn_receive_delivery` | function | `810_truck_gain_or_loss.sql` | 2 |
 | `fn_record_bulk_credit` | function | `210_credit_limit_race.sql` | 2 |
@@ -101,7 +102,6 @@ copies it -- never an older copy.
 | `fn_money_scope_ok` | function | `660_money_scope.sql` | 1 |
 | `fn_note_admin_action` | function | `160_system_admin.sql` | 1 |
 | `fn_nozzle_holder` | function | `520_credit_sale_attendant.sql` | 1 |
-| `fn_open_shift` | function | `070_operations.sql` | 1 |
 | `fn_operators_without_password` | function | `090_admin.sql` | 1 |
 | `fn_platform_assert_admin` | function | `290_platform_and_grants.sql` | 1 |
 | `fn_platform_companies` | function | `290_platform_and_grants.sql` | 1 |
