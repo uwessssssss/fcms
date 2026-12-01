@@ -558,10 +558,9 @@ export default function BooksContent() {
   const askedTab = useQueryParam('tab');
   const askedAccount = useQueryParam('account');
   useEffect(() => {
-    if (askedAccount) openAccount(askedAccount);
-    else if (askedTab && tabs.some(([k]) => k === askedTab)) setTab(askedTab as Tab);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [askedTab, askedAccount]);
+    if (askedAccount) { setCode(askedAccount); setLedgerRange({}); setTab('ledger'); }
+    else if (askedTab && TABS.some(([k]) => k === askedTab) && (askedTab !== 'recs' || companyWide)) setTab(askedTab as Tab);
+  }, [askedTab, askedAccount, companyWide]);
   const { data: accounts } = useLoad<AccountRow[]>('/api/books/accounts', () => api.get<AccountRow[]>('/api/books/accounts'));
   return (
     <div className="p-4 sm:p-6 space-y-4">

@@ -116,7 +116,11 @@ export default function SuppliersContent() {
       .catch((e) => setStmtError((e as ApiError).message));
   };
   const askedSupplier = useQueryParam('supplier');
-  useEffect(() => { if (askedSupplier) openSupplier(askedSupplier); }, [askedSupplier]);
+  useEffect(() => {
+    if (!askedSupplier) return;
+    api.get<SupplierStatement>(`/api/accounts/suppliers/${askedSupplier}/statement`).then(setStmt)
+      .catch((e) => setStmtError((e as ApiError).message));
+  }, [askedSupplier]);
   const card = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
   const btn = { background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' };
 
