@@ -103,7 +103,7 @@ export default function OtherStocksContent() {
   // head office's own, which has none, and every item read 0 on hand.
   const siteQuery = companyWide && viewSite ? `siteId=${viewSite}` : '';
   // An item's stock card: every movement, what was on hand after it, its shift.
-  const [cardFor, setCardFor] = useState<{ id: string; name: string; unit: string } | null>(null);
+  const [cardFor, setCardFor] = useState<{ id: string; name: string; unit: string; onHand: number } | null>(null);
   const [card, setCard] = useState<DryCardLine[] | null>(null);
   useEffect(() => {
     if (!cardFor) return;
@@ -422,7 +422,7 @@ export default function OtherStocksContent() {
                 const isLow = item.closingStock <= item.reorderLevel;
                 return (
                   <tr key={item.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors"
-                      {...rowOpen(() => setCardFor({ id: item.id, name: item.name, unit: item.unit }), `${item.name}: open its stock card`)}>
+                      {...rowOpen(() => setCardFor({ id: item.id, name: item.name, unit: item.unit, onHand: item.closingStock }), `${item.name}: open its stock card`)}>
                     <td className="px-4 py-3">
                       <p className="text-xs font-medium text-foreground">{item.name}</p>
                       <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.supplier ? `${item.supplier} · ` : ''}{item.unit}</p>
@@ -456,15 +456,15 @@ export default function OtherStocksContent() {
       </div>
       {cardFor && (
         <DetailDrawer title={cardFor.name} subtitle="Stock card, last 90 days" onClose={() => setCardFor(null)}
-          fields={[['On hand now', card && card.length ? `${card[0].onHandAfter.toLocaleString()} ${cardFor.unit}` : (card ? '0' : '...')]]}>
+          fields={[['On hand now', `${cardFor.onHand.toLocaleString()} ${cardFor.unit}`]]}>
           <div data-stock-card={cardFor.id}>
             {card === null && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Reading...</p>}
             {card && card.length === 0 && (
-              <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Nothing moved in the last 90 days.</p>
+              <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>This item has never moved at this site.</p>
             )}
             {card && card.map((m, i) => {
               const what = ({ SALE_OUT: 'Sold', PURCHASE_IN: 'Received', OPENING_BALANCE: 'Opening balance',
-                              ADJUSTMENT: 'Adjusted', COUNT_ADJUSTMENT: 'Counted', RETURN_IN: 'Returned' } as Record<string, string>)[m.kind]
+                              ADJUSTMENT: 'Adjusted', COUNT_ADJUSTMENT: 'Counted', RETURN_IN: 'Returned', BROUGHT_FORWARD: 'Brought forward' } as Record<string, string>)[m.kind]
                 ?? m.kind.charAt(0) + m.kind.slice(1).toLowerCase().replace(/_/g, ' ');
               const body = (
                 <>
@@ -473,7 +473,9 @@ export default function OtherStocksContent() {
                     <p style={{ color: 'var(--muted-foreground)' }}>{m.businessDate}{m.shiftId ? ', open the shift' : ''}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-mono-nums" style={{ color: m.qty < 0 ? 'var(--foreground)' : 'var(--primary)' }}>{m.qty > 0 ? '+' : ''}{m.qty.toLocaleString()}</p>
+                    {m.kind !== 'BROUGHT_FORWARD' && (
+                      <p className="font-mono-nums" style={{ color: m.qty < 0 ? 'var(--foreground)' : 'var(--primary)' }}>{m.qty > 0 ? '+' : ''}{m.qty.toLocaleString()}</p>
+                    )}
                     <p className="font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>on hand {m.onHandAfter.toLocaleString()}</p>
                   </div>
                 </>

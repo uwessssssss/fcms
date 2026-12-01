@@ -136,18 +136,28 @@ public sealed class DryStockService
         var site = CompanyWide.Contains(_user.Role) && siteId is Guid g ? g : _user.SiteId;
         return (await conn.QueryAsync<DryCardLine>(new CommandDefinition(
             """
-            SELECT * FROM (
-              SELECT fn_business_date(m.site_id, m.occurred_at)::text AS BusinessDate,
-                     m.occurred_at AS OccurredAt, m.kind::text AS Kind,
-                     m.signed_qty AS Qty,
-                     SUM(m.signed_qty) OVER (ORDER BY m.occurred_at, m.id) AS OnHandAfter,
-                     m.unit_price AS UnitPrice, m.unit_cost AS UnitCost,
-                     m.shift_id AS ShiftId, m.note AS Note
+            WITH run AS (
+              SELECT fn_business_date(m.site_id, m.occurred_at)::text AS business_date,
+                     m.occurred_at, m.kind::text AS kind, m.signed_qty AS qty,
+                     SUM(m.signed_qty) OVER (ORDER BY m.occurred_at, m.id) AS on_hand_after,
+                     m.unit_price, m.unit_cost, m.shift_id, m.note
                 FROM dry_movement m
                WHERE m.item_id = @itemId AND m.site_id = @site
-            ) c
-             WHERE c.OccurredAt > now() - (@days || ' days')::interval
-             ORDER BY c.OccurredAt DESC
+            ), since AS (SELECT now() - (@days || ' days')::interval AS t)
+            SELECT business_date AS BusinessDate, occurred_at AS OccurredAt, kind::text AS Kind, qty AS Qty,
+                   on_hand_after AS OnHandAfter, unit_price AS UnitPrice, unit_cost AS UnitCost,
+                   shift_id AS ShiftId, note AS Note
+              FROM run, since WHERE run.occurred_at > since.t
+            UNION ALL
+            -- What was on hand when the period began: a card that starts at
+            -- zero would not end at the on-hand figure.
+            SELECT fn_business_date(@site, since.t)::text, since.t, 'BROUGHT_FORWARD', 0,
+                   (SELECT r.on_hand_after FROM run r WHERE r.occurred_at <= since.t
+                     ORDER BY r.occurred_at DESC LIMIT 1),
+                   NULL, NULL, NULL, NULL
+              FROM since
+             WHERE EXISTS (SELECT 1 FROM run r WHERE r.occurred_at <= since.t)
+             ORDER BY 2 DESC
             """, new { itemId, site, days = Math.Clamp(days, 1, 366) },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
