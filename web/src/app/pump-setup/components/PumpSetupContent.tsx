@@ -523,7 +523,7 @@ export default function PumpSetupContent() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
-                  {['Tank', 'Grade', 'Capacity (L)', 'Linked Nozzles', 'Actions'].map(h => (
+                  {['Tank', 'Grade', 'Capacity (L)', 'Linked nozzles', 'Actions'].map(h => (
                     <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
                   ))}
                 </tr>
@@ -574,7 +574,7 @@ export default function PumpSetupContent() {
       {showPumpModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
-            <h2 className="text-lg font-bold text-foreground mb-5">{editPumpId ? 'Edit Pump' : 'Add Pump'}</h2>
+            <h2 className="text-lg font-bold text-foreground mb-5">{editPumpId ? 'Edit pump' : 'Add pump'}</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Pump label</label>
@@ -597,7 +597,7 @@ export default function PumpSetupContent() {
       {showNozzleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
-            <h2 className="text-lg font-bold text-foreground mb-5">{editNozzleId ? 'Edit Nozzle' : 'Add Nozzle'}</h2>
+            <h2 className="text-lg font-bold text-foreground mb-5">{editNozzleId ? 'Edit nozzle' : 'Add nozzle'}</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Nozzle number</label>
@@ -629,7 +629,7 @@ export default function PumpSetupContent() {
       {showTankModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
-            <h2 className="text-lg font-bold text-foreground mb-5">{editTankId ? 'Edit Tank' : 'Add Tank'}</h2>
+            <h2 className="text-lg font-bold text-foreground mb-5">{editTankId ? 'Edit tank' : 'Add tank'}</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Tank label</label>

@@ -139,7 +139,7 @@ export default function ExpensesContent() {
   // Sorts by any column with a reader; a row opens its record.
   const sort = useSort(filtered, {
     Date: (e) => e.date, Site: (e) => e.site, Category: (e) => e.category, Description: (e) => e.description,
-    Amount: (e) => e.amount, Payment: (e) => pmLabel[e.paymentMethod], 'Approved By': (e) => e.approvedBy,
+    Amount: (e) => e.amount, Payment: (e) => pmLabel[e.paymentMethod], 'Approved by': (e) => e.approvedBy,
   });
   const [openRow, setOpenRow] = useState<Expense | null>(null);
   // An expense a link asks for (?expense=, e.g. from a ledger line in the books).
@@ -243,7 +243,7 @@ export default function ExpensesContent() {
   };
 
   const handleExport = () => {
-    const headers = ['Date', 'Site', 'Category', 'Description', `Amount (${cur()})`, 'Payment Method', 'Approved By', 'Receipt'];
+    const headers = ['Date', 'Site', 'Category', 'Description', `Amount (${cur()})`, 'Payment method', 'Approved by', 'Receipt'];
     const rows = filtered.map((e) => [e.date, e.site, e.category, e.description, e.amount, pmLabel[e.paymentMethod], e.approvedBy, e.receipt]);
     // Quoted cells: a location like "Kiboga town, Hoima Rd" shifted every
     // column after it when cells were joined with bare commas. (W7)
@@ -329,7 +329,7 @@ export default function ExpensesContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                {['Date', 'Site', 'Category', 'Description', 'Amount', 'Payment', 'Approved By', 'Receipt', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
+                {['Date', 'Site', 'Category', 'Description', 'Amount', 'Payment', 'Approved by', 'Receipt', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
@@ -386,7 +386,7 @@ export default function ExpensesContent() {
       </div>
 
       {/* Add/Edit Modal */}
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit Expense' : 'Record Expense'} size="md">
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit expense' : 'Record expense'} size="md">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -446,7 +446,7 @@ export default function ExpensesContent() {
             <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
             <FormProblem msg={problems.p1} />
             <button onClick={handleSave} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-              {editing ? 'Update Expense' : 'Save Expense'}
+              {editing ? 'Update expense' : 'Save expense'}
             </button>
           </div>
         </div>

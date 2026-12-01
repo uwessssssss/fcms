@@ -119,7 +119,7 @@ export default function ProductsContent() {
   // Sorts by any column with a reader; a row opens its record.
   const sort = useSort(filtered, {
     Product: (p) => p.name, SKU: (p) => p.sku, Category: (p) => p.category, Unit: (p) => p.unit,
-    'Cost Price': (p) => p.costPrice, 'Selling Price': (p) => p.sellingPrice, Stock: (p) => p.stockQty, Status: (p) => p.status,
+    'Cost price': (p) => p.costPrice, 'Selling price': (p) => p.sellingPrice, Stock: (p) => p.stockQty, Status: (p) => p.status,
   });
   const [openRow, setOpenRow] = useState<Product | null>(null);
 
@@ -373,7 +373,7 @@ export default function ProductsContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
-                {['Product', 'SKU', 'Category', 'Unit', 'Cost Price', 'Selling Price', 'Stock', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
+                {['Product', 'SKU', 'Category', 'Unit', 'Cost price', 'Selling price', 'Stock', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
@@ -435,7 +435,7 @@ export default function ProductsContent() {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-lg rounded-2xl p-6 max-h-[90vh] overflow-y-auto" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
-            <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit Product' : 'Add Product'}</h2>
+            <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit product' : 'Add product'}</h2>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>

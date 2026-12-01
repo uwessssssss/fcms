@@ -277,7 +277,7 @@ export default function OtherStocksContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
           <div className="w-full max-w-lg rounded-2xl p-6 space-y-4 slide-up" style={{ background: 'var(--card)', border: '1px solid rgba(255,255,255,0.08)' }}>
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-foreground">{editId ? 'Edit Stock Item' : 'Add Stock Item'}</h3>
+              <h3 className="text-base font-semibold text-foreground">{editId ? 'Edit stock item' : 'Add stock item'}</h3>
               <button onClick={() => setShowModal(false)} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Close" title="Close">
                 <Icon name="XMarkIcon" size={20} />
               </button>
@@ -343,7 +343,7 @@ export default function OtherStocksContent() {
             <div className="flex gap-3 pt-2">
               <button onClick={() => setShowModal(false)} className="btn-secondary flex-1">Cancel</button>
               <FormProblem msg={problems.p0} />
-              <button onClick={handleSave} className="btn-primary flex-1">{editId ? 'Update' : 'Add Item'}</button>
+              <button onClick={handleSave} className="btn-primary flex-1">{editId ? 'Update' : 'Add item'}</button>
             </div>
           </div>
         </div>

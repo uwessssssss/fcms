@@ -256,11 +256,11 @@ export default function FullReportsContent() {
       let rows: (string | number)[][] = [];
       switch (activeReport) {
         case 'daily': case 'weekly': case 'monthly':
-          headers = ['Date', 'Site', 'Total Sales', 'Cash', 'Mobile Money', 'Visa', 'Credit', 'Discounts', 'Expenses', 'Litres', 'Gain/Loss (L)', 'Short'];
+          headers = ['Date', 'Site', 'Total sales', 'Cash', 'Mobile Money', 'Visa', 'Credit', 'Discounts', 'Expenses', 'Litres', 'Gain/Loss (L)', 'Short'];
           rows = filteredDaily.map(d => [d.date, d.site, d.totalSales, d.cashSales, d.mobileMoney, d.visa, d.credit, d.discounts, d.expenses, d.litresSold, d.gainLoss, d.short]);
           break;
         case 'stock': case 'gainloss':
-          headers = ['Grade', 'Opening Stock', 'Received', 'Sold', 'Closing Stock', 'Gain/Loss (L)', `Gain/Loss Value (${cur()})`, 'Price/L'];
+          headers = ['Grade', 'Opening stock', 'Received', 'Sold', 'Closing stock', 'Gain/Loss (L)', `Gain/Loss Value (${cur()})`, 'Price/L'];
           rows = stockData.map(s => [s.grade, s.openingStock, s.received, s.sold, s.closingStock, s.gainLoss, s.gainLossValue, s.price]);
           break;
         case 'pump':
@@ -268,7 +268,7 @@ export default function FullReportsContent() {
           rows = pumpData.map(p => [p.pump, p.grade, p.totalLitres, p.electronicLitres ?? '', p.drift ?? '']);
           break;
         default:
-          headers = ['Date', 'Site', 'Total Sales'];
+          headers = ['Date', 'Site', 'Total sales'];
           rows = filteredDaily.map(d => [d.date, d.site, d.totalSales]);
       }
       // Quoted cells: a location like "Kiboga town, Hoima Rd" shifted every
@@ -444,7 +444,7 @@ export default function FullReportsContent() {
                 { label: 'Total sales', value: fmtUGX(totals.totalSales), color: '#00D4A0', icon: 'BanknotesIcon', sub: `${filteredDaily.length} records` },
                 { label: 'Mobile money', value: fmtUGX(totals.mobileMoney), color: '#F59E0B', icon: 'DevicePhoneMobileIcon', sub: `${fmt((totals.mobileMoney / (totals.totalSales || 1)) * 100, 1)}% of sales` },
                 { label: 'Litres sold', value: `${fmt(totals.litresSold)} L`, color: '#60A5FA', icon: 'BeakerIcon', sub: 'Total dispensed' },
-                { label: 'Net Gain/Loss', value: `${totals.gainLoss >= 0 ? '+' : ''}${fmt(totals.gainLoss, 2)} L`, color: totals.gainLoss >= 0 ? '#00D4A0' : '#F43F5E', icon: 'ArrowTrendingUpIcon', sub: 'Stock variance' },
+                { label: 'Net gain/loss', value: `${totals.gainLoss >= 0 ? '+' : ''}${fmt(totals.gainLoss, 2)} L`, color: totals.gainLoss >= 0 ? '#00D4A0' : '#F43F5E', icon: 'ArrowTrendingUpIcon', sub: 'Stock variance' },
               ].map((c, idx) => (
                 <div
                   key={c.label}
@@ -476,7 +476,7 @@ export default function FullReportsContent() {
                 <table className="table-premium">
                   <thead>
                     <tr>
-                      {['Date', 'Site', 'Total Sales', 'Cash', 'Mobile Money', 'Card', 'Credit', 'Discounts', 'Expenses', 'Litres', 'Gain/Loss', 'Short'].map(h => (
+                      {['Date', 'Site', 'Total sales', 'Cash', 'Mobile Money', 'Card', 'Credit', 'Discounts', 'Expenses', 'Litres', 'Gain/Loss', 'Short'].map(h => (
                         <th key={h}>{h}</th>
                       ))}
                     </tr>
@@ -520,7 +520,7 @@ export default function FullReportsContent() {
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={2} className="text-xs font-bold text-foreground">TOTALS ({filteredDaily.length} records)</td>
+                      <td colSpan={2} className="text-xs font-bold text-foreground">Totals ({filteredDaily.length} records)</td>
                       <td className="font-mono-nums text-sm font-bold" style={{ color: '#00D4A0' }}>{fmtUGX(totals.totalSales)}</td>
                       <td className="font-mono-nums text-xs font-bold text-foreground">{fmtUGX(totals.cashSales)}</td>
                       <td className="font-mono-nums text-xs font-bold" style={{ color: '#F59E0B' }}>{fmtUGX(totals.mobileMoney)}</td>
@@ -545,7 +545,7 @@ export default function FullReportsContent() {
                 <table className="table-premium">
                   <thead>
                     <tr>
-                      {['Grade', 'Opening Stock', 'Received', 'Sold', 'Closing Stock', 'Gain/Loss (L)', 'Gain/Loss Value', 'Price/L'].map(h => (
+                      {['Grade', 'Opening stock', 'Received', 'Sold', 'Closing stock', 'Gain/Loss (L)', 'Gain/Loss Value', 'Price/L'].map(h => (
                         <th key={h}>{h}</th>
                       ))}
                     </tr>
@@ -568,7 +568,7 @@ export default function FullReportsContent() {
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td className="text-xs font-bold text-foreground">TOTALS</td>
+                      <td className="text-xs font-bold text-foreground">Totals</td>
                       <td className="font-mono-nums text-xs font-bold text-foreground">{fmt(stockData.reduce((s, d) => s + d.openingStock, 0))} L</td>
                       <td />
                       <td className="font-mono-nums text-xs font-bold text-foreground">{fmt(stockData.reduce((s, d) => s + d.sold, 0))} L</td>
@@ -627,7 +627,7 @@ export default function FullReportsContent() {
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={2} className="text-xs font-bold text-foreground">TOTALS</td>
+                      <td colSpan={2} className="text-xs font-bold text-foreground">Totals</td>
                       <td className="font-mono-nums text-sm font-bold" style={{ color: '#60A5FA' }}>
                         {fmt(pumpData.reduce((t, p) => t + p.totalLitres, 0))} L
                       </td>
@@ -646,7 +646,7 @@ export default function FullReportsContent() {
                 <table className="table-premium">
                   <thead>
                     <tr>
-                      {['Grade', 'Elec. Meter (L)', 'Dip Consumed (L)', 'Variance (L)', 'Variance %', 'Value Impact', 'Status'].map(h => (
+                      {['Grade', 'Elec. Meter (L)', 'Dip Consumed (L)', 'Variance (L)', 'Variance %', 'Value impact', 'Status'].map(h => (
                         <th key={h}>{h}</th>
                       ))}
                     </tr>
@@ -694,7 +694,7 @@ export default function FullReportsContent() {
                 <table className="table-premium">
                   <thead>
                     <tr>
-                      {['Date', 'Site', 'Total Expenses', 'vs Sales %'].map(h => (
+                      {['Date', 'Site', 'Total expenses', 'vs Sales %'].map(h => (
                         <th key={h}>{h}</th>
                       ))}
                     </tr>
@@ -721,7 +721,7 @@ export default function FullReportsContent() {
                 <table className="table-premium">
                   <thead>
                     <tr>
-                      {['Date', 'Site', 'Credit Sales', '% of Total Sales'].map(h => (
+                      {['Date', 'Site', 'Credit sales', '% of Total Sales'].map(h => (
                         <th key={h}>{h}</th>
                       ))}
                     </tr>

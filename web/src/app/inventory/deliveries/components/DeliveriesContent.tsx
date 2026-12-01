@@ -204,8 +204,8 @@ export default function DeliveriesContent() {
   });
   const sort = useSort(filtered, {
     Date: (d) => d.deliveryDate, Site: (d) => d.site, Supplier: (d) => d.supplier, Grade: (d) => d.grade,
-    'Driver / Vehicle': (d) => d.driverName, 'Cost/L': (d) => d.costPricePerLitre, 'Dips Before': (d) => d.dipsBefore,
-    'Dips After': (d) => d.dipsAfter, 'Into tank': (d) => d.intoTank, 'Qty @ 20°C': (d) => d.invoiceQty, 'Gain/Loss': (d) => d.gainLoss,
+    'Driver / Vehicle': (d) => d.driverName, 'Cost/L': (d) => d.costPricePerLitre, 'Dips before': (d) => d.dipsBefore,
+    'Dips after': (d) => d.dipsAfter, 'Into tank': (d) => d.intoTank, 'Qty @ 20°C': (d) => d.invoiceQty, 'Gain/Loss': (d) => d.gainLoss,
   });
 
   // What does not add up on the delivery being received -- shown as it is typed.
@@ -328,7 +328,7 @@ export default function DeliveriesContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
           <div className="rounded-2xl border w-full max-w-2xl max-h-[90vh] overflow-y-auto" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="px-6 py-4 border-b flex items-center justify-between sticky top-0" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
-              <h3 className="text-base font-bold text-foreground">{editId ? 'Edit Delivery' : 'Record New Delivery'}</h3>
+              <h3 className="text-base font-bold text-foreground">{editId ? 'Edit delivery' : 'Record new delivery'}</h3>
               <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg hover:bg-muted" aria-label="Close" title="Close">
                 <Icon name="XMarkIcon" size={16} style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
               </button>
@@ -466,7 +466,7 @@ export default function DeliveriesContent() {
               <IssueSummary issues={deliveryIssues} tried={!!problems.p0} />
               <FormProblem msg={problems.p0} />
               <button onClick={handleSave} className="px-4 py-2 rounded-xl text-sm font-bold" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-                {editId ? 'Save Changes' : 'Record Delivery'}
+                {editId ? 'Save changes' : 'Record delivery'}
               </button>
             </div>
           </div>
@@ -505,7 +505,7 @@ export default function DeliveriesContent() {
           { label: 'Total deliveries', value: String(filtered.length), icon: 'TruckIcon', color: 'var(--primary)' },
           { label: 'Volume received', value: `${fmt(totalVolume / 1000, 1)}k L`, icon: 'BeakerIcon', color: '#3b82f6' },
           { label: 'Total cost', value: `${cur()} ${fmt(totalCost / 1000000, 1)}M`, icon: 'BanknotesIcon', color: '#f59e0b' },
-          { label: 'Net Gain/Loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' },
+          { label: 'Net gain/loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' },
         ].map(card => (
           <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
@@ -559,7 +559,7 @@ export default function DeliveriesContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                {['Date', 'Site', 'Supplier', 'Grade', 'Driver / Vehicle', 'Cost/L', 'Dips Before', 'Dips After', 'Into tank', 'Qty @ 20°C', 'Gain/Loss', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold whitespace-nowrap", { color: 'var(--muted-foreground)' }))}
+                {['Date', 'Site', 'Supplier', 'Grade', 'Driver / Vehicle', 'Cost/L', 'Dips before', 'Dips after', 'Into tank', 'Qty @ 20°C', 'Gain/Loss', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold whitespace-nowrap", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
@@ -608,7 +608,7 @@ export default function DeliveriesContent() {
             {filtered.length > 0 && (
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  <td colSpan={8} className="px-4 py-3 text-xs font-bold text-foreground">TOTALS</td>
+                  <td colSpan={8} className="px-4 py-3 text-xs font-bold text-foreground">Totals</td>
                   <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: 'var(--primary)' }}>{fmt(totalVolume)} L</td>
                   <td />
                   <td className="px-4 py-3">

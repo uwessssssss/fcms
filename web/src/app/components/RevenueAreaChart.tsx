@@ -62,14 +62,6 @@ export default function RevenueAreaChart({ days = 7 }: { days?: number }) {
           const day = st?.activePayload?.[0]?.payload?.full;
           if (day) router.push(`/shift-closure/reports?date=${day}`);
         }}>
-        <defs>
-          {sites.map((_, i) => (
-            <linearGradient key={`grad-${i}`} id={`grad-${i}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={PALETTE[i % PALETTE.length]} stopOpacity={0.25} />
-              <stop offset="95%" stopColor={PALETTE[i % PALETTE.length]} stopOpacity={0} />
-            </linearGradient>
-          ))}
-        </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
         <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--muted-foreground)', fontFamily: 'var(--font-mono)' }} axisLine={false} tickLine={false} />
         <YAxis
@@ -94,7 +86,8 @@ export default function RevenueAreaChart({ days = 7 }: { days?: number }) {
             dataKey={s}
             stroke={PALETTE[i % PALETTE.length]}
             strokeWidth={2}
-            fill={`url(#grad-${i})`}
+            fill={PALETTE[i % PALETTE.length]}
+            fillOpacity={0.08}
             dot={false}
           />
         ))}

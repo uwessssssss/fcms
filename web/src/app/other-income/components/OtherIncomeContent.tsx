@@ -137,7 +137,7 @@ export default function OtherIncomeContent() {
   // Sorts by any column with a reader; a row opens its record.
   const sort = useSort(filtered, {
     Date: (r) => r.date, Site: (r) => r.site, Service: (r) => r.service, Category: (r) => r.category, Qty: (r) => r.quantity,
-    'Unit Price': (r) => r.unitPrice, Total: (r) => r.total, Payment: (r) => r.paymentMethod, 'Recorded by': (r) => r.attendant,
+    'Unit price': (r) => r.unitPrice, Total: (r) => r.total, Payment: (r) => r.paymentMethod, 'Recorded by': (r) => r.attendant,
   });
   const [openRow, setOpenRow] = useState<IncomeItem | null>(null);
 
@@ -258,7 +258,7 @@ export default function OtherIncomeContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
           <div className="rounded-2xl border w-full max-w-lg max-h-[90vh] overflow-y-auto" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="px-6 py-4 border-b flex items-center justify-between sticky top-0" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
-              <h3 className="text-base font-bold text-foreground">{editId ? 'Edit Income Record' : 'Record Income'}</h3>
+              <h3 className="text-base font-bold text-foreground">{editId ? 'Edit income record' : 'Record income'}</h3>
               <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg hover:bg-muted" aria-label="Close" title="Close">
                 <Icon name="XMarkIcon" size={16} style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
               </button>
@@ -318,7 +318,7 @@ export default function OtherIncomeContent() {
               <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
               <FormProblem msg={problems.p0} />
               <button onClick={handleSave} className="px-4 py-2 rounded-xl text-sm font-bold" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-                {editId ? 'Save Changes' : 'Record Income'}
+                {editId ? 'Save changes' : 'Record income'}
               </button>
             </div>
           </div>
@@ -391,7 +391,7 @@ export default function OtherIncomeContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                {['Date', 'Site', 'Service', 'Category', 'Qty', 'Unit Price', 'Total', 'Payment', 'Recorded by', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold whitespace-nowrap", { color: 'var(--muted-foreground)' }))}
+                {['Date', 'Site', 'Service', 'Category', 'Qty', 'Unit price', 'Total', 'Payment', 'Recorded by', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold whitespace-nowrap", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>

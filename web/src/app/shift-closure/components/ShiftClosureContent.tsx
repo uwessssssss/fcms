@@ -864,7 +864,7 @@ export default function ShiftClosureContent() {
             </div>
             <div className="flex gap-3">
               <button onClick={() => setShowCloseConfirm(false)} className="flex-1 py-2 rounded-xl text-sm font-medium border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
-              <button onClick={confirmClose} disabled={closing} className="flex-1 py-2 rounded-xl text-sm font-bold" style={{ backgroundColor: '#22c55e', color: '#fff', opacity: closing ? 0.6 : 1 }}>{closing ? 'Closing…' : 'Close Shift'}</button>
+              <button onClick={confirmClose} disabled={closing} className="flex-1 py-2 rounded-xl text-sm font-bold" style={{ backgroundColor: '#22c55e', color: '#fff', opacity: closing ? 0.6 : 1 }}>{closing ? 'Closing…' : 'Close shift'}</button>
             </div>
           </div>
         </div>
@@ -953,7 +953,7 @@ export default function ShiftClosureContent() {
           {[
             { label: 'Total Elec. Sales', value: `${fmt(totalElecSold, 1)} L`, icon: 'BoltIcon', color: 'var(--primary)' },
             { label: 'Net sales', value: fmtUGX(netSales), icon: 'BanknotesIcon', color: '#22c55e' },
-            { label: 'Daily Gain/Loss', value: dipsPending ? '\u2014' : `${fmt(Math.abs(totalGainLoss), 1)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: dipsPending ? 'var(--muted-foreground)' : totalGainLoss >= 0 ? '#22c55e' : '#ef4444', suffix: dipsPending ? 'dip every tank' : totalGainLoss >= 0 ? 'GAIN' : 'LOSS' },
+            { label: 'Daily gain/loss', value: dipsPending ? '\u2014' : `${fmt(Math.abs(totalGainLoss), 1)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: dipsPending ? 'var(--muted-foreground)' : totalGainLoss >= 0 ? '#22c55e' : '#ef4444', suffix: dipsPending ? 'dip every tank' : totalGainLoss >= 0 ? 'GAIN' : 'LOSS' },
             { label: 'Total expenses', value: fmtUGX(totalExpenses), icon: 'ReceiptRefundIcon', color: '#f59e0b' },
             { label: 'Cash short', value: fmtUGX(Math.abs(cashShort)), icon: 'ExclamationTriangleIcon', color: isShort ? '#ef4444' : '#22c55e', suffix: isShort ? 'SHORT' : 'OK' },
           ].map(card => (
@@ -1653,7 +1653,7 @@ export default function ShiftClosureContent() {
           <div className="mb-4">
             <h2 className="font-bold text-sm mb-2 border-b">SALES & PAYMENTS</h2>
             <div className="grid grid-cols-2 gap-4">
-              {[['Physical Cash', cashPhysical], ['Actual Counted', actualCashCounted], ['MTN MM', mtnMM], ['Airtel Money', airtelMM], ['M-Pesa', mpesaMM], ['Visa/Card', visaAmount], ['Credit Sales', creditSales]].map(([l, v]) => (
+              {[['Physical cash', cashPhysical], ['Actual counted', actualCashCounted], ['MTN MM', mtnMM], ['Airtel Money', airtelMM], ['M-Pesa', mpesaMM], ['Visa/Card', visaAmount], ['Credit sales', creditSales]].map(([l, v]) => (
                 <div key={String(l)} className="flex justify-between text-xs py-0.5"><span>{l}</span><span>{cur()} {fmt(Number(v), moneyPlaces())}</span></div>
               ))}
               <div className="flex justify-between text-sm font-bold border-t pt-1 col-span-2"><span>TOTAL SALES</span><span>{cur()} {fmt(totalSales, moneyPlaces())}</span></div>

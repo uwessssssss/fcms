@@ -431,7 +431,7 @@ export default function AttendantShortsContent() {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-lg rounded-2xl p-6 max-h-[90vh] overflow-y-auto" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
-            <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit Short Record' : 'Record Short'}</h2>
+            <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit short record' : 'Record short'}</h2>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>

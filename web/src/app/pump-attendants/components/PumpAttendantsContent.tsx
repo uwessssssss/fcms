@@ -115,7 +115,7 @@ export default function PumpAttendantsContent() {
   // Sorts by any column with a reader; a row opens its record.
   const sort = useSort(filtered, {
     Attendant: (a) => a.name, Badge: (a) => a.badge, Phone: (a) => a.phone, Site: (a) => a.site,
-    'Assigned Nozzles': (a) => a.assignedNozzles.length, Status: (a) => a.status,
+    'Assigned nozzles': (a) => a.assignedNozzles.length, Status: (a) => a.status,
   });
   const [openRow, setOpenRow] = useState<Attendant | null>(null);
 
@@ -294,7 +294,7 @@ export default function PumpAttendantsContent() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
-                {['Attendant', 'Badge', 'Phone', 'Site', 'Assigned Nozzles', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
+                {['Attendant', 'Badge', 'Phone', 'Site', 'Assigned nozzles', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
@@ -352,7 +352,7 @@ export default function PumpAttendantsContent() {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-lg rounded-2xl p-6 max-h-[90vh] overflow-y-auto" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
-            <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit Attendant' : 'Add Attendant'}</h2>
+            <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit attendant' : 'Add attendant'}</h2>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>

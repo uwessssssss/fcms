@@ -459,7 +459,7 @@ export default function UsersContent() {
       </div>
 
       {/* Create/Edit Modal */}
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit User' : 'Create New User'} size="md">
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit user' : 'Create new user'} size="md">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -515,7 +515,7 @@ export default function UsersContent() {
             <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
             <FormProblem msg={problems.p0} />
             <button onClick={handleSave} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-              {editing ? 'Update User' : 'Create User'}
+              {editing ? 'Update user' : 'Create user'}
             </button>
           </div>
         </div>

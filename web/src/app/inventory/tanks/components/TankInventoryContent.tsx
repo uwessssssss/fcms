@@ -176,7 +176,7 @@ export default function TankInventoryContent() {
           { label: 'Total stock', value: `${(totalLitres / 1000).toFixed(0)}k L`, sub: `of ${(totalCapacity / 1000).toFixed(0)}k L capacity`, icon: 'BeakerIcon', color: 'var(--primary)' },
           { label: 'Critical tanks', value: String(criticalCount), sub: criticalCount ? 'Order a delivery today' : 'None below the critical level', icon: 'ExclamationTriangleIcon', color: 'var(--status-fault)' },
           { label: 'Low stock', value: String(lowCount), sub: lowCount ? 'Order within 48 hours' : 'None running low', icon: 'ExclamationCircleIcon', color: 'var(--accent)' },
-          { label: isSiteManager ? 'Your Site' : 'Sites Monitored', value: isSiteManager ? '1' : String(new Set(scopedTanks.map((t) => t.site).filter(Boolean)).size), sub: isSiteManager ? (assignedSite ?? 'Assigned site') : 'Stations and depots with tanks', icon: 'MapPinIcon', color: 'var(--primary)' },
+          { label: isSiteManager ? 'Your site' : 'Sites monitored', value: isSiteManager ? '1' : String(new Set(scopedTanks.map((t) => t.site).filter(Boolean)).size), sub: isSiteManager ? (assignedSite ?? 'Assigned site') : 'Stations and depots with tanks', icon: 'MapPinIcon', color: 'var(--primary)' },
         ].map((card) => (
           <div
             key={card.label}

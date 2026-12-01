@@ -191,7 +191,7 @@ export default function CreditCustomersContent() {
   });
   const sort = useSort(filteredCustomers, {
     Status: (c) => c.status, Customer: (c) => c.name, Company: (c) => c.company, Phone: (c) => c.phone, Site: (c) => c.site,
-    'Credit Limit': (c) => c.creditLimit, Balance: (c) => c.balance, 'Last Txn': (c) => c.lastTransaction,
+    'Credit limit': (c) => c.creditLimit, Balance: (c) => c.balance, 'Last txn': (c) => c.lastTransaction,
   });
 
   const customerTxs = selectedCustomer
@@ -465,7 +465,7 @@ export default function CreditCustomersContent() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  {['Status', 'Customer', 'Company', 'Phone', 'Site', 'Credit Limit', 'Balance', 'Last Txn', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
+                  {['Status', 'Customer', 'Company', 'Phone', 'Site', 'Credit limit', 'Balance', 'Last txn', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
                 </tr>
               </thead>
               <tbody>
@@ -704,7 +704,7 @@ export default function CreditCustomersContent() {
         </div>
       )}
 
-      <Modal isOpen={showCustomerModal} onClose={() => setShowCustomerModal(false)} title={editingCustomer ? 'Edit Customer' : 'Add Credit Customer'} size="md">
+      <Modal isOpen={showCustomerModal} onClose={() => setShowCustomerModal(false)} title={editingCustomer ? 'Edit customer' : 'Add credit customer'} size="md">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -756,7 +756,7 @@ export default function CreditCustomersContent() {
             <button onClick={() => setShowCustomerModal(false)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
             <FormProblem msg={problems.p1} />
             <button onClick={handleSaveCustomer} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-              {editingCustomer ? 'Update' : 'Add Customer'}
+              {editingCustomer ? 'Update' : 'Add customer'}
             </button>
           </div>
         </div>

@@ -254,8 +254,8 @@ export default function DashboardContent() {
   };
 
   const periods: { key: 'week' | 'month'; label: string }[] = [
-    { key: 'week', label: '7 Days' },
-    { key: 'month', label: '30 Days' },
+    { key: 'week', label: '7 days' },
+    { key: 'month', label: '30 days' },
   ];
 
   return (

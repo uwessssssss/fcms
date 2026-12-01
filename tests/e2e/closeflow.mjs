@@ -98,7 +98,7 @@ try {
   await page.goto(BASE + '/inventory/deliveries', { waitUntil: 'domcontentloaded' }); await settle();
   await page.getByRole('button', { name: 'Record delivery' }).first().click();
   await page.waitForTimeout(300);
-  await page.getByText('Record New Delivery', { exact: true }).waitFor({ timeout: 10000 });
+  await page.getByText('Record new delivery', { exact: true }).waitFor({ timeout: 10000 });
   // The form's own selects: the only ones offering a supplier and a fuel grade.
   await page.locator('select', { has: page.locator('option', { hasText: 'Choose the supplier' }) }).first().selectOption({ index: 1 });
   await page.locator('select', { has: page.locator('option', { hasText: 'AGO (Diesel)' }) }).first()

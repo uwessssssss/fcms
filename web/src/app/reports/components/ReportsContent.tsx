@@ -142,7 +142,7 @@ export default function ReportsContent() {
     setExporting(true);
     setTimeout(() => {
       const headers = [
-        'Site', 'Location', 'Status', `Revenue (${cur()})`, `Target (${cur()})`, 'vs Target (%)', 'Litres Dispensed',
+        'Site', 'Location', 'Status', `Revenue (${cur()})`, `Target (${cur()})`, 'vs Target (%)', 'Litres dispensed',
       ];
       const rows = filtered.map((s) => [
         s.name, s.location, s.status,
@@ -159,7 +159,7 @@ export default function ReportsContent() {
     }, 800);
   }, [filtered, period, showToast]);
 
-  const periodLabel = period === 'daily' ? 'Today' : 'This Week';
+  const periodLabel = period === 'daily' ? 'Today' : 'This week';
 
   if (loading) {
     return (

@@ -191,7 +191,7 @@ export default function ShiftReportsContent() {
   // One order for every tab: the same shifts, sorted by whichever column was chosen.
   const sort = useSort(filtered, {
     Status: (r) => r.status, Date: (r) => r.date, Site: (r) => r.site, Shift: (r) => r.shift, 'Opened by': (r) => r.attendant,
-    'Metered sales': (r) => r.elecSales, 'Dip Consumed': (r) => r.dipConsumed, 'Gain/Loss': (r) => r.gainLoss,
+    'Metered sales': (r) => r.elecSales, 'Dip consumed': (r) => r.dipConsumed, 'Gain/Loss': (r) => r.gainLoss,
     'Sales (fuel + shop)': (r) => r.totalSales, Short: (r) => r.short, Cash: (r) => r.cashSales, Electronic: (r) => r.electronic,
     Credit: (r) => r.credit, 'Discounts & agreed prices': (r) => r.discounts + r.agreed, 'Short / over': (r) => r.short - r.over,
     'Meter/Dip Var (L)': (r) => r.gainLoss, [`Cash Short (${cur()})`]: (r) => r.short, [`Discounts (${cur()})`]: (r) => r.discounts,
@@ -291,7 +291,7 @@ export default function ShiftReportsContent() {
           { label: 'Total shifts', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: 'var(--primary)' },
           { label: 'Total sales', value: fmtUgx(totals.totalSales), icon: 'BanknotesIcon', color: '#22c55e' },
           { label: 'Due after discounts', value: fmtUgx(totals.totalSales - totals.discounts - totals.agreed), icon: 'ReceiptPercentIcon', color: '#3b82f6' },
-          { label: 'Cumul. Gain/Loss', value: fmtL(Math.abs(totals.gainLoss)), icon: totals.gainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444', suffix: totals.gainLoss >= 0 ? 'GAIN' : 'LOSS' },
+          { label: 'Gain/loss, listed shifts', value: fmtL(Math.abs(totals.gainLoss)), icon: totals.gainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444', suffix: totals.gainLoss >= 0 ? 'gain' : 'loss' },
           { label: 'Total shorts', value: fmtUgx(totals.short), icon: 'ExclamationTriangleIcon', color: totals.short > 0 ? '#ef4444' : '#22c55e' },
         ].map((card) => (
           <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
@@ -421,7 +421,7 @@ export default function ShiftReportsContent() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  {['Status', 'Date', 'Shift', 'Opened by', 'Metered sales', 'Dip Consumed', 'Gain/Loss', 'Sales (fuel + shop)', 'Short'].map((h) => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
+                  {['Status', 'Date', 'Shift', 'Opened by', 'Metered sales', 'Dip consumed', 'Gain/Loss', 'Sales (fuel + shop)', 'Short'].map((h) => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
                 </tr>
               </thead>
               <tbody>
@@ -464,7 +464,7 @@ export default function ShiftReportsContent() {
               </tbody>
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  <td colSpan={4} className="px-4 py-3 text-xs font-bold text-foreground">TOTALS ({filtered.length} shifts)</td>
+                  <td colSpan={4} className="px-4 py-3 text-xs font-bold text-foreground">Totals ({filtered.length} shifts)</td>
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold" style={{ color: 'var(--primary)' }}>{fmtL(totals.elecSales)}</td>
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold" style={{ color: 'var(--primary)' }}>{fmtL(totals.dipConsumed)}</td>
                   <td className="px-4 py-3">
@@ -579,7 +579,7 @@ export default function ShiftReportsContent() {
               </tbody>
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  <td colSpan={3} className="px-4 py-3 text-xs font-bold text-foreground">TOTALS</td>
+                  <td colSpan={3} className="px-4 py-3 text-xs font-bold text-foreground">Totals</td>
                   <td className="px-4 py-3 font-mono-nums text-sm font-bold text-foreground">{fmtUgx(totals.totalSales)}</td>
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold text-foreground">{fmtUgx(totals.cashSales)}</td>
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold text-foreground">{fmtUgx(totals.electronic)}</td>
