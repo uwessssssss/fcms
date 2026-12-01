@@ -38,16 +38,16 @@ const ALL_ROUTES = fs.readFileSync(new URL('./routes.txt', import.meta.url), 'ut
   .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 const TABS = {   // screen -> tab labels, opened by head office
   '/books': ['Bank & mobile money', 'Receivables', 'Profit & loss', 'Journals', 'Account ledger'],
-  '/shift-closure': ['Attendants', 'Dippings', 'Sales & Payments', 'Expenses & Discounts', 'Gain / Loss'],
-  '/shift-closure/reports': ['Gain / Loss', 'Sales & Payments', 'Variances', 'Statement'],
+  '/shift-closure': ['Attendants', 'Dippings', 'Sales & payments', 'Expenses & discounts', 'Gain / loss'],
+  '/shift-closure/reports': ['Gain / loss', 'Sales & payments', 'Variances', 'Statement'],
   '/administration': ['Payment channels', 'Tank calibration', 'Depot'],
   '/management-reports': ['Loss trend', 'Attendants', 'Stock card', 'Depot vs station', 'Duty periods', 'By shift'],
   '/credit-customers': ['Transactions'],
   '/stock-counts': ['Shop and lubricants', 'Adjustments'],
-  '/payments': ['Provider Summary'],
+  '/payments': ['Provider summary'],
   '/losses': ['Meter divergence'],
-  '/full-reports': ['Daily Statement', 'Weekly Summary', 'Monthly Report', 'Shift Reports', 'Gain / Loss', 'Stock Movement',
-    'Dipping Report', 'Expenses Report', 'Credit Statement', 'Payments Breakdown', 'Variances Report', 'Pump Performance'],
+  '/full-reports': ['Daily statement', 'Weekly summary', 'Monthly report', 'Shift reports', 'Gain / loss', 'Stock movement',
+    'Dipping report', 'Expenses report', 'Credit statement', 'Payments breakdown', 'Variances report', 'Pump performance'],
 };
 const ERROR_TEXT = /Something went wrong|Application error|Unhandled Runtime Error|Cannot read properties|is not a function|undefined is not|NaN|Invalid Date|\[object Object\]/;
 

@@ -265,7 +265,7 @@ export default function CompaniesContent() {
               key={c.id}
               className="rounded-xl p-5"
               style={{
-                background: 'linear-gradient(160deg, var(--card-top,#0F1C2E), var(--card-bottom,#0A1220))',
+                background: 'var(--card)',
                 border: '1px solid var(--border)',
               }}
             >
@@ -283,13 +283,13 @@ export default function CompaniesContent() {
 
               <div className="grid grid-cols-2 gap-3 mt-4">
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>
+                  <p className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
                     Sites
                   </p>
                   <p className="text-lg font-bold mt-0.5">{fmt(c.siteCount)}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>
+                  <p className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
                     People
                   </p>
                   <p className="text-lg font-bold mt-0.5">{fmt(c.staffCount)}</p>

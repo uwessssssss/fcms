@@ -59,7 +59,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             className="slide-in-right pointer-events-auto flex items-center gap-3 px-4 py-3.5 min-w-[280px] max-w-[380px]"
             style={{
-              background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)',
+              background: 'var(--card)',
               border: '1px solid rgba(255,255,255,0.08)',
               borderLeft: `3px solid ${colorMap[t.type]}`,
               borderRadius: '14px',

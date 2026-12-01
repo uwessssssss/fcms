@@ -25,7 +25,7 @@ export function DashboardSkeleton() {
       {/* KPI row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {['sk-kpi-1', 'sk-kpi-2', 'sk-kpi-3', 'sk-kpi-4'].map((k) => (
-          <div key={k} className="rounded-2xl p-5 space-y-3" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div key={k} className="rounded-2xl p-5 space-y-3" style={{ background: 'var(--card)', border: '1px solid rgba(255,255,255,0.06)' }}>
             <Skeleton height={10} width="55%" />
             <Skeleton height={28} width="65%" />
             <Skeleton height={8} width="35%" />
@@ -35,7 +35,7 @@ export function DashboardSkeleton() {
       {/* Site grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
         {['sk-site-1', 'sk-site-2', 'sk-site-3', 'sk-site-4', 'sk-site-5'].map((k) => (
-          <div key={k} className="rounded-2xl p-4 space-y-3" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div key={k} className="rounded-2xl p-4 space-y-3" style={{ background: 'var(--card)', border: '1px solid rgba(255,255,255,0.06)' }}>
             <Skeleton height={14} width="75%" />
             <Skeleton height={8} width="45%" />
             <Skeleton height={6} className="rounded-full" />
@@ -45,10 +45,10 @@ export function DashboardSkeleton() {
       </div>
       {/* Charts */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="xl:col-span-2 rounded-2xl p-5" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="xl:col-span-2 rounded-2xl p-5" style={{ background: 'var(--card)', border: '1px solid rgba(255,255,255,0.06)' }}>
           <Skeleton height={200} />
         </div>
-        <div className="rounded-2xl p-5" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="rounded-2xl p-5" style={{ background: 'var(--card)', border: '1px solid rgba(255,255,255,0.06)' }}>
           <Skeleton height={200} />
         </div>
       </div>

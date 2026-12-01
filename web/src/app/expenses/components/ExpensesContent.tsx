@@ -267,19 +267,19 @@ export default function ExpensesContent() {
           </button>
           {can('banking.record') && (
             <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-              <Icon name="PlusIcon" size={15} />Add Expense
+              <Icon name="PlusIcon" size={15} />Add expense
             </button>
           )}
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Expenses', value: `${cur()} ${fmt(totalAmount)}`, icon: 'BanknotesIcon', color: '#ef4444' },
+          { label: 'Total expenses', value: `${cur()} ${fmt(totalAmount)}`, icon: 'BanknotesIcon', color: '#ef4444' },
           { label: 'Today', value: `${cur()} ${fmt(filtered.filter(e => e.date === businessToday()).reduce((s,e)=>s+e.amount,0))}`, icon: 'CalendarDaysIcon', color: 'var(--primary)' },
-          { label: 'Cash Paid', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='cash').reduce((s,e)=>s+e.amount,0))}`, icon: 'BanknotesIcon', color: '#22c55e' },
-          { label: 'Mobile Money', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='mobile_money').reduce((s,e)=>s+e.amount,0))}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
+          { label: 'Cash paid', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='cash').reduce((s,e)=>s+e.amount,0))}`, icon: 'BanknotesIcon', color: '#22c55e' },
+          { label: 'Mobile money', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='mobile_money').reduce((s,e)=>s+e.amount,0))}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
@@ -298,7 +298,7 @@ export default function ExpensesContent() {
         {/* Site filter — head office only */}
         {!isSiteManager ? (
           <select value={filterSite} onChange={e => setFilterSite(e.target.value)} className="input-field py-1.5 px-3 text-xs">
-            <option value="all">All Sites</option>
+            <option value="all">All sites</option>
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         ) : (
@@ -307,7 +307,7 @@ export default function ExpensesContent() {
           </span>
         )}
         <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)} className="input-field py-1.5 px-3 text-xs">
-          <option value="all">All Categories</option>
+          <option value="all">All categories</option>
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
         <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>From</span>
@@ -316,7 +316,7 @@ export default function ExpensesContent() {
         <input type="date" aria-label="To" value={filterTo} onChange={e => setFilterTo(e.target.value)} className="input-field py-1.5 px-3 text-xs" />
         {(filterSite !== 'all' || filterCategory !== 'all' || filterDate || filterTo) && (
           <button onClick={() => { setFilterSite('all'); setFilterCategory('all'); setFilterDate(''); setFilterTo(''); }} className="text-xs px-3 py-1.5 rounded-lg border" style={{ borderColor: 'var(--border)', color: 'var(--muted-foreground)' }}>
-            Clear Filters
+            Clear filters
           </button>
         )}
         <span className="ml-auto text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{filtered.length} records</span>
@@ -424,17 +424,17 @@ export default function ExpensesContent() {
               <input type="number" value={form.amount || ''} onChange={e => setForm(f => ({ ...f, amount: Number(e.target.value) }))} className="input-field w-full text-sm" placeholder="0" min="0" />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Payment Method</label>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Payment method</label>
               <select value={form.paymentMethod} onChange={e => setForm(f => ({ ...f, paymentMethod: e.target.value as Expense['paymentMethod'] }))} className="input-field w-full text-sm">
                 <option value="cash">Cash</option>
-                <option value="mobile_money">Mobile Money</option>
-                <option value="bank">Bank Transfer</option>
+                <option value="mobile_money">Mobile money</option>
+                <option value="bank">Bank transfer</option>
               </select>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Approved By</label>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Approved by</label>
               <input type="text" value={form.approvedBy} onChange={e => setForm(f => ({ ...f, approvedBy: e.target.value }))} className="input-field w-full text-sm" placeholder="Manager name" />
             </div>
             <div>
@@ -452,7 +452,7 @@ export default function ExpensesContent() {
         </div>
       </Modal>
 
-      {/* Delete Confirm */}
+      {/* Delete confirm */}
       <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Expense" size="sm">
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Are you sure you want to delete this expense? This action cannot be undone.</p>
         <div className="flex justify-end gap-3">

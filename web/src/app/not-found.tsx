@@ -26,7 +26,7 @@ export default function NotFound() {
                     </div>
                 </div>
 
-                <h2 className="text-2xl font-medium text-onBackground mb-2">Page Not Found</h2>
+                <h2 className="text-2xl font-medium text-onBackground mb-2">Page not found</h2>
                 <p className="text-onBackground/70 mb-8">
                     The page you're looking for doesn't exist. Let's get you back!
                 </p>
@@ -37,7 +37,7 @@ export default function NotFound() {
                         className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-medium hover:bg-primary/90 transition-colors duration-200"
                     >
                         <Icon name="ArrowLeftIcon" size={16} />
-                        Go Back
+                        Go back
                     </button>
 
                     <button
@@ -45,7 +45,7 @@ export default function NotFound() {
                         className="inline-flex items-center justify-center gap-2 border border-border bg-background text-foreground px-6 py-3 rounded-lg font-medium hover:bg-accent hover:text-accent-foreground transition-colors duration-200"
                     >
                         <Icon name="HomeIcon" size={16} />
-                        Back to Home
+                        Back to home
                     </button>
                 </div>
             </div>

@@ -181,7 +181,7 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
              }}>
           <Icon name="MapPinIcon" size={13} style={{ color: isSiteManager ? 'rgb(96,165,250)' : 'var(--primary)' }} />
           <span className="text-sm font-medium" style={{ color: isSiteManager ? 'rgb(96,165,250)' : 'var(--foreground)' }}>
-            {isSiteManager && assignedSite ? assignedSite : 'All Sites'}
+            {isSiteManager && assignedSite ? assignedSite : 'All sites'}
           </span>
         </div>
       )}

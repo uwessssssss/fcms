@@ -20,7 +20,7 @@ const statusConfig: Record<StatusType, { label: string; dotColor: string; bg: st
   maintenance:  { label: 'Maintenance',  dotColor: '#A78BFA', bg: 'rgba(167,139,250,0.1)', text: '#A78BFA', border: 'rgba(167,139,250,0.2)' },
   replenishing: { label: 'Replenishing', dotColor: '#60A5FA', bg: 'rgba(96,165,250,0.1)',  text: '#60A5FA', border: 'rgba(96,165,250,0.2)' },
   normal:       { label: 'Normal',       dotColor: '#00D4A0', bg: 'rgba(0,212,160,0.1)',   text: '#00D4A0', border: 'rgba(0,212,160,0.2)' },
-  low:          { label: 'Low Stock',    dotColor: '#F59E0B', bg: 'rgba(245,158,11,0.1)',  text: '#F59E0B', border: 'rgba(245,158,11,0.2)' },
+  low:          { label: 'Low stock',    dotColor: '#F59E0B', bg: 'rgba(245,158,11,0.1)',  text: '#F59E0B', border: 'rgba(245,158,11,0.2)' },
   critical:     { label: 'Critical',     dotColor: '#F43F5E', bg: 'rgba(244,63,94,0.1)',   text: '#F43F5E', border: 'rgba(244,63,94,0.2)' },
 };
 

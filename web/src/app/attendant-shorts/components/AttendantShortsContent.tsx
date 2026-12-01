@@ -260,21 +260,21 @@ export default function AttendantShortsContent() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Attendant Shorts</h1>
+          <h1 className="text-2xl font-bold text-foreground">Attendant shorts</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Track and manage pump attendant cash shortages</p>
         </div>
         {can('shortage.approve') && (
-          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #007A5C 100%)' }}>
-            <Icon name="PlusIcon" size={16} />Record Short
+          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+            <Icon name="PlusIcon" size={16} />Record short
           </button>
         )}
       </div>
 
-      {/* Summary Cards */}
+      {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Total Shorts', value: fmt(totalShorts), icon: 'ExclamationTriangleIcon', color: '#ef4444' },
-          { label: 'Pending Recovery', value: fmt(pendingShorts), icon: 'ClockIcon', color: '#f59e0b' },
+          { label: 'Total shorts', value: fmt(totalShorts), icon: 'ExclamationTriangleIcon', color: '#ef4444' },
+          { label: 'Pending recovery', value: fmt(pendingShorts), icon: 'ClockIcon', color: '#f59e0b' },
           { label: 'Recovered', value: fmt(resolvedShorts), icon: 'CheckCircleIcon', color: '#22c55e' },
         ].map(card => (
           <div key={card.label} className="rounded-2xl p-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
@@ -306,15 +306,15 @@ export default function AttendantShortsContent() {
           </span>
         ) : (
           <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={siteFilter} onChange={e => setSiteFilter(e.target.value)}>
-            <option value="all">All Sites</option>
+            <option value="all">All sites</option>
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
         <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-          <option value="all">All Status</option>
+          <option value="all">All status</option>
           <option value="pending">Pending</option>
           <option value="resolved">Resolved</option>
-          <option value="written-off">Written Off</option>
+          <option value="written-off">Written off</option>
         </select>
         <input type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
         <input type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={dateTo} onChange={e => setDateTo(e.target.value)} />
@@ -348,7 +348,7 @@ export default function AttendantShortsContent() {
                     <select value={s.status} onChange={e => updateStatus(s.id, e.target.value as Short['status'])} className="px-2 py-1 rounded-full text-xs font-semibold outline-none cursor-pointer" style={{ ...STATUS_STYLES[s.status], border: 'none' }}>
                       <option value="pending">Pending</option>
                       <option value="resolved">Resolved</option>
-                      <option value="written-off">Written Off</option>
+                      <option value="written-off">Written off</option>
                     </select>
                   </td>
                   <td className="px-4 py-3">
@@ -475,7 +475,7 @@ export default function AttendantShortsContent() {
                 </div>
               </div>
               <div className="p-3 rounded-xl" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
-                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Calculated Short</p>
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Calculated short</p>
                 <p className="text-xl font-bold" style={{ color: '#ef4444' }}>{cur()} {Math.max(0, form.expectedAmount - form.actualAmount).toLocaleString('en-UG')}</p>
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -496,7 +496,7 @@ export default function AttendantShortsContent() {
                   <select className={inputCls} style={inputStyle} value={form.status} onChange={e => setForm(p => ({ ...p, status: e.target.value as Short['status'] }))}>
                     <option value="pending">Pending</option>
                     <option value="resolved">Resolved</option>
-                    <option value="written-off">Written Off</option>
+                    <option value="written-off">Written off</option>
                   </select>
                 </div>
               </div>

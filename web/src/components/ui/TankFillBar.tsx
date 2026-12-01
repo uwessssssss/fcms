@@ -27,10 +27,10 @@ function getTankColor(pct: number): string {
 }
 
 function getTankGradient(pct: number): string {
-  if (pct <= 15) return 'linear-gradient(90deg, #F43F5E, #E11D48)';
-  if (pct <= 30) return 'linear-gradient(90deg, #F59E0B, #D97706)';
-  if (pct <= 50) return 'linear-gradient(90deg, #EAB308, #CA8A04)';
-  return 'linear-gradient(90deg, #00D4A0, #00B888)';
+  if (pct <= 15) return '#E11D48';
+  if (pct <= 30) return '#D97706';
+  if (pct <= 50) return '#CA8A04';
+  return '#00B888';
 }
 
 export default function TankFillBar({ percentage, fillPct, status, height = 8, showLabel = false, animated = true }: TankFillBarProps) {
@@ -40,7 +40,7 @@ export default function TankFillBar({ percentage, fillPct, status, height = 8, s
     status === 'replenishing' ? '#60A5FA' : getTankColor(clampedPct);
   const gradient =
     status === 'replenishing'
-      ? 'linear-gradient(90deg, #60A5FA, #3B82F6)'
+      ? '#3B82F6'
       : getTankGradient(clampedPct);
 
   return (

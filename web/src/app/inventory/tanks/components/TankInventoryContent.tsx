@@ -74,7 +74,7 @@ export default function TankInventoryContent() {
     const t = window.setTimeout(() => document.getElementById(`tank-${askedTank}`)?.scrollIntoView({ block: 'center' }), 600);
     return () => window.clearTimeout(t);
   }, [askedTank]);
-  const allSites = ['All Sites', ...useSites()];
+  const allSites = ['All sites', ...useSites()];
   const [tanks, setTanks] = useState<Tank[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -104,7 +104,7 @@ export default function TankInventoryContent() {
   }, []);
 
   const { isSiteManager, assignedSite } = useAuth();
-  const [selectedSite, setSelectedSite] = useState('All Sites');
+  const [selectedSite, setSelectedSite] = useState('All sites');
 
   // Site managers are locked to their assigned site
   const effectiveSite = isSiteManager && assignedSite ? assignedSite : selectedSite;
@@ -113,7 +113,7 @@ export default function TankInventoryContent() {
     ? tanks.filter((t) => !t.site || t.site === assignedSite)   // the API scopes a station's rows; some carry no site (W1)
     : tanks;
 
-  const filtered = effectiveSite === 'All Sites'
+  const filtered = effectiveSite === 'All sites'
     ? scopedTanks
     : scopedTanks.filter((t) => t.site === effectiveSite);
 
@@ -155,7 +155,7 @@ export default function TankInventoryContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Tank Inventory</h1>
+          <h1 className="text-2xl font-bold text-foreground">Tank inventory</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>
             {isSiteManager && assignedSite
               ? `Fuel stock levels — ${assignedSite}`
@@ -173,9 +173,9 @@ export default function TankInventoryContent() {
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Stock', value: `${(totalLitres / 1000).toFixed(0)}k L`, sub: `of ${(totalCapacity / 1000).toFixed(0)}k L capacity`, icon: 'BeakerIcon', color: 'var(--primary)' },
-          { label: 'Critical Tanks', value: String(criticalCount), sub: criticalCount ? 'Order a delivery today' : 'None below the critical level', icon: 'ExclamationTriangleIcon', color: 'var(--status-fault)' },
-          { label: 'Low Stock', value: String(lowCount), sub: lowCount ? 'Order within 48 hours' : 'None running low', icon: 'ExclamationCircleIcon', color: 'var(--accent)' },
+          { label: 'Total stock', value: `${(totalLitres / 1000).toFixed(0)}k L`, sub: `of ${(totalCapacity / 1000).toFixed(0)}k L capacity`, icon: 'BeakerIcon', color: 'var(--primary)' },
+          { label: 'Critical tanks', value: String(criticalCount), sub: criticalCount ? 'Order a delivery today' : 'None below the critical level', icon: 'ExclamationTriangleIcon', color: 'var(--status-fault)' },
+          { label: 'Low stock', value: String(lowCount), sub: lowCount ? 'Order within 48 hours' : 'None running low', icon: 'ExclamationCircleIcon', color: 'var(--accent)' },
           { label: isSiteManager ? 'Your Site' : 'Sites Monitored', value: isSiteManager ? '1' : String(new Set(scopedTanks.map((t) => t.site).filter(Boolean)).size), sub: isSiteManager ? (assignedSite ?? 'Assigned site') : 'Stations and depots with tanks', icon: 'MapPinIcon', color: 'var(--primary)' },
         ].map((card) => (
           <div

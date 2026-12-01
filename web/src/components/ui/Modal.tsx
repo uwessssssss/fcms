@@ -57,7 +57,7 @@ export default function Modal({ isOpen, open, onClose, title, subtitle, children
       <div
         className={`w-full ${widthClass} slide-up`}
         style={{
-          background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)',
+          background: 'var(--card)',
           border: '1px solid rgba(255,255,255,0.08)',
           borderRadius: '16px',
           boxShadow: '0 24px 80px rgba(0,0,0,0.8), 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,212,160,0.06)',

@@ -260,10 +260,10 @@ export default function DashboardContent() {
 
   return (
     <div className="space-y-6 fade-in">
-      {/* Page Header */}
+      {/* Page header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">All Sites Overview</h1>
+          <h1 className="text-2xl font-semibold text-foreground">All sites overview</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
             {sites.length} location{sites.length === 1 ? '' : 's'}
             {businessDate ? ` · ${new Date(businessDate + 'T00:00:00').toLocaleDateString('en-UG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}` : ''}
@@ -339,10 +339,10 @@ export default function DashboardContent() {
         />
       </div>
 
-      {/* Site Status Grid */}
+      {/* Site status grid */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base font-semibold text-foreground">Site Status</h2>
+          <h2 className="text-base font-semibold text-foreground">Site status</h2>
           <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
             {sites.filter((s) => s.status === 'active').length} operational · {sites.filter((s) => s.status !== 'active').length} with issues
           </span>
@@ -480,7 +480,7 @@ export default function DashboardContent() {
         </div>
       </div>
 
-      {/* Charts Row */}
+      {/* Charts row */}
       <div className="grid grid-cols-1 xl:grid-cols-3 2xl:grid-cols-3 gap-4">
         {/* Revenue trend */}
         <div className="xl:col-span-2 card p-5">
@@ -507,11 +507,11 @@ export default function DashboardContent() {
         </div>
       </div>
 
-      {/* Alerts Feed */}
+      {/* Alerts feed */}
       <div className="card" id="alerts">
         <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
           <div className="flex items-center gap-3">
-            <h3 className="text-sm font-semibold text-foreground">Live Alerts</h3>
+            <h3 className="text-sm font-semibold text-foreground">Live alerts</h3>
             {openAlerts > 0 && (
               <span
                 className="px-2 py-0.5 rounded-full text-xs font-semibold"

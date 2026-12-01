@@ -47,7 +47,7 @@ const monthStart = () => today().slice(0, 8) + '01';
 
 const muted = { color: 'var(--muted-foreground)' };
 const card = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
-const th = 'text-left px-3 py-2 text-[11px] font-semibold uppercase tracking-wide';
+const th = 'text-left px-3 py-2 text-[11px] font-semibold';
 const td = 'px-3 py-1.5 text-xs';
 
 // Each caller writes its own api.get(...) with the literal path, so the call

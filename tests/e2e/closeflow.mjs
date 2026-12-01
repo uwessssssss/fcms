@@ -96,7 +96,7 @@ try {
   const truckBefore = lastDip(truckTank);
   const truckNote = `DN-E2E-${Date.now() % 1000000}`;
   await page.goto(BASE + '/inventory/deliveries', { waitUntil: 'domcontentloaded' }); await settle();
-  await page.getByRole('button', { name: 'Record Delivery' }).first().click();
+  await page.getByRole('button', { name: 'Record delivery' }).first().click();
   await page.waitForTimeout(300);
   await page.getByText('Record New Delivery', { exact: true }).waitFor({ timeout: 10000 });
   // The form's own selects: the only ones offering a supplier and a fuel grade.
@@ -118,7 +118,7 @@ try {
     /Loss of 30(\.0)? L/.test(truckSaid) && /Lakeside Haulage owes the 30/.test(truckSaid), truckSaid.replace(/\s+/g, ' ').slice(0, 160));
   await shot('3c-truck-form');
   // The form's save button: it comes before the page's own button, which is under the overlay.
-  await page.getByRole('button', { name: 'Record Delivery' }).first().click();
+  await page.getByRole('button', { name: 'Record delivery' }).first().click();
   await toast(/into the tank/i);
   await settle();
   const booked = sql(`SELECT fm.litres || '|' || COALESCE((SELECT SUM(l.amount) FROM gl_journal j JOIN gl_line l ON l.journal_id = j.id
@@ -173,7 +173,7 @@ try {
   check('each nozzle names its own holder, after a handover too',
     holders.length === dbHolders.length && dbHolders.every((h) => holders.includes(h)), `${holders.join(', ')} vs ${dbHolders.join(', ')}`);
   check('the allocation offers no change it would not save', await page.locator('main select').filter({ hasText: 'Select Attendant' }).count() === 0);
-  await page.getByRole('button', { name: 'Gain / Loss' }).click(); await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Gain / loss' }).click(); await page.waitForTimeout(300);
   await page.locator('[data-opens][aria-label^="Electronic meter total"]').click();
   await page.waitForTimeout(300);
   check('the meter total opens the meters behind it', await page.locator('main table th', { hasText: 'Close manual' }).count() > 0);
@@ -191,7 +191,7 @@ try {
   await shot('5-dips');
 
   // ---- close: cash --------------------------------------------------------------
-  await page.getByRole('button', { name: 'Sales & Payments' }).click(); await settle();
+  await page.getByRole('button', { name: 'Sales & payments' }).click(); await settle();
   const names = sql(`SELECT string_agg(full_name, '|' ORDER BY full_name) FROM staff WHERE id IN ('${atts.join("','")}')`).split('|');
   const card = (name) => page.locator('main div.rounded-lg.border.p-3', { hasText: name }).first();
   for (const nm of names) await card(nm).getByLabel(/Cash still held/).fill('0');
@@ -213,7 +213,7 @@ try {
   await shot('7-statements-balanced');
 
   // ---- close ----------------------------------------------------------------------
-  await page.getByRole('button', { name: 'Close Shift' }).first().click();
+  await page.getByRole('button', { name: 'Close shift' }).first().click();
   await page.waitForTimeout(500);
   // The dialog's own button: the page's header button sits under the overlay.
   const dialog = page.locator('div.rounded-2xl', { has: page.getByText('Close this shift?', { exact: true }) }).first();
@@ -223,7 +223,7 @@ try {
   const glLine = (await dialog.innerText()).match(/Gain\/Loss\s*([+-]?[\d.,]+)/);
   const gl = glLine ? Number(glLine[1].replace(/,/g, '')) : NaN;
   check('the confirm shows the server\'s gain/loss, handover included', Math.abs(gl) < 1, glLine ? glLine[0] : 'no gain/loss line');
-  await dialog.getByRole('button', { name: 'Close Shift' }).click();
+  await dialog.getByRole('button', { name: 'Close shift' }).click();
   await page.waitForTimeout(4000); await settle(); await shot('8-closed');
   const state = sql(`SELECT state FROM shift WHERE id = '${shiftId}'`);
   check('the shift closes from the screen', state === 'DECLARED', state);

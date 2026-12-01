@@ -348,7 +348,7 @@ export default function DeliveriesContent() {
                   )}
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Delivery Date</label>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Delivery date</label>
                   <input type="date" value={form.deliveryDate} onChange={e => updateForm('deliveryDate', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" />
                 </div>
                 <div>
@@ -359,7 +359,7 @@ export default function DeliveriesContent() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Fuel Grade</label>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Fuel grade</label>
                   <select value={form.grade} onChange={e => updateForm('grade', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg">
                     {GRADES.map(g => <option key={g.label} value={g.label}>{g.label}</option>)}
                   </select>
@@ -369,7 +369,7 @@ export default function DeliveriesContent() {
                   <input type="number" value={form.costPricePerLitre || ''} onChange={e => updateForm('costPricePerLitre', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" placeholder="e.g. 4200" min="0" />
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Driver Name</label>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Driver name</label>
                   <input type="text" value={form.driverName} onChange={e => updateForm('driverName', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" placeholder="e.g. J. Kamau" />
                 </div>
                 <div>
@@ -383,7 +383,7 @@ export default function DeliveriesContent() {
                          className="input-field py-2 px-3 text-sm w-full rounded-lg" />
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Seal Numbers</label>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Seal numbers</label>
                   <input type="text" value={form.sealNumbers ?? ''} placeholder="e.g. 004512, 004513"
                          onChange={e => setForm(f => ({ ...f, sealNumbers: e.target.value }))}
                          className="input-field py-2 px-3 text-sm w-full rounded-lg" />
@@ -481,7 +481,7 @@ export default function DeliveriesContent() {
         </div>
         {can('delivery.receive') && (
           <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-            <Icon name="PlusIcon" size={16} />Record Delivery
+            <Icon name="PlusIcon" size={16} />Record delivery
           </button>
         )}
       </div>
@@ -502,9 +502,9 @@ export default function DeliveriesContent() {
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Deliveries', value: String(filtered.length), icon: 'TruckIcon', color: 'var(--primary)' },
-          { label: 'Volume Received', value: `${fmt(totalVolume / 1000, 1)}k L`, icon: 'BeakerIcon', color: '#3b82f6' },
-          { label: 'Total Cost', value: `${cur()} ${fmt(totalCost / 1000000, 1)}M`, icon: 'BanknotesIcon', color: '#f59e0b' },
+          { label: 'Total deliveries', value: String(filtered.length), icon: 'TruckIcon', color: 'var(--primary)' },
+          { label: 'Volume received', value: `${fmt(totalVolume / 1000, 1)}k L`, icon: 'BeakerIcon', color: '#3b82f6' },
+          { label: 'Total cost', value: `${cur()} ${fmt(totalCost / 1000000, 1)}M`, icon: 'BanknotesIcon', color: '#f59e0b' },
           { label: 'Net Gain/Loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' },
         ].map(card => (
           <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
@@ -525,7 +525,7 @@ export default function DeliveriesContent() {
         {/* Site filter — head office only */}
         {!isSiteManager && (
           <select value={siteFilter} onChange={e => setSiteFilter(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg">
-            <option value="all">All Sites</option>
+            <option value="all">All sites</option>
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
@@ -535,7 +535,7 @@ export default function DeliveriesContent() {
           </span>
         )}
         <select value={gradeFilter} onChange={e => setGradeFilter(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg">
-          <option value="all">All Grades</option>
+          <option value="all">All grades</option>
           {GRADES.map(g => <option key={g.label} value={g.label}>{g.label}</option>)}
         </select>
         <div className="flex items-center gap-2">

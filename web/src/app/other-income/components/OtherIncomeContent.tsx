@@ -32,14 +32,14 @@ const SERVICES = [
   { label: 'Carwash – Basic', category: 'Carwash', defaultPrice: 10000 },
   { label: 'Carwash – Full Wash', category: 'Carwash', defaultPrice: 20000 },
   { label: 'Carwash – Premium Detail', category: 'Carwash', defaultPrice: 45000 },
-  { label: 'Tyre Inflation', category: 'Tyre Services', defaultPrice: 2000 },
+  { label: 'Tyre inflation', category: 'Tyre Services', defaultPrice: 2000 },
   { label: 'Tyre Repair (Puncture)', category: 'Tyre Services', defaultPrice: 8000 },
-  { label: 'Tyre Rotation', category: 'Tyre Services', defaultPrice: 15000 },
-  { label: 'Oil Change Service', category: 'Mechanical', defaultPrice: 25000 },
-  { label: 'Battery Jump Start', category: 'Mechanical', defaultPrice: 5000 },
-  { label: 'Air Filter Check', category: 'Mechanical', defaultPrice: 5000 },
-  { label: 'Parking Fee', category: 'Other', defaultPrice: 3000 },
-  { label: 'Convenience Store', category: 'Other', defaultPrice: 0 },
+  { label: 'Tyre rotation', category: 'Tyre Services', defaultPrice: 15000 },
+  { label: 'Oil change service', category: 'Mechanical', defaultPrice: 25000 },
+  { label: 'Battery jump start', category: 'Mechanical', defaultPrice: 5000 },
+  { label: 'Air filter check', category: 'Mechanical', defaultPrice: 5000 },
+  { label: 'Parking fee', category: 'Other', defaultPrice: 3000 },
+  { label: 'Convenience store', category: 'Other', defaultPrice: 0 },
 ];
 
 const CATEGORIES = ['All', 'Carwash', 'Tyre Services', 'Mechanical', 'Other'];
@@ -296,7 +296,7 @@ export default function OtherIncomeContent() {
                   <input type="number" value={form.unitPrice || ''} onChange={e => updateForm('unitPrice', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" min="0" />
                 </div>
                 <div>
-                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Payment Method</label>
+                  <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Payment method</label>
                   <select value={form.paymentMethod} onChange={e => updateForm('paymentMethod', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg">
                     {PAYMENT_METHODS.map(p => <option key={p} value={p}>{p}</option>)}
                   </select>
@@ -328,17 +328,17 @@ export default function OtherIncomeContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Other Income</h1>
+          <h1 className="text-2xl font-bold text-foreground">Other income</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Carwash, tyre services, mechanical work and other non-fuel revenue</p>
         </div>
         {can('dry_sale.record') && (
           <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-            <Icon name="PlusIcon" size={16} />Record Income
+            <Icon name="PlusIcon" size={16} />Record income
           </button>
         )}
       </div>
 
-      {/* Category Summary Cards */}
+      {/* Category summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {byCategory.map(c => (
           <div key={c.cat} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
@@ -368,7 +368,7 @@ export default function OtherIncomeContent() {
           </span>
         ) : (
           <select value={siteFilter} onChange={e => setSiteFilter(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg">
-            <option value="all">All Sites</option>
+            <option value="all">All sites</option>
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
@@ -385,7 +385,7 @@ export default function OtherIncomeContent() {
         </div>
       </div>
 
-      {/* Income Table */}
+      {/* Income table */}
       <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

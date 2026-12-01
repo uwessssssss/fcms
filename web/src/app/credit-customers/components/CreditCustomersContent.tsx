@@ -392,14 +392,14 @@ export default function CreditCustomersContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Credit Customers</h1>
+          <h1 className="text-2xl font-bold text-foreground">Credit customers</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>
             Manage credit accounts, balances and transactions
           </p>
         </div>
         {can('credit_customer.manage') && (
           <button onClick={openAddCustomer} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-            <Icon name="UserPlusIcon" size={15} />Add Customer
+            <Icon name="UserPlusIcon" size={15} />Add customer
           </button>
         )}
       </div>
@@ -407,10 +407,10 @@ export default function CreditCustomersContent() {
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Customers', value: String(filteredCustomers.length), icon: 'UsersIcon', color: 'var(--primary)' },
-          { label: 'Total Outstanding', value: `${cur()} ${fmt(totalBalance)}`, icon: 'BanknotesIcon', color: '#ef4444' },
-          { label: 'Total Credit Limit', value: `${cur()} ${fmt(totalLimit)}`, icon: 'CreditCardIcon', color: '#3b82f6' },
-          { label: 'Overdue Accounts', value: String(filteredCustomers.filter(c => c.status === 'overdue').length), icon: 'ExclamationTriangleIcon', color: '#f59e0b' },
+          { label: 'Total customers', value: String(filteredCustomers.length), icon: 'UsersIcon', color: 'var(--primary)' },
+          { label: 'Total outstanding', value: `${cur()} ${fmt(totalBalance)}`, icon: 'BanknotesIcon', color: '#ef4444' },
+          { label: 'Total credit limit', value: `${cur()} ${fmt(totalLimit)}`, icon: 'CreditCardIcon', color: '#3b82f6' },
+          { label: 'Overdue accounts', value: String(filteredCustomers.filter(c => c.status === 'overdue').length), icon: 'ExclamationTriangleIcon', color: '#f59e0b' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
@@ -444,13 +444,13 @@ export default function CreditCustomersContent() {
           </span>
         ) : (
           <select value={filterSite} onChange={e => setFilterSite(e.target.value)} className="input-field py-1.5 px-3 text-xs">
-            <option value="all">All Sites</option>
+            <option value="all">All sites</option>
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
         {activeTab === 'customers' && (
           <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="input-field py-1.5 px-3 text-xs">
-            <option value="all">All Statuses</option>
+            <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="overdue">Overdue</option>
             <option value="suspended">Suspended</option>
@@ -458,7 +458,7 @@ export default function CreditCustomersContent() {
         )}
       </div>
 
-      {/* Customers Table */}
+      {/* Customers table */}
       {activeTab === 'customers' && (
         <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
           <div className="overflow-x-auto">
@@ -540,7 +540,7 @@ export default function CreditCustomersContent() {
         </div>
       )}
 
-      {/* Transactions Table */}
+      {/* Transactions table */}
       {activeTab === 'transactions' && (
         <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
           <div className="overflow-x-auto">
@@ -582,7 +582,7 @@ export default function CreditCustomersContent() {
         </div>
       )}
 
-      {/* Customer Modal */}
+      {/* Customer modal */}
       {ageing.length > 0 && (
         <div className="mx-4 mt-4 rounded-xl border overflow-x-auto" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
           <h2 className="text-sm font-semibold text-foreground p-3">Who owes what, and how long</h2>
@@ -762,7 +762,7 @@ export default function CreditCustomersContent() {
         </div>
       </Modal>
 
-      {/* Transaction Modal */}
+      {/* Transaction modal */}
       <Modal isOpen={showTxModal} onClose={() => setShowTxModal(false)} title={`Record Transaction — ${selectedCustomer?.name}`} size="md">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -797,12 +797,12 @@ export default function CreditCustomersContent() {
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setShowTxModal(false)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
             <FormProblem msg={problems.p2} />
-            <button onClick={handleSaveTx} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>Save Transaction</button>
+            <button onClick={handleSaveTx} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>Save transaction</button>
           </div>
         </div>
       </Modal>
 
-      {/* Delete Confirm */}
+      {/* Delete confirm */}
       <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Remove Customer" size="sm">
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Remove this credit customer? All their transaction history will remain.</p>
         <div className="flex justify-end gap-3">

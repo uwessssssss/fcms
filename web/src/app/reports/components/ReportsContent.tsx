@@ -186,7 +186,7 @@ export default function ReportsContent() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold" style={{ color: 'var(--foreground)' }}>
-            Performance Reports
+            Performance reports
           </h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
             Export {period} summaries by site — revenue, litres and open alerts
@@ -272,8 +272,8 @@ export default function ReportsContent() {
           controller this system does not have -- so they are not shown as 0. */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {[
-          { label: 'Total Revenue', value: fmtGbp(totals.revenue), icon: 'BanknotesIcon', color: 'var(--primary)' },
-          { label: 'Litres Dispensed', value: fmt(totals.litres) + ' L', icon: 'BeakerIcon', color: 'var(--accent)' },
+          { label: 'Total revenue', value: fmtGbp(totals.revenue), icon: 'BanknotesIcon', color: 'var(--primary)' },
+          { label: 'Litres dispensed', value: fmt(totals.litres) + ' L', icon: 'BeakerIcon', color: 'var(--accent)' },
         ].map((m) => (
           <div key={m.label} className="card p-4 flex items-center gap-3">
             <div
@@ -313,7 +313,7 @@ export default function ReportsContent() {
                 ].map((h) => (
                   <th
                     key={h}
-                    className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider whitespace-nowrap"
+                    className="px-4 py-3 text-left text-xs font-medium whitespace-nowrap"
                     style={{ color: 'var(--muted-foreground)', backgroundColor: 'var(--muted)' }}
                   >
                     {h}
@@ -391,8 +391,8 @@ export default function ReportsContent() {
             {filtered.length > 1 && (
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  <td className="px-4 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }} colSpan={2}>
-                    Network Total
+                  <td className="px-4 py-3 text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }} colSpan={2}>
+                    Network total
                   </td>
                   <td className="px-4 py-3">
                     <p className="font-semibold font-mono-nums text-sm" style={{ color: 'var(--primary)' }}>

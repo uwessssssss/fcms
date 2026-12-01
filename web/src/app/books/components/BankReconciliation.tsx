@@ -21,7 +21,7 @@ const today = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 1
 const muted = { color: 'var(--muted-foreground)' };
 const card = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
 const td = 'px-3 py-1.5 text-xs';
-const th = 'text-left px-3 py-2 text-[11px] font-semibold uppercase tracking-wide';
+const th = 'text-left px-3 py-2 text-[11px] font-semibold';
 
 // ---- CSV, as banks and networks export it --------------------------------
 function parseCsv(text: string): string[][] {

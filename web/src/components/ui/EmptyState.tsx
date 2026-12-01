@@ -14,7 +14,7 @@ export default function EmptyState({ icon, title, description, action }: EmptySt
       <div
         className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5"
         style={{
-          background: 'linear-gradient(135deg, rgba(0,212,160,0.1) 0%, rgba(0,212,160,0.05) 100%)',
+          background: 'rgba(0,212,160,0.08)',
           border: '1px solid rgba(0,212,160,0.15)',
           boxShadow: '0 4px 20px rgba(0,212,160,0.08)',
         }}

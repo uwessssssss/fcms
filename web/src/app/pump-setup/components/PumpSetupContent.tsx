@@ -417,20 +417,20 @@ export default function PumpSetupContent() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Pump Setup</h1>
+          <h1 className="text-2xl font-bold text-foreground">Pump setup</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
             Configure pumps, nozzles, and link them to tanks
           </p>
         </div>
         <div className="flex gap-2">
           {activeTab === 'pumps' && (
-            <button onClick={openAddPump} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #007A5C 100%)' }}>
-              <Icon name="PlusIcon" size={16} />Add Pump
+            <button onClick={openAddPump} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+              <Icon name="PlusIcon" size={16} />Add pump
             </button>
           )}
           {activeTab === 'tanks' && (
-            <button onClick={openAddTank} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #007A5C 100%)' }}>
-              <Icon name="PlusIcon" size={16} />Add Tank
+            <button onClick={openAddTank} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+              <Icon name="PlusIcon" size={16} />Add tank
             </button>
           )}
         </div>
@@ -447,7 +447,7 @@ export default function PumpSetupContent() {
         ))}
       </div>
 
-      {/* Pumps Tab */}
+      {/* Pumps tab */}
       {activeTab === 'pumps' && (
         <div className="grid gap-4">
           {pumps.map(pump => (
@@ -464,7 +464,7 @@ export default function PumpSetupContent() {
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => openAddNozzle(pump.id)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'rgba(0,212,160,0.1)', color: 'var(--primary)', border: '1px solid rgba(0,212,160,0.2)' }}>
-                    <Icon name="PlusIcon" size={12} />Add Nozzle
+                    <Icon name="PlusIcon" size={12} />Add nozzle
                   </button>
                   <button onClick={() => openEditPump(pump)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
                     <Icon name="PencilIcon" size={14} className="text-foreground" />
@@ -516,7 +516,7 @@ export default function PumpSetupContent() {
         </div>
       )}
 
-      {/* Tanks Tab */}
+      {/* Tanks tab */}
       {activeTab === 'tanks' && (
         <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
           <div className="overflow-x-auto">
@@ -524,7 +524,7 @@ export default function PumpSetupContent() {
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
                   {['Tank', 'Grade', 'Capacity (L)', 'Linked Nozzles', 'Actions'].map(h => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
+                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -570,18 +570,18 @@ export default function PumpSetupContent() {
         </div>
       )}
 
-      {/* Pump Modal */}
+      {/* Pump modal */}
       {showPumpModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editPumpId ? 'Edit Pump' : 'Add Pump'}</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Pump Label</label>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Pump label</label>
                 <input className={inputCls} style={inputStyle} value={pumpForm.label} onChange={e => setPumpForm(p => ({ ...p, label: e.target.value }))} placeholder="e.g. Pump 1" />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Pump Number</label>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Pump number</label>
                 <input type="number" className={inputCls} style={inputStyle} value={pumpForm.pumpNo} onChange={e => setPumpForm(p => ({ ...p, pumpNo: Number(e.target.value) }))} min={1} />
               </div>
             </div>
@@ -593,24 +593,24 @@ export default function PumpSetupContent() {
         </div>
       )}
 
-      {/* Nozzle Modal */}
+      {/* Nozzle modal */}
       {showNozzleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editNozzleId ? 'Edit Nozzle' : 'Add Nozzle'}</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Nozzle Number</label>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Nozzle number</label>
                 <input type="number" className={inputCls} style={inputStyle} value={nozzleForm.nozzleNo} onChange={e => setNozzleForm(p => ({ ...p, nozzleNo: Number(e.target.value) }))} min={1} />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Fuel Grade</label>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Fuel grade</label>
                 <select className={inputCls} style={inputStyle} value={nozzleForm.grade} onChange={e => setNozzleForm(p => ({ ...p, grade: e.target.value }))}>
                   {GRADE_OPTIONS.map(g => <option key={g.label} value={g.label}>{g.label}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Link to Tank</label>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Link to tank</label>
                 <select className={inputCls} style={inputStyle} value={nozzleForm.tankId} onChange={e => setNozzleForm(p => ({ ...p, tankId: e.target.value }))}>
                   {tanks.map(t => <option key={t.id} value={t.id}>{t.label} – {t.grade}</option>)}
                 </select>
@@ -625,18 +625,18 @@ export default function PumpSetupContent() {
         </div>
       )}
 
-      {/* Tank Modal */}
+      {/* Tank modal */}
       {showTankModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editTankId ? 'Edit Tank' : 'Add Tank'}</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Tank Label</label>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Tank label</label>
                 <input className={inputCls} style={inputStyle} value={tankForm.label} onChange={e => setTankForm(p => ({ ...p, label: e.target.value }))} placeholder="e.g. Tank 1" />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Fuel Grade</label>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Fuel grade</label>
                 <select className={inputCls} style={inputStyle} value={tankForm.grade} onChange={e => setTankForm(p => ({ ...p, grade: e.target.value }))}>
                   {GRADE_OPTIONS.map(g => <option key={g.label} value={g.label}>{g.label}</option>)}
                 </select>

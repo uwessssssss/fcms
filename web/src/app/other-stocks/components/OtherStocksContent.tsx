@@ -275,7 +275,7 @@ export default function OtherStocksContent() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
-          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4 slide-up" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4 slide-up" style={{ background: 'var(--card)', border: '1px solid rgba(255,255,255,0.08)' }}>
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-foreground">{editId ? 'Edit Stock Item' : 'Add Stock Item'}</h3>
               <button onClick={() => setShowModal(false)} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Close" title="Close">
@@ -284,7 +284,7 @@ export default function OtherStocksContent() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
-                <label className="block text-xs font-medium text-foreground mb-1">Product Name</label>
+                <label className="block text-xs font-medium text-foreground mb-1">Product name</label>
                 <input className="input-field" value={form.name} onChange={e => updateForm('name', e.target.value)} placeholder="e.g. Castrol GTX 20W-50 (1L)" />
               </div>
               <div>
@@ -323,7 +323,7 @@ export default function OtherStocksContent() {
                 <input className="input-field" type="number" value={form.sellingPrice} onChange={e => updateForm('sellingPrice', Number(e.target.value))} />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Opening Stock</label>
+                <label className="block text-xs font-medium text-foreground mb-1">Opening stock</label>
                 <input className="input-field" type="number" value={form.openingStock} onChange={e => updateForm('openingStock', Number(e.target.value))} />
               </div>
               <div>
@@ -336,7 +336,7 @@ export default function OtherStocksContent() {
                 <div className="input-field font-mono-nums" style={{ opacity: 0.7 }} title="From shop receipts">{fmt(form.sold)}</div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Reorder Level</label>
+                <label className="block text-xs font-medium text-foreground mb-1">Reorder level</label>
                 <input className="input-field" type="number" value={form.reorderLevel} onChange={e => updateForm('reorderLevel', Number(e.target.value))} />
               </div>
             </div>
@@ -352,7 +352,7 @@ export default function OtherStocksContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Other Stocks</h1>
+          <h1 className="text-2xl font-bold text-foreground">Other stocks</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>
             {isSiteManager && assignedSite
               ? `Lubricants & non-fuel inventory — ${assignedSite}`
@@ -362,7 +362,7 @@ export default function OtherStocksContent() {
         {can('dry_stock.manage') && (
           <button onClick={openAdd} className="btn-primary">
             <Icon name="PlusIcon" size={16} />
-            Add Stock Item
+            Add stock item
           </button>
         )}
       </div>
@@ -372,9 +372,9 @@ export default function OtherStocksContent() {
         {[
           { label: 'Retail value', value: `${cur()} ${fmt(totalValue, moneyPlaces())}`, icon: 'ArchiveBoxIcon', color: 'var(--primary)' },
           { label: 'Sold this month', value: `${cur()} ${fmt(totalSalesValue, moneyPlaces())}`, icon: 'BanknotesIcon', color: '#60A5FA' },
-          { label: 'Low Stock Items', value: String(lowStock), icon: 'ExclamationTriangleIcon', color: lowStock > 0 ? '#F59E0B' : 'var(--primary)' },
+          { label: 'Low stock items', value: String(lowStock), icon: 'ExclamationTriangleIcon', color: lowStock > 0 ? '#F59E0B' : 'var(--primary)' },
         ].map(kpi => (
-          <div key={kpi.label} className="card p-4" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)' }}>
+          <div key={kpi.label} className="card p-4" style={{ background: 'var(--card)' }}>
             <div className="flex items-center gap-2 mb-2">
               <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${kpi.color}20` }}>
                 <Icon name={kpi.icon as Parameters<typeof Icon>[0]['name']} size={14} style={{ color: kpi.color }} />
@@ -395,7 +395,7 @@ export default function OtherStocksContent() {
           onChange={e => setSearch(e.target.value)}
         />
         <select className="input-field w-auto" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
-          <option value="all">All Categories</option>
+          <option value="all">All categories</option>
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>

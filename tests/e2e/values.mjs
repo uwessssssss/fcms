@@ -147,7 +147,7 @@ await settle();
   if (rows.length) {
     const fuelShop = sum(rows, (r) => Number(r.salesValue) + Number(r.shopValue));
     await shows('Shift reports', 'total sales card = fuel + shop of the listed shifts', 'UGX ' + await fmtIn(fuelShop, 2, 2));
-    await tab('Sales & Payments');
+    await tab('Sales & payments');
     const marks = await page.locator('main td[data-balances]').evaluateAll((els) => els.map((e) => e.getAttribute('data-balances')));
     check('display', 'Shift reports', 'Sales & Payments: every row shows it balances', marks.length === rows.length && marks.every((m) => m === 'yes'),
       `${marks.filter((m) => m === 'yes').length} of ${rows.length} rows balance on screen`);
@@ -333,8 +333,8 @@ for (const [who, ip] of [['AUD01', '10.30.0.2'], ['ACC01', '10.30.0.3']]) {
     return p2.locator('main').innerText(); };
   if (who === 'AUD01') {
     check('display', 'Suppliers', 'an auditor is offered no invoice or payment form', !(await at('/suppliers')).includes('Record an invoice'));
-    check('display', 'Users', 'an auditor is offered no Create User', !(await at('/users')).includes('Create User'));
-    check('display', 'Expenses', 'an auditor is offered no Add Expense', !(await at('/expenses')).includes('Add Expense'));
+    check('display', 'Users', 'an auditor is offered no Create User', !(await at('/users')).includes('Create user'));
+    check('display', 'Expenses', 'an auditor is offered no Add Expense', !(await at('/expenses')).includes('Add expense'));
     check('display', 'Books', 'an auditor is offered no Close month', !(await at('/books')).includes('Close month'));
   } else {
     let daily = await at('/full-reports');

@@ -26,38 +26,38 @@ export interface NavItem {
 }
 
 export const navItems: NavItem[] = [
-  { key: 'nav-overview', label: 'All Sites Overview', icon: 'Squares2X2Icon', href: '/', group: 'Monitor', headOfficeOnly: true },
-  { key: 'nav-site-ops', label: 'Site Operations', icon: 'BuildingStorefrontIcon', href: '/site-operations-detail', group: 'Monitor' },
+  { key: 'nav-overview', label: 'All sites overview', icon: 'Squares2X2Icon', href: '/', group: 'Monitor', headOfficeOnly: true },
+  { key: 'nav-site-ops', label: 'Site operations', icon: 'BuildingStorefrontIcon', href: '/site-operations-detail', group: 'Monitor' },
   { key: 'nav-alerts', label: 'Alerts', icon: 'BellAlertIcon', href: '/shift-operations', group: 'Monitor' },
-  { key: 'nav-tanks', label: 'Tank Inventory', icon: 'BeakerIcon', href: '/inventory/tanks', group: 'Inventory' },
-  { key: 'nav-deliveries', label: 'Fuel Deliveries', icon: 'TruckIcon', href: '/inventory/deliveries', group: 'Inventory', needs: 'report.view' },
-  { key: 'nav-other-stocks', label: 'Other Stocks', icon: 'ArchiveBoxIcon', href: '/other-stocks', group: 'Inventory' },
+  { key: 'nav-tanks', label: 'Tank inventory', icon: 'BeakerIcon', href: '/inventory/tanks', group: 'Inventory' },
+  { key: 'nav-deliveries', label: 'Fuel deliveries', icon: 'TruckIcon', href: '/inventory/deliveries', group: 'Inventory', needs: 'report.view' },
+  { key: 'nav-other-stocks', label: 'Other stocks', icon: 'ArchiveBoxIcon', href: '/other-stocks', group: 'Inventory' },
   { key: 'nav-products', label: 'Products', icon: 'TagIcon', href: '/products', group: 'Inventory', needs: 'report.view' },
-  { key: 'nav-stock-counts', label: 'Stock Counts', icon: 'ClipboardDocumentCheckIcon', href: '/stock-counts', group: 'Inventory' },
-  { key: 'nav-pump-setup', label: 'Pump Setup', icon: 'CpuChipIcon', href: '/pump-setup', group: 'Pumps' },
-  { key: 'nav-pump-attendants', label: 'Pump Attendants', icon: 'UsersIcon', href: '/pump-attendants', group: 'Pumps' },
-  { key: 'nav-attendant-shorts', label: 'Attendant Shorts', icon: 'ExclamationTriangleIcon', href: '/attendant-shorts', group: 'Pumps', needs: 'report.view' },
-    { key: 'nav-shift-operations', label: 'Shift Operations', icon: 'PlayCircleIcon', href: '/shift-operations', group: 'Operations' },
-{ key: 'nav-shift-closure', label: 'Shift Closure', icon: 'ClipboardDocumentCheckIcon', href: '/shift-closure', group: 'Operations' },
-  { key: 'nav-shift-reports', label: 'Shift Reports', icon: 'DocumentChartBarIcon', href: '/shift-closure/reports', group: 'Operations' },
+  { key: 'nav-stock-counts', label: 'Stock counts', icon: 'ClipboardDocumentCheckIcon', href: '/stock-counts', group: 'Inventory' },
+  { key: 'nav-pump-setup', label: 'Pump setup', icon: 'CpuChipIcon', href: '/pump-setup', group: 'Pumps' },
+  { key: 'nav-pump-attendants', label: 'Pump attendants', icon: 'UsersIcon', href: '/pump-attendants', group: 'Pumps' },
+  { key: 'nav-attendant-shorts', label: 'Attendant shorts', icon: 'ExclamationTriangleIcon', href: '/attendant-shorts', group: 'Pumps', needs: 'report.view' },
+    { key: 'nav-shift-operations', label: 'Shift operations', icon: 'PlayCircleIcon', href: '/shift-operations', group: 'Operations' },
+{ key: 'nav-shift-closure', label: 'Shift closure', icon: 'ClipboardDocumentCheckIcon', href: '/shift-closure', group: 'Operations' },
+  { key: 'nav-shift-reports', label: 'Shift reports', icon: 'DocumentChartBarIcon', href: '/shift-closure/reports', group: 'Operations' },
   { key: 'nav-expenses', label: 'Expenses', icon: 'ReceiptRefundIcon', href: '/expenses', group: 'Operations', needs: 'report.view' },
   { key: 'nav-suppliers', label: 'Suppliers', icon: 'TruckIcon', href: '/suppliers', group: 'Operations', needs: 'report.view' },
-  { key: 'nav-credit', label: 'Credit Customers', icon: 'UserGroupIcon', href: '/credit-customers', group: 'Operations' },
-  { key: 'nav-payments', label: 'Mobile Money & Visa', icon: 'DevicePhoneMobileIcon', href: '/payments', group: 'Operations', needs: 'report.view' },
-  { key: 'nav-other-income', label: 'Other Income', icon: 'SparklesIcon', href: '/other-income', group: 'Operations', needs: 'report.view' },
+  { key: 'nav-credit', label: 'Credit customers', icon: 'UserGroupIcon', href: '/credit-customers', group: 'Operations' },
+  { key: 'nav-payments', label: 'Mobile money & visa', icon: 'DevicePhoneMobileIcon', href: '/payments', group: 'Operations', needs: 'report.view' },
+  { key: 'nav-other-income', label: 'Other income', icon: 'SparklesIcon', href: '/other-income', group: 'Operations', needs: 'report.view' },
   { key: 'nav-depot', label: 'Depot', icon: 'BuildingOffice2Icon', href: '/depot', group: 'Depot', needsDepot: true },
-  { key: 'nav-books', label: 'Books & Reconciliations', icon: 'BookOpenIcon', href: '/books', group: 'Reports', needs: 'report.view' },
-  { key: 'nav-full-reports', label: 'All Reports', icon: 'ChartBarSquareIcon', href: '/full-reports', group: 'Reports', needs: 'report.view' },
+  { key: 'nav-books', label: 'Books & reconciliations', icon: 'BookOpenIcon', href: '/books', group: 'Reports', needs: 'report.view' },
+  { key: 'nav-full-reports', label: 'All reports', icon: 'ChartBarSquareIcon', href: '/full-reports', group: 'Reports', needs: 'report.view' },
   { key: 'nav-losses', label: 'Losses', icon: 'ArrowTrendingDownIcon', href: '/losses', group: 'Reports', needs: 'report.view' },
-  { key: 'nav-management', label: 'Management Reports', icon: 'PresentationChartLineIcon', href: '/management-reports', group: 'Reports', needs: 'report.view' },
-  { key: 'nav-sales', label: 'Sales Reports', icon: 'ChartBarIcon', href: '/reports', group: 'Reports', headOfficeOnly: true },
+  { key: 'nav-management', label: 'Management reports', icon: 'PresentationChartLineIcon', href: '/management-reports', group: 'Reports', needs: 'report.view' },
+  { key: 'nav-sales', label: 'Sales reports', icon: 'ChartBarIcon', href: '/reports', group: 'Reports', headOfficeOnly: true },
   // Above a company, not inside one. The endpoint refuses anybody but a system
   // administrator, so this is a courtesy -- a link that 403s is a worse
   // experience than no link, but the refusal is what actually holds.
   { key: 'nav-companies', label: 'Companies', icon: 'BuildingOffice2Icon', href: '/companies', group: 'System', systemAdminOnly: true },
-  { key: 'nav-users', label: 'User Management', icon: 'UsersIcon', href: '/users', group: 'System', headOfficeOnly: true },
+  { key: 'nav-users', label: 'User management', icon: 'UsersIcon', href: '/users', group: 'System', headOfficeOnly: true },
   { key: 'nav-administration', label: 'Administration', icon: 'AdjustmentsHorizontalIcon', href: '/administration', group: 'System', headOfficeOnly: true },
-  { key: 'nav-customisation', label: 'System Customisation', icon: 'Cog6ToothIcon', href: '/system-customisation', group: 'System', headOfficeOnly: true },
+  { key: 'nav-customisation', label: 'System customisation', icon: 'Cog6ToothIcon', href: '/system-customisation', group: 'System', headOfficeOnly: true },
 ];
 
 const groups = ['Monitor', 'Inventory', 'Pumps', 'Operations', 'Depot', 'Reports', 'System'];
@@ -144,7 +144,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
       }`}
       style={{
         width: collapsed ? 68 : 248,
-        background: 'linear-gradient(180deg, #0A1220 0%, #080D18 100%)',
+        background: 'var(--card)',
         borderRight: '1px solid rgba(255,255,255,0.05)',
         boxShadow: '2px 0 20px rgba(0,0,0,0.4)',
       }}
@@ -160,8 +160,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
         <div
           className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
           style={{
-            background: 'linear-gradient(135deg, var(--primary) 0%, #007A5C 100%)',
-            boxShadow: '0 2px 12px rgba(0,212,160,0.3)',
+            background: 'var(--primary)',
           }}
         >
           <AppLogo size={20} />
@@ -216,7 +215,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
             <div key={`group-${group}`} className="mb-3">
               {!collapsed && (
                 <p
-                  className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest"
+                  className="px-3 py-1.5 text-xs font-bold"
                   style={{ color: 'rgba(100,116,139,0.6)', letterSpacing: '0.12em' }}
                 >
                   {group}
@@ -236,10 +235,9 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
                     style={
                       isActive
                         ? {
-                            background: 'linear-gradient(135deg, rgba(0,212,160,0.15) 0%, rgba(0,212,160,0.08) 100%)',
+                            background: 'rgba(0,212,160,0.12)',
                             color: 'var(--primary)',
                             border: '1px solid rgba(0,212,160,0.2)',
-                            boxShadow: '0 2px 8px rgba(0,212,160,0.1)',
                           }
                         : { color: 'var(--muted-foreground)' }
                     }
@@ -299,12 +297,9 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
               className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0"
               style={{
                 background: isHeadOffice
-                  ? 'linear-gradient(135deg, var(--primary) 0%, #007A5C 100%)'
-                  : 'linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)',
+                  ? 'var(--primary)'
+                  : '#3B82F6',
                 color: '#fff',
-                boxShadow: isHeadOffice
-                  ? '0 2px 8px rgba(0,212,160,0.3)'
-                  : '0 2px 8px rgba(96,165,250,0.3)',
               }}
             >
               {displayInitials}

@@ -24,9 +24,9 @@ interface AppUser {
 }
 
 const ROLES = [
-  { value: 'head_office', label: 'Head Office', color: 'var(--primary)' },
-  { value: 'site_manager', label: 'Site Manager', color: '#3b82f6' },
-  { value: 'shift_supervisor', label: 'Shift Supervisor', color: '#8b5cf6' },
+  { value: 'head_office', label: 'Head office', color: 'var(--primary)' },
+  { value: 'site_manager', label: 'Site manager', color: '#3b82f6' },
+  { value: 'shift_supervisor', label: 'Shift supervisor', color: '#8b5cf6' },
   { value: 'accountant', label: 'Accountant', color: '#f59e0b' },
   { value: 'attendant', label: 'Attendant', color: '#22c55e' },
 ] as const;
@@ -101,7 +101,7 @@ export default function UsersContent() {
   const [problems, setProblems] = useState<Record<string, string>>({});
   const flagProblem = (k: string, m: string) => setProblems((p) => ({ ...p, [k]: m }));
   const clearProblem = (k: string) => setProblems((p) => { if (!(k in p)) return p; const n = { ...p }; delete n[k]; return n; });
-  const SITES = ['All Sites', ...useSites()];
+  const SITES = ['All sites', ...useSites()];
   const { assignedSite, assignedSiteId, user } = useAuth();
   // Where a new person can be appointed: a station's own people to their station;
   // head office to any station or depot. The id is what the server files against.
@@ -336,14 +336,14 @@ export default function UsersContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">User Management</h1>
+          <h1 className="text-2xl font-bold text-foreground">User management</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>
             Create, manage and control access for all forecourt staff
           </p>
         </div>
         {can('staff.manage') && (
           <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
-            <Icon name="UserPlusIcon" size={15} />Create User
+            <Icon name="UserPlusIcon" size={15} />Create user
           </button>
         )}
       </div>
@@ -351,10 +351,10 @@ export default function UsersContent() {
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Users', value: String(users.length), icon: 'UsersIcon', color: 'var(--primary)' },
+          { label: 'Total users', value: String(users.length), icon: 'UsersIcon', color: 'var(--primary)' },
           { label: 'Active', value: String(users.filter(u => u.status === 'active').length), icon: 'CheckCircleIcon', color: '#22c55e' },
           { label: 'Suspended', value: String(users.filter(u => u.status === 'suspended').length), icon: 'NoSymbolIcon', color: '#ef4444' },
-          { label: 'Sites Covered', value: String(new Set(users.map(u => u.site)).size), icon: 'BuildingStorefrontIcon', color: '#3b82f6' },
+          { label: 'Sites covered', value: String(new Set(users.map(u => u.site)).size), icon: 'BuildingStorefrontIcon', color: '#3b82f6' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
@@ -375,15 +375,15 @@ export default function UsersContent() {
           <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search by name or email..." className="input-field w-full pl-8 py-1.5 text-xs" />
         </div>
         <select value={filterRole} onChange={e => setFilterRole(e.target.value)} className="input-field py-1.5 px-3 text-xs">
-          <option value="all">All Roles</option>
+          <option value="all">All roles</option>
           {ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
         </select>
         <select value={filterSite} onChange={e => setFilterSite(e.target.value)} className="input-field py-1.5 px-3 text-xs">
-          <option value="all">All Sites</option>
+          <option value="all">All sites</option>
           {SITES.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="input-field py-1.5 px-3 text-xs">
-          <option value="all">All Statuses</option>
+          <option value="all">All statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
           <option value="suspended">Suspended</option>
@@ -391,7 +391,7 @@ export default function UsersContent() {
         <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{filtered.length} users</span>
       </div>
 
-      {/* Users Grid */}
+      {/* Users grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {filtered.map((u) => {
           const sc = statusConfig[u.status] ?? { ...Object.values(statusConfig)[0], label: String(u.status) };   // unknown value: neutral, not a crash
@@ -423,7 +423,7 @@ export default function UsersContent() {
                   <span className="font-mono-nums">{u.phone}</span>
                 </div>
                 <div>
-                  <span className="block font-medium">Last Login</span>
+                  <span className="block font-medium">Last login</span>
                   <span>{u.lastLogin}</span>
                 </div>
               </div>
@@ -485,7 +485,7 @@ export default function UsersContent() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Assigned Site</label>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Assigned site</label>
               {form.role === 'head_office' ? (
                 <p className="text-sm py-2">Head office</p>
               ) : (
@@ -521,12 +521,12 @@ export default function UsersContent() {
         </div>
       </Modal>
 
-      {/* Delete Confirm */}
+      {/* Delete confirm */}
       <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete User" size="sm">
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Permanently delete this user? They will lose all access immediately.</p>
         <div className="flex justify-end gap-3">
           <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
-          <button onClick={handleDelete} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: '#ef4444', color: '#fff' }}>Delete User</button>
+          <button onClick={handleDelete} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: '#ef4444', color: '#fff' }}>Delete user</button>
         </div>
       </Modal>
     </div>

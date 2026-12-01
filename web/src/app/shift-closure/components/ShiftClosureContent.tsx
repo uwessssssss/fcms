@@ -748,12 +748,12 @@ export default function ShiftClosureContent() {
   const handlePrint = () => { window.print(); showToast('Printing shift report...', 'success'); };
 
   const tabs = [
-    { key: 'meters', label: 'Meter Readings', icon: 'CalculatorIcon' },
+    { key: 'meters', label: 'Meter readings', icon: 'CalculatorIcon' },
     { key: 'attendants', label: 'Attendants', icon: 'UserGroupIcon' },
     { key: 'dippings', label: 'Dippings', icon: 'BeakerIcon' },
-    { key: 'sales', label: 'Sales & Payments', icon: 'CreditCardIcon' },
-    { key: 'expenses', label: 'Expenses & Discounts', icon: 'BanknotesIcon' },
-    { key: 'gainloss', label: 'Gain / Loss', icon: 'ArrowTrendingUpIcon' },
+    { key: 'sales', label: 'Sales & payments', icon: 'CreditCardIcon' },
+    { key: 'expenses', label: 'Expenses & discounts', icon: 'BanknotesIcon' },
+    { key: 'gainloss', label: 'Gain / loss', icon: 'ArrowTrendingUpIcon' },
   ] as const;
 
 
@@ -836,7 +836,7 @@ export default function ShiftClosureContent() {
         }
       `}</style>
 
-      {/* Close Confirm Modal */}
+      {/* Close confirm modal */}
       {showCloseConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
           <div className="rounded-2xl border p-6 w-full max-w-md" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
@@ -851,9 +851,9 @@ export default function ShiftClosureContent() {
             </div>
             <div className="space-y-2 mb-5">
               {[
-                { label: 'Total Sales', value: fmtUGX(totalSales) },
-                { label: 'Total Expenses', value: fmtUGX(totalExpenses) },
-                { label: 'Cash Short', value: fmtUGX(cashShort), color: cashShort > 0 ? '#ef4444' : '#22c55e' },
+                { label: 'Total sales', value: fmtUGX(totalSales) },
+                { label: 'Total expenses', value: fmtUGX(totalExpenses) },
+                { label: 'Cash short', value: fmtUGX(cashShort), color: cashShort > 0 ? '#ef4444' : '#22c55e' },
                 { label: 'Gain/Loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L` },
               ].map(row => (
                 <div key={row.label} className="flex justify-between text-xs py-1.5 border-b" style={{ borderColor: 'var(--border)' }}>
@@ -874,7 +874,7 @@ export default function ShiftClosureContent() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Shift Closure</h1>
+            <h1 className="text-2xl font-bold text-foreground">Shift closure</h1>
             <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Record meter readings, dippings, attendant allocation and reconcile every cent</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -886,17 +886,17 @@ export default function ShiftClosureContent() {
             </button>
             {shiftStatus === 'open' ? (
               <button onClick={handleCloseShift} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all" style={{ backgroundColor: canCloseShift ? 'var(--primary)' : 'var(--muted)', color: canCloseShift ? 'var(--primary-foreground)' : 'var(--muted-foreground)', cursor: canCloseShift ? 'pointer' : 'not-allowed' }}>
-                <Icon name="LockClosedIcon" size={15} />Close Shift
+                <Icon name="LockClosedIcon" size={15} />Close shift
               </button>
             ) : (
               <span className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.1)', color: '#22c55e' }}>
-                <Icon name="CheckCircleIcon" size={15} />Shift Closed
+                <Icon name="CheckCircleIcon" size={15} />Shift closed
               </span>
             )}
           </div>
         </div>
 
-        {/* Shift Info Bar */}
+        {/* Shift info bar */}
         <div className="rounded-xl border p-4 flex flex-wrap items-center gap-4 no-print" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
           <div className="flex items-center gap-2">
             <Icon name="CalendarDaysIcon" size={15} style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
@@ -928,7 +928,7 @@ export default function ShiftClosureContent() {
           </div>
         </div>
 
-        {/* Accounting Checklist */}
+        {/* Accounting checklist */}
         <div className="rounded-xl border p-4 no-print" style={{ backgroundColor: canCloseShift ? 'rgba(34,197,94,0.05)' : 'rgba(245,158,11,0.05)', borderColor: canCloseShift ? 'rgba(34,197,94,0.2)' : 'rgba(245,158,11,0.2)' }}>
           <div className="flex items-center gap-2 mb-3">
             <Icon name={canCloseShift ? 'CheckCircleIcon' : 'ClipboardDocumentCheckIcon'} size={16} style={{ color: canCloseShift ? '#22c55e' : '#f59e0b' } as React.CSSProperties} />
@@ -952,10 +952,10 @@ export default function ShiftClosureContent() {
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 no-print">
           {[
             { label: 'Total Elec. Sales', value: `${fmt(totalElecSold, 1)} L`, icon: 'BoltIcon', color: 'var(--primary)' },
-            { label: 'Net Sales', value: fmtUGX(netSales), icon: 'BanknotesIcon', color: '#22c55e' },
+            { label: 'Net sales', value: fmtUGX(netSales), icon: 'BanknotesIcon', color: '#22c55e' },
             { label: 'Daily Gain/Loss', value: dipsPending ? '\u2014' : `${fmt(Math.abs(totalGainLoss), 1)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: dipsPending ? 'var(--muted-foreground)' : totalGainLoss >= 0 ? '#22c55e' : '#ef4444', suffix: dipsPending ? 'dip every tank' : totalGainLoss >= 0 ? 'GAIN' : 'LOSS' },
-            { label: 'Total Expenses', value: fmtUGX(totalExpenses), icon: 'ReceiptRefundIcon', color: '#f59e0b' },
-            { label: 'Cash Short', value: fmtUGX(Math.abs(cashShort)), icon: 'ExclamationTriangleIcon', color: isShort ? '#ef4444' : '#22c55e', suffix: isShort ? 'SHORT' : 'OK' },
+            { label: 'Total expenses', value: fmtUGX(totalExpenses), icon: 'ReceiptRefundIcon', color: '#f59e0b' },
+            { label: 'Cash short', value: fmtUGX(Math.abs(cashShort)), icon: 'ExclamationTriangleIcon', color: isShort ? '#ef4444' : '#22c55e', suffix: isShort ? 'SHORT' : 'OK' },
           ].map(card => (
             <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="flex items-center gap-2 mb-2">
@@ -1217,8 +1217,8 @@ export default function ShiftClosureContent() {
             <div className="rounded-xl border p-4 flex flex-wrap gap-6" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               {[
                 { label: 'Total Elec. Sold', value: `${fmt(totalElecSold, 1)} L`, color: 'var(--primary)' },
-                { label: 'Total Manual Sold', value: `${fmt(totalManualSold, 1)} L`, color: 'var(--foreground)' },
-                { label: 'Total Variance', value: `${totalMeterVariance >= 0 ? '+' : ''}${fmt(totalMeterVariance, 2)} L`, color: allNozzles.every((n) => Math.abs((n.closeElec - n.openElec) - (n.closeManual - n.openManual)) <= meterTol) ? '#22c55e' : '#ef4444' },
+                { label: 'Total manual sold', value: `${fmt(totalManualSold, 1)} L`, color: 'var(--foreground)' },
+                { label: 'Total variance', value: `${totalMeterVariance >= 0 ? '+' : ''}${fmt(totalMeterVariance, 2)} L`, color: allNozzles.every((n) => Math.abs((n.closeElec - n.openElec) - (n.closeManual - n.openManual)) <= meterTol) ? '#22c55e' : '#ef4444' },
               ].map(row => (
                 <div key={row.label}>
                   <p className="text-xs mb-0.5" style={{ color: 'var(--muted-foreground)' }}>{row.label}</p>
@@ -1446,7 +1446,7 @@ export default function ShiftClosureContent() {
                 </button>
                 <div className="pt-3 border-t space-y-2" style={{ borderColor: 'var(--border)' }}>
                   {[
-                    { label: 'Total Mobile Money', value: totalMobileMoney, color: '#f59e0b' },
+                    { label: 'Total mobile money', value: totalMobileMoney, color: '#f59e0b' },
                     { label: 'Total Cash (incl. MM + Visa)', value: totalCash, color: '#22c55e' },
                     { label: 'Total Sales (incl. Credit)', value: totalSales, color: 'var(--primary)' },
                   ].map(row => (
@@ -1519,7 +1519,7 @@ export default function ShiftClosureContent() {
                 ))}
                 {expenses.length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No expenses recorded</p>}
                 <div className="flex justify-between items-center pt-2 border-t font-semibold" style={{ borderColor: 'var(--border)' }}>
-                  <span className="text-xs text-foreground">Total Expenses</span>
+                  <span className="text-xs text-foreground">Total expenses</span>
                   <span className="text-sm font-bold font-mono-nums" style={{ color: '#f59e0b' }}>{cur()} {fmt(totalExpenses, moneyPlaces())}</span>
                 </div>
               </div>
@@ -1548,7 +1548,7 @@ export default function ShiftClosureContent() {
                 ))}
                 {discounts.length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No discounts recorded</p>}
                 <div className="flex justify-between items-center pt-2 border-t font-semibold" style={{ borderColor: 'var(--border)' }}>
-                  <span className="text-xs text-foreground">Total Discounts</span>
+                  <span className="text-xs text-foreground">Total discounts</span>
                   <span className="text-sm font-bold font-mono-nums" style={{ color: '#8b5cf6' }}>{cur()} {fmt(totalDiscounts, moneyPlaces())}</span>
                 </div>
               </div>
@@ -1609,7 +1609,7 @@ export default function ShiftClosureContent() {
           </div>
         )}
 
-        {/* Printable Statement */}
+        {/* Printable statement */}
         <div id="shift-print-area" ref={printRef} className="hidden print:block p-8 bg-white text-black">
           <div className="text-center mb-6 border-b-2 border-black pb-4">
             <h1 className="text-xl font-bold">SHIFT CLOSURE STATEMENT</h1>
@@ -1668,13 +1668,13 @@ export default function ShiftClosureContent() {
             <div>
               <h2 className="font-bold text-sm mb-2 border-b">GAIN / LOSS</h2>
               {gradeGainLoss.map(g => <div key={g.grade} className="flex justify-between text-xs py-0.5"><span>{g.grade}</span><span>{g.gl >= 0 ? '+' : ''}{fmt(g.gl, 2)} L</span></div>)}
-              <div className="flex justify-between text-xs py-0.5"><span>Cash Short</span><span>{cur()} {fmt(cashShort, moneyPlaces())}</span></div>
+              <div className="flex justify-between text-xs py-0.5"><span>Cash short</span><span>{cur()} {fmt(cashShort, moneyPlaces())}</span></div>
             </div>
           </div>
           <div className="mt-8 grid grid-cols-3 gap-8 text-xs">
-            <div className="border-t border-black pt-2 text-center">Attendant Signature</div>
-            <div className="border-t border-black pt-2 text-center">Supervisor Signature</div>
-            <div className="border-t border-black pt-2 text-center">Manager Signature</div>
+            <div className="border-t border-black pt-2 text-center">Attendant signature</div>
+            <div className="border-t border-black pt-2 text-center">Supervisor signature</div>
+            <div className="border-t border-black pt-2 text-center">Manager signature</div>
           </div>
         </div>
       </div>

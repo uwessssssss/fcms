@@ -336,7 +336,7 @@ export default function PaymentsContent() {
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Mobile Money Total', value: `${cur()} ${fmt(mmTotal)}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
+          { label: 'Mobile money total', value: `${cur()} ${fmt(mmTotal)}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
           { label: 'Visa/Card Total', value: `${cur()} ${fmt(visaTotal)}`, icon: 'CreditCardIcon', color: '#3b82f6' },
           { label: 'Transactions', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: '#22c55e' },
         ].map((c) => (
@@ -354,7 +354,7 @@ export default function PaymentsContent() {
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-1 p-1 rounded-xl w-fit max-w-full" style={{ backgroundColor: 'var(--muted)', border: '1px solid var(--border)' }}>
-        {[{ key: 'transactions', label: 'Transactions', icon: 'TableCellsIcon' }, { key: 'summary', label: 'Provider Summary', icon: 'ChartBarIcon' }].map(tab => (
+        {[{ key: 'transactions', label: 'Transactions', icon: 'TableCellsIcon' }, { key: 'summary', label: 'Provider summary', icon: 'ChartBarIcon' }].map(tab => (
           <button key={tab.key} onClick={() => setActiveTab(tab.key as typeof activeTab)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all"
             style={{ backgroundColor: activeTab === tab.key ? 'var(--card)' : 'transparent', color: activeTab === tab.key ? 'var(--primary)' : 'var(--muted-foreground)', boxShadow: activeTab === tab.key ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}>
@@ -381,7 +381,7 @@ export default function PaymentsContent() {
           </span>
         ) : (
           <select value={filterSite} onChange={e => setFilterSite(e.target.value)} className="input-field py-1.5 px-3 text-xs">
-            <option value="all">All Sites</option>
+            <option value="all">All sites</option>
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
@@ -391,7 +391,7 @@ export default function PaymentsContent() {
         <input type="date" aria-label="To" value={filterTo} onChange={e => setFilterTo(e.target.value)} className="input-field py-1.5 px-3 text-xs" />
       </div>
 
-      {/* Transactions Table */}
+      {/* Transactions table */}
       {activeTab === 'transactions' && (
         <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
           <div className="overflow-x-auto">
@@ -446,11 +446,11 @@ export default function PaymentsContent() {
         </div>
       )}
 
-      {/* Provider Summary */}
+      {/* Provider summary */}
       {activeTab === 'summary' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Mobile Money Providers */}
+            {/* Mobile money providers */}
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="DevicePhoneMobileIcon" size={16} style={{ color: '#f59e0b' } as React.CSSProperties} />
@@ -482,7 +482,7 @@ export default function PaymentsContent() {
               </div>
             </div>
 
-            {/* Visa Summary */}
+            {/* Visa summary */}
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="CreditCardIcon" size={16} style={{ color: '#3b82f6' } as React.CSSProperties} />
@@ -536,9 +536,9 @@ export default function PaymentsContent() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Payment Type</label>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Payment type</label>
               <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value as PaymentRecord['type'], provider: e.target.value === 'mobile_money' ? 'mtn_ug' : 'Stanbic Bank' }))} className="input-field w-full text-sm">
-                <option value="mobile_money">Mobile Money</option>
+                <option value="mobile_money">Mobile money</option>
                 <option value="visa">Visa/Card</option>
               </select>
             </div>
@@ -559,7 +559,7 @@ export default function PaymentsContent() {
             </div>
             {form.type === 'mobile_money' && (
               <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Customer Phone</label>
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Customer phone</label>
                 <input type="tel" value={form.customerPhone ?? ''} onChange={e => setForm(f => ({ ...f, customerPhone: e.target.value }))} className="input-field w-full text-sm" placeholder="+256 7XX XXX XXX" />
               </div>
             )}
@@ -611,7 +611,7 @@ export default function PaymentsContent() {
         </div>
       </Modal>
 
-      {/* Delete Confirm */}
+      {/* Delete confirm */}
       <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Transaction" size="sm">
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Delete this payment transaction? This cannot be undone.</p>
         <div className="flex justify-end gap-3">

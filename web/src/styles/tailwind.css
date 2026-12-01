@@ -113,12 +113,13 @@
     box-shadow: 0 0 0 1px rgba(0,212,160,0.2), 0 4px 24px rgba(0,212,160,0.1);
   }
 
+  /* An alert card says so with a plain ring: a halo is decoration (CLAUDE.md). */
   .glow-warning {
-    box-shadow: 0 0 0 1px rgba(245,158,11,0.2), 0 4px 24px rgba(245,158,11,0.1);
+    box-shadow: inset 0 0 0 1px rgba(245,158,11,0.45);
   }
 
   .glow-danger {
-    box-shadow: 0 0 0 1px rgba(244,63,94,0.2), 0 4px 24px rgba(244,63,94,0.1);
+    box-shadow: inset 0 0 0 1px rgba(244,63,94,0.5);
   }
 
   .scrollbar-thin {

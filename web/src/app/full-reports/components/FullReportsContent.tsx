@@ -66,18 +66,18 @@ function fmt(n: number, dec = 0) { return n.toLocaleString('en-UG', { minimumFra
 function fmtUGX(n: number) { return `${cur()} ` + fmt(n, moneyPlaces()); }
 
 const reportMenu: { key: ReportType; label: string; icon: string; group: string; description: string }[] = [
-  { key: 'daily', label: 'Daily Statement', icon: 'CalendarDaysIcon', group: 'Statements', description: 'Full daily sales, payments & reconciliation' },
-  { key: 'weekly', label: 'Weekly Summary', icon: 'CalendarIcon', group: 'Statements', description: '7-day aggregated performance overview' },
-  { key: 'monthly', label: 'Monthly Report', icon: 'ChartBarIcon', group: 'Statements', description: 'Monthly totals, trends and comparisons' },
-  { key: 'shift', label: 'Shift Reports', icon: 'ClipboardDocumentCheckIcon', group: 'Statements', description: 'Per-shift closure statements' },
-  { key: 'gainloss', label: 'Gain / Loss', icon: 'ArrowTrendingUpIcon', group: 'Stock', description: 'Daily & cumulative stock gain/loss analysis' },
-  { key: 'stock', label: 'Stock Movement', icon: 'BeakerIcon', group: 'Stock', description: 'Opening, received, sold, closing stock' },
-  { key: 'dipping', label: 'Dipping Report', icon: 'BeakerIcon', group: 'Stock', description: 'Tank dipping records and variances' },
-  { key: 'expenses', label: 'Expenses Report', icon: 'ReceiptRefundIcon', group: 'Finance', description: 'All operational expenses by category' },
-  { key: 'credit', label: 'Credit Statement', icon: 'UserGroupIcon', group: 'Finance', description: 'Credit customer balances and transactions' },
-  { key: 'payments', label: 'Payments Breakdown', icon: 'CreditCardIcon', group: 'Finance', description: 'Mobile money, Visa, cash breakdown' },
-  { key: 'variances', label: 'Variances Report', icon: 'AdjustmentsHorizontalIcon', group: 'Analysis', description: 'Meter vs dipping variances per grade' },
-  { key: 'pump', label: 'Pump Performance', icon: 'BoltIcon', group: 'Analysis', description: 'Pump uptime, litres, transactions, revenue' },
+  { key: 'daily', label: 'Daily statement', icon: 'CalendarDaysIcon', group: 'Statements', description: 'Full daily sales, payments & reconciliation' },
+  { key: 'weekly', label: 'Weekly summary', icon: 'CalendarIcon', group: 'Statements', description: '7-day aggregated performance overview' },
+  { key: 'monthly', label: 'Monthly report', icon: 'ChartBarIcon', group: 'Statements', description: 'Monthly totals, trends and comparisons' },
+  { key: 'shift', label: 'Shift reports', icon: 'ClipboardDocumentCheckIcon', group: 'Statements', description: 'Per-shift closure statements' },
+  { key: 'gainloss', label: 'Gain / loss', icon: 'ArrowTrendingUpIcon', group: 'Stock', description: 'Daily & cumulative stock gain/loss analysis' },
+  { key: 'stock', label: 'Stock movement', icon: 'BeakerIcon', group: 'Stock', description: 'Opening, received, sold, closing stock' },
+  { key: 'dipping', label: 'Dipping report', icon: 'BeakerIcon', group: 'Stock', description: 'Tank dipping records and variances' },
+  { key: 'expenses', label: 'Expenses report', icon: 'ReceiptRefundIcon', group: 'Finance', description: 'All operational expenses by category' },
+  { key: 'credit', label: 'Credit statement', icon: 'UserGroupIcon', group: 'Finance', description: 'Credit customer balances and transactions' },
+  { key: 'payments', label: 'Payments breakdown', icon: 'CreditCardIcon', group: 'Finance', description: 'Mobile money, Visa, cash breakdown' },
+  { key: 'variances', label: 'Variances report', icon: 'AdjustmentsHorizontalIcon', group: 'Analysis', description: 'Meter vs dipping variances per grade' },
+  { key: 'pump', label: 'Pump performance', icon: 'BoltIcon', group: 'Analysis', description: 'Pump uptime, litres, transactions, revenue' },
 ];
 
 const groups = ['Statements', 'Stock', 'Finance', 'Analysis'];
@@ -111,7 +111,7 @@ function TableWrapper({ children }: { children: React.ReactNode }) {
     <div
       className="rounded-2xl overflow-hidden"
       style={{
-        background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)',
+        background: 'var(--card)',
         border: '1px solid rgba(255,255,255,0.06)',
         boxShadow: '0 4px 24px rgba(0,0,0,0.4)',
       }}
@@ -307,13 +307,7 @@ export default function FullReportsContent() {
       {/* ── Page Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div
-              className="w-1 h-6 rounded-full"
-              style={{ background: 'linear-gradient(180deg, var(--primary) 0%, #007A5C 100%)' }}
-            />
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Reports & Statements</h1>
-          </div>
+          <h1 className="text-2xl font-bold text-foreground tracking-tight mb-1">Reports and statements</h1>
           <p className="text-sm pl-3" style={{ color: 'var(--muted-foreground)' }}>
             Daily, weekly, monthly statements — stock, payments, expenses, gain/loss and more
           </p>
@@ -354,7 +348,7 @@ export default function FullReportsContent() {
                 <div className="flex items-center gap-2 mb-2 px-1">
                   <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} />
                   <p
-                    className="text-xs font-bold uppercase tracking-widest"
+                    className="text-xs font-bold"
                     style={{ color: 'rgba(100,116,139,0.7)', letterSpacing: '0.12em' }}
                   >
                     {group}
@@ -371,10 +365,9 @@ export default function FullReportsContent() {
                         style={
                           isActive
                             ? {
-                                background: `linear-gradient(135deg, ${color}18 0%, ${color}0A 100%)`,
+                                background: `${color}14`,
                                 color,
                                 border: `1px solid ${color}25`,
-                                boxShadow: `0 2px 8px ${color}15`,
                               }
                             : {
                                 color: 'var(--muted-foreground)',
@@ -399,7 +392,7 @@ export default function FullReportsContent() {
           <div
             className="rounded-2xl p-4"
             style={{
-              background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)',
+              background: 'var(--card)',
               border: '1px solid rgba(255,255,255,0.06)',
               boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
             }}
@@ -421,7 +414,7 @@ export default function FullReportsContent() {
                     className="input-field py-2 px-3 text-xs w-auto"
                     style={{ minWidth: 140 }}
                   >
-                    <option value="all">All Sites</option>
+                    <option value="all">All sites</option>
                     {SITES.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
                 )}
@@ -448,23 +441,23 @@ export default function FullReportsContent() {
           {(activeReport === 'daily' || activeReport === 'weekly' || activeReport === 'monthly') && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {[
-                { label: 'Total Sales', value: fmtUGX(totals.totalSales), color: '#00D4A0', icon: 'BanknotesIcon', sub: `${filteredDaily.length} records` },
-                { label: 'Mobile Money', value: fmtUGX(totals.mobileMoney), color: '#F59E0B', icon: 'DevicePhoneMobileIcon', sub: `${fmt((totals.mobileMoney / (totals.totalSales || 1)) * 100, 1)}% of sales` },
-                { label: 'Litres Sold', value: `${fmt(totals.litresSold)} L`, color: '#60A5FA', icon: 'BeakerIcon', sub: 'Total dispensed' },
+                { label: 'Total sales', value: fmtUGX(totals.totalSales), color: '#00D4A0', icon: 'BanknotesIcon', sub: `${filteredDaily.length} records` },
+                { label: 'Mobile money', value: fmtUGX(totals.mobileMoney), color: '#F59E0B', icon: 'DevicePhoneMobileIcon', sub: `${fmt((totals.mobileMoney / (totals.totalSales || 1)) * 100, 1)}% of sales` },
+                { label: 'Litres sold', value: `${fmt(totals.litresSold)} L`, color: '#60A5FA', icon: 'BeakerIcon', sub: 'Total dispensed' },
                 { label: 'Net Gain/Loss', value: `${totals.gainLoss >= 0 ? '+' : ''}${fmt(totals.gainLoss, 2)} L`, color: totals.gainLoss >= 0 ? '#00D4A0' : '#F43F5E', icon: 'ArrowTrendingUpIcon', sub: 'Stock variance' },
               ].map((c, idx) => (
                 <div
                   key={c.label}
                   className={`relative overflow-hidden rounded-2xl p-4 fade-in stagger-${idx + 1}`}
                   style={{
-                    background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)',
+                    background: 'var(--card)',
                     border: `1px solid ${c.color}20`,
                     boxShadow: `0 4px 20px rgba(0,0,0,0.3), 0 0 0 1px ${c.color}10`,
                   }}
                 >
                   <div className="absolute -top-6 -right-6 w-20 h-20 rounded-full opacity-10 blur-xl" style={{ backgroundColor: c.color }} />
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--muted-foreground)', letterSpacing: '0.1em' }}>{c.label}</span>
+                    <span className="text-xs font-semibold" style={{ color: 'var(--muted-foreground)', letterSpacing: '0.1em' }}>{c.label}</span>
                     <div className="w-7 h-7 rounded-xl flex items-center justify-center" style={{ background: `${c.color}15`, border: `1px solid ${c.color}25` }}>
                       <Icon name={c.icon as Parameters<typeof Icon>[0]['name']} size={13} style={{ color: c.color } as React.CSSProperties} />
                     </div>
@@ -783,7 +776,7 @@ export default function FullReportsContent() {
             <div
               className="rounded-2xl p-10 text-center"
               style={{
-                background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)',
+                background: 'var(--card)',
                 border: '1px solid rgba(255,255,255,0.06)',
               }}
             >
@@ -793,7 +786,7 @@ export default function FullReportsContent() {
               >
                 <Icon name="ClipboardDocumentCheckIcon" size={28} className="text-primary" />
               </div>
-              <h3 className="text-base font-bold text-foreground mb-2">Shift Closure Reports</h3>
+              <h3 className="text-base font-bold text-foreground mb-2">Shift closure reports</h3>
               <p className="text-sm mb-6 max-w-sm mx-auto" style={{ color: 'var(--muted-foreground)' }}>
                 Detailed per-shift statements are available in the dedicated Shift Reports section.
               </p>
@@ -802,7 +795,7 @@ export default function FullReportsContent() {
                 className="btn-primary inline-flex"
               >
                 <Icon name="ArrowTopRightOnSquareIcon" size={14} />
-                Open Shift Reports
+                Open shift reports
               </a>
             </div>
           )}

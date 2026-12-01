@@ -235,18 +235,18 @@ export default function PumpAttendantsContent() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Pump Attendants</h1>
+          <h1 className="text-2xl font-bold text-foreground">Pump attendants</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Manage attendants and assign them to specific nozzles</p>
         </div>
-        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #007A5C 100%)' }}>
-          <Icon name="PlusIcon" size={16} />Add Attendant
+        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+          <Icon name="PlusIcon" size={16} />Add attendant
         </button>
       </div>
 
-      {/* Summary Cards */}
+      {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Attendants', value: attendants.length, icon: 'UsersIcon', color: '#3b82f6' },
+          { label: 'Total attendants', value: attendants.length, icon: 'UsersIcon', color: '#3b82f6' },
           { label: 'Active', value: attendants.filter(a => a.status === 'active').length, icon: 'CheckCircleIcon', color: '#22c55e' },
           { label: 'Inactive', value: attendants.filter(a => a.status === 'inactive').length, icon: 'XCircleIcon', color: '#ef4444' },
           { label: 'Unassigned', value: attendants.filter(a => a.assignedNozzles.length === 0).length, icon: 'ExclamationCircleIcon', color: '#f59e0b' },
@@ -277,12 +277,12 @@ export default function PumpAttendantsContent() {
           </span>
         ) : (
           <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={siteFilter} onChange={e => setSiteFilter(e.target.value)}>
-            <option value="all">All Sites</option>
+            <option value="all">All sites</option>
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
         <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-          <option value="all">All Status</option>
+          <option value="all">All status</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
         </select>
@@ -384,7 +384,7 @@ export default function PumpAttendantsContent() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Join Date</label>
+                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Join date</label>
                   <input type="date" className={inputCls} style={inputStyle} value={form.joinDate} onChange={e => setForm(p => ({ ...p, joinDate: e.target.value }))} />
                 </div>
                 <div>

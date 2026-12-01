@@ -323,18 +323,18 @@ export default function ProductsContent() {
           <h1 className="text-2xl font-bold text-foreground">Products</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Manage all products, fuel grades, and stock items</p>
         </div>
-        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #007A5C 100%)' }}>
-          <Icon name="PlusIcon" size={16} />Add Product
+        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+          <Icon name="PlusIcon" size={16} />Add product
         </button>
       </div>
 
-      {/* Summary Cards */}
+      {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Products', value: products.length, icon: 'ArchiveBoxIcon', color: '#3b82f6' },
+          { label: 'Total products', value: products.length, icon: 'ArchiveBoxIcon', color: '#3b82f6' },
           { label: 'Active', value: products.filter(p => p.status === 'active').length, icon: 'CheckCircleIcon', color: '#22c55e' },
-          { label: 'Low Stock', value: lowStock, icon: 'ExclamationTriangleIcon', color: '#f59e0b' },
-          { label: 'Stock Value', value: `${cur()} ${(totalValue / 1000000).toFixed(1)}M`, icon: 'BanknotesIcon', color: '#8b5cf6' },
+          { label: 'Low stock', value: lowStock, icon: 'ExclamationTriangleIcon', color: '#f59e0b' },
+          { label: 'Stock value', value: `${cur()} ${(totalValue / 1000000).toFixed(1)}M`, icon: 'BanknotesIcon', color: '#8b5cf6' },
         ].map(card => (
           <div key={card.label} className="rounded-2xl p-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <div className="flex items-center gap-3">
@@ -357,11 +357,11 @@ export default function ProductsContent() {
           <input className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} placeholder="Search by name or SKU..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
-          <option value="all">All Categories</option>
+          <option value="all">All categories</option>
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
         <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-          <option value="all">All Status</option>
+          <option value="all">All status</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
         </select>
@@ -473,11 +473,11 @@ export default function ProductsContent() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Stock Qty</label>
+                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Stock qty</label>
                   <input type="number" className={inputCls} style={inputStyle} value={form.stockQty} onChange={e => setForm(p => ({ ...p, stockQty: Number(e.target.value) }))} min={0} />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Reorder Level</label>
+                  <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Reorder level</label>
                   <input type="number" className={inputCls} style={inputStyle} value={form.reorderLevel} onChange={e => setForm(p => ({ ...p, reorderLevel: Number(e.target.value) }))} min={0} />
                 </div>
               </div>

@@ -300,7 +300,7 @@ export default function SiteOperationsContent() {
 
 
   const tabs: { key: typeof activeTab; label: string; badge?: number }[] = [
-    { key: 'overview', label: 'Operations Overview' },
+    { key: 'overview', label: 'Operations overview' },
     { key: 'alerts', label: 'Alerts', badge: openAlertsCount },
   ];
 
@@ -325,7 +325,7 @@ export default function SiteOperationsContent() {
 
   return (
     <div className="space-y-6 fade-in">
-      {/* Site Header */}
+      {/* Site header */}
       <div
         className="card p-5"
         style={{ borderColor: siteData.status === 'fault' ? 'rgba(245,158,11,0.3)' : siteData.status === 'active' ? 'rgba(0,212,160,0.2)' : 'var(--border)', backgroundColor: 'var(--card)' }}
@@ -389,11 +389,11 @@ export default function SiteOperationsContent() {
                 ['Shift', 'Opened', 'Closed', 'State', 'Litres', `Revenue (${cur()})`],
                 shiftSales.map((x) => [shiftName(x), x.openedAt, x.closedAt ?? '', x.state, x.litres, x.revenue]))}>
               <Icon name="ArrowDownTrayIcon" size={15} />
-              Export Report
+              Export report
             </button>
             <button className="btn-primary text-sm" onClick={() => router.push('/inventory/deliveries')}>
               <Icon name="TruckIcon" size={15} />
-              Book a Delivery
+              Book a delivery
             </button>
           </div>
         </div>
@@ -427,16 +427,16 @@ export default function SiteOperationsContent() {
         ))}
       </div>
 
-      {/* Overview Tab */}
+      {/* Overview tab */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
           {/* KPI Row */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               { label: 'Today\'s Revenue', value: `${cur()} ${fmt(totalRevToday)}`, icon: 'BanknotesIcon', color: 'var(--primary)' },
-              { label: 'Litres Dispensed', value: `${(totalLitresToday / 1000).toFixed(1)}k L`, icon: 'BeakerIcon', color: '#60A5FA' },
-              { label: 'Active Pumps', value: `${activePumpsCount} / ${pumps.length}`, icon: 'BoltIcon', color: '#A78BFA' },
-              { label: 'Open Alerts', value: String(openAlertsCount), icon: 'BellAlertIcon', color: openAlertsCount > 0 ? '#F59E0B' : 'var(--primary)' },
+              { label: 'Litres dispensed', value: `${(totalLitresToday / 1000).toFixed(1)}k L`, icon: 'BeakerIcon', color: '#60A5FA' },
+              { label: 'Active pumps', value: `${activePumpsCount} / ${pumps.length}`, icon: 'BoltIcon', color: '#A78BFA' },
+              { label: 'Open alerts', value: String(openAlertsCount), icon: 'BellAlertIcon', color: openAlertsCount > 0 ? '#F59E0B' : 'var(--primary)' },
             ].map((kpi) => (
               <div
                 key={`kpi-${kpi.label}`}
@@ -453,7 +453,7 @@ export default function SiteOperationsContent() {
             ))}
           </div>
 
-          {/* Pumps Grid */}
+          {/* Pumps grid */}
           <div>
             <h2 className="text-sm font-semibold text-foreground mb-3">Pumps</h2>
             {pumps.length === 0 && (
@@ -563,7 +563,7 @@ export default function SiteOperationsContent() {
                         <p className="font-mono-nums font-semibold text-foreground">{fmt(tank.capacityLitres)} L</p>
                       </div>
                       <div>
-                        <p style={{ color: 'var(--muted-foreground)' }}>Hrs to Empty</p>
+                        <p style={{ color: 'var(--muted-foreground)' }}>Hrs to empty</p>
                         <p className="font-mono-nums font-semibold" style={{ color: tank.status === 'critical' ? 'var(--status-fault)' : 'var(--foreground)' }}>
                           {tank.hoursToEmpty == null ? '—' : `${tank.hoursToEmpty.toFixed(1)}h`}
                         </p>
@@ -592,7 +592,7 @@ export default function SiteOperationsContent() {
         </div>
       )}
 
-      {/* Transactions Tab */}
+      {/* Transactions tab */}
       {activeTab === 'alerts' && (
         <div className="space-y-3">
           {alerts.length === 0 && (

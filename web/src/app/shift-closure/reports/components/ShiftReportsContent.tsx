@@ -231,9 +231,9 @@ export default function ShiftReportsContent() {
   }, [filtered, showToast]);
 
   const reportTabs = [
-    { key: 'summary', label: 'Shift Summary', icon: 'TableCellsIcon' },
-    { key: 'gainloss', label: 'Gain / Loss', icon: 'ArrowTrendingUpIcon' },
-    { key: 'sales', label: 'Sales & Payments', icon: 'CreditCardIcon' },
+    { key: 'summary', label: 'Shift summary', icon: 'TableCellsIcon' },
+    { key: 'gainloss', label: 'Gain / loss', icon: 'ArrowTrendingUpIcon' },
+    { key: 'sales', label: 'Sales & payments', icon: 'CreditCardIcon' },
     { key: 'variances', label: 'Variances', icon: 'AdjustmentsHorizontalIcon' },
     { key: 'statement', label: 'Statement', icon: 'DocumentTextIcon' },
   ] as const;
@@ -262,11 +262,11 @@ export default function ShiftReportsContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Link href="/shift-closure" className="text-sm hover:underline" style={{ color: 'var(--muted-foreground)' }}>Shift Closure</Link>
+            <Link href="/shift-closure" className="text-sm hover:underline" style={{ color: 'var(--muted-foreground)' }}>Shift closure</Link>
             <Icon name="ChevronRightIcon" size={14} style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
             <span className="text-sm font-medium text-foreground">Reports</span>
           </div>
-          <h1 className="text-2xl font-bold text-foreground">Shift Closure Reports</h1>
+          <h1 className="text-2xl font-bold text-foreground">Shift closure reports</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>
             Full statements, gain/loss analysis, variances and payment breakdowns
           </p>
@@ -288,11 +288,11 @@ export default function ShiftReportsContent() {
       {/* KPI Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
-          { label: 'Total Shifts', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: 'var(--primary)' },
-          { label: 'Total Sales', value: fmtUgx(totals.totalSales), icon: 'BanknotesIcon', color: '#22c55e' },
+          { label: 'Total shifts', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: 'var(--primary)' },
+          { label: 'Total sales', value: fmtUgx(totals.totalSales), icon: 'BanknotesIcon', color: '#22c55e' },
           { label: 'Due after discounts', value: fmtUgx(totals.totalSales - totals.discounts - totals.agreed), icon: 'ReceiptPercentIcon', color: '#3b82f6' },
           { label: 'Cumul. Gain/Loss', value: fmtL(Math.abs(totals.gainLoss)), icon: totals.gainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444', suffix: totals.gainLoss >= 0 ? 'GAIN' : 'LOSS' },
-          { label: 'Total Shorts', value: fmtUgx(totals.short), icon: 'ExclamationTriangleIcon', color: totals.short > 0 ? '#ef4444' : '#22c55e' },
+          { label: 'Total shorts', value: fmtUgx(totals.short), icon: 'ExclamationTriangleIcon', color: totals.short > 0 ? '#ef4444' : '#22c55e' },
         ].map((card) => (
           <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
@@ -335,7 +335,7 @@ export default function ShiftReportsContent() {
             onChange={(e) => setSelectedShift(e.target.value)}
             className="input-field py-1.5 px-3 text-xs appearance-none cursor-pointer pr-7"
           >
-            <option value="all">All Shifts</option>
+            <option value="all">All shifts</option>
             <option value="day">Day</option>
             <option value="mid">Mid</option>
             <option value="night">Night</option>
@@ -601,8 +601,8 @@ export default function ShiftReportsContent() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {[
               { label: 'Meter vs Dip Variance', value: totals.gainLoss, unit: 'L', desc: 'Electronic meter sales vs tank dip consumed', icon: 'BeakerIcon' },
-              { label: 'Total Cash Shorts', value: -totals.short, unit: `${cur()} `, desc: 'Expected vs actual cash collected', icon: 'ExclamationTriangleIcon' },
-              { label: 'Discount Variance', value: totals.discounts, unit: `${cur()} `, desc: 'Total discounts applied this period', icon: 'TagIcon' },
+              { label: 'Total cash shorts', value: -totals.short, unit: `${cur()} `, desc: 'Expected vs actual cash collected', icon: 'ExclamationTriangleIcon' },
+              { label: 'Discount variance', value: totals.discounts, unit: `${cur()} `, desc: 'Total discounts applied this period', icon: 'TagIcon' },
             ].map((v) => (
               <div key={v.label} className="rounded-xl border p-5" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-2 mb-3">
@@ -668,19 +668,19 @@ export default function ShiftReportsContent() {
           <div className="px-5 py-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2">
               <Icon name="DocumentTextIcon" size={16} style={{ color: 'var(--primary)' } as React.CSSProperties} />
-              <h3 className="text-sm font-semibold text-foreground">Shift Closure Statement</h3>
+              <h3 className="text-sm font-semibold text-foreground">Shift closure statement</h3>
             </div>
             <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{filtered.length} shift(s)</span>
           </div>
           <div className="p-6 space-y-6 max-w-2xl">
-            {/* Sales Summary */}
+            {/* Sales summary */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--muted-foreground)' }}>Sales Summary</p>
+              <p className="text-xs font-bold mb-3" style={{ color: 'var(--muted-foreground)' }}>Sales summary</p>
               <div className="space-y-2">
                 {[
-                  { label: 'Gross Sales', value: totals.totalSales, bold: false },
+                  { label: 'Gross sales', value: totals.totalSales, bold: false },
                   { label: 'Less: Discounts', value: -totals.discounts, bold: false, color: '#ef4444' },
-                  { label: 'Net Sales', value: totals.totalSales - totals.discounts, bold: true },
+                  { label: 'Net sales', value: totals.totalSales - totals.discounts, bold: true },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between py-1.5" style={{ borderBottom: '1px dashed var(--border)' }}>
                     <span className={`text-sm ${row.bold ? 'font-bold' : ''} text-foreground`}>{row.label}</span>
@@ -692,9 +692,9 @@ export default function ShiftReportsContent() {
               </div>
             </div>
 
-            {/* Payment Reconciliation */}
+            {/* Payment reconciliation */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--muted-foreground)' }}>Payment Reconciliation</p>
+              <p className="text-xs font-bold mb-3" style={{ color: 'var(--muted-foreground)' }}>Payment reconciliation</p>
               <div className="space-y-2">
                 {[
                   // Sales, then how they were settled, to the shilling. "Net collected"
@@ -719,13 +719,13 @@ export default function ShiftReportsContent() {
               </div>
             </div>
 
-            {/* Fuel Reconciliation */}
+            {/* Fuel reconciliation */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--muted-foreground)' }}>Fuel Reconciliation</p>
+              <p className="text-xs font-bold mb-3" style={{ color: 'var(--muted-foreground)' }}>Fuel reconciliation</p>
               <div className="space-y-2">
                 {[
                   { label: 'Metered sales', value: totals.elecSales, unit: 'L' },
-                  { label: 'Dip Consumed', value: totals.dipConsumed, unit: 'L' },
+                  { label: 'Dip consumed', value: totals.dipConsumed, unit: 'L' },
                   { label: 'Net Gain / Loss', value: totals.gainLoss, unit: 'L', bold: true, color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
                   { label: 'Value at average cost', value: totals.gainLossValue, unit: `${cur()} `, color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
                 ].map((row) => (
