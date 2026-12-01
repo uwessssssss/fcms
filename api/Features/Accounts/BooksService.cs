@@ -32,6 +32,8 @@ public sealed class LedgerLine
     public decimal? Debit { get; set; }
     public decimal? Credit { get; set; }
     public decimal Balance { get; set; }
+    /// <summary>The screen of the record behind the line (850): a line opens its cause.</summary>
+    public string? Link { get; set; }
 }
 
 /// <summary>One credit customer: their account against the ledger, and its age.</summary>
@@ -81,6 +83,8 @@ public sealed class JournalRow
     public Guid? ReversesId { get; set; }
     public bool Reversed { get; set; }
     public string? PostedBy { get; set; }
+    /// <summary>The screen of the record behind the journal (850).</summary>
+    public string? Link { get; set; }
 }
 
 /// <summary>A line of one journal.</summary>
@@ -196,9 +200,11 @@ public sealed class BooksService
         var conn = await _uow.ConnectionAsync(ct);
         return (await conn.QueryAsync<LedgerLine>(new CommandDefinition(
             """
-            SELECT posting_date AS PostingDate, event_at AS EventAt, journal_id AS JournalId, source AS Source,
-                   memo AS Memo, party AS Party, qty AS Qty, debit AS Debit, credit AS Credit, balance AS Balance
-              FROM fn_gl_account_ledger(@code, @from::date, @to::date, @site)
+            SELECT l.posting_date AS PostingDate, l.event_at AS EventAt, l.journal_id AS JournalId, l.source AS Source,
+                   l.memo AS Memo, l.party AS Party, l.qty AS Qty, l.debit AS Debit, l.credit AS Credit, l.balance AS Balance,
+                   fn_gl_source_link(j.source, j.source_id) AS Link
+              FROM fn_gl_account_ledger(@code, @from::date, @to::date, @site) l
+              LEFT JOIN gl_journal j ON j.id = l.journal_id
             """,
             new { code, from = from.ToDateTime(TimeOnly.MinValue), to = to.ToDateTime(TimeOnly.MinValue), site = s },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
@@ -250,7 +256,8 @@ public sealed class BooksService
                    (SELECT SUM(amount) FROM gl_line l WHERE l.journal_id = j.id AND l.amount > 0) AS Total,
                    j.reverses_id AS ReversesId,
                    EXISTS (SELECT 1 FROM gl_journal r WHERE r.reverses_id = j.id) AS Reversed,
-                   st.full_name AS PostedBy
+                   st.full_name AS PostedBy,
+                   fn_gl_source_link(j.source, j.source_id) AS Link
               FROM gl_journal j LEFT JOIN staff st ON st.id = j.posted_by
              WHERE j.posting_date BETWEEN @from AND @to
                AND (@source::text IS NULL OR j.source = @source)

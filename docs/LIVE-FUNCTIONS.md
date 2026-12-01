@@ -92,6 +92,7 @@ copies it -- never an older copy.
 | `fn_gl_post_supplier_payment` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_reverse_internal` | function | `650_security_hardening.sql` | 1 |
 | `fn_gl_seed_chart` | function | `610_general_ledger.sql` | 1 |
+| `fn_gl_source_link` | function | `850_books_links.sql` | 1 |
 | `fn_gl_tank_avg` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_tank_qty` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_trial_balance` | function | `620_books_reports.sql` | 1 |

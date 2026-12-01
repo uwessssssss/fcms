@@ -1216,6 +1216,8 @@ export interface LedgerLine {
   debit: number | null;
   credit: number | null;
   balance: number;
+  /** The screen of the record behind the line: a line opens its cause. */
+  link: string | null;
 }
 export interface ReceivableRow {
   customerId: string;
@@ -1256,6 +1258,8 @@ export interface JournalRow {
   reversesId: string | null;
   reversed: boolean;
   postedBy: string | null;
+  /** The screen of the record behind the journal. */
+  link: string | null;
 }
 export interface JournalLineRow {
   code: string;
@@ -1391,4 +1395,33 @@ export interface TransporterChoice {
   id: string;
   name: string;
   phone: string | null;
+}
+
+/** An invoice or a payment on a supplier's account, and the balance owed after it. */
+export interface SupplierStatementLine {
+  onDate: string;
+  kind: string;
+  reference: string;
+  billed: number;
+  paid: number;
+  balance: number;
+  due: string | null;
+}
+
+/** A received delivery no supplier invoice has claimed yet. */
+export interface UninvoicedDelivery {
+  deliveryId: string;
+  deliveryNoteNo: string;
+  deliveredOn: string;
+  value: number;
+}
+
+/** One supplier's account (GET /api/accounts/suppliers/{id}/statement). */
+export interface SupplierStatement {
+  supplierId: string;
+  code: string;
+  name: string;
+  contact: string | null;
+  lines: SupplierStatementLine[];
+  uninvoiced: UninvoicedDelivery[];
 }

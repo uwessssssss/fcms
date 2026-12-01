@@ -178,6 +178,55 @@ public sealed class AccountsService
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
+    /// <summary>
+    /// One supplier's account, in date order: each invoice (what they billed)
+    /// and each payment (what was paid), with the running balance owed -- the
+    /// figures the balances above add up. Deliveries not yet invoiced follow.
+    /// A station sees its own site's; head office the company's.
+    /// </summary>
+    public async Task<SupplierStatement> SupplierStatementAsync(Guid supplierId, CancellationToken ct)
+    {
+        if (!_user.Can("report.view"))
+            throw new DomainException("FORBIDDEN", "This needs report.view.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        var site = CompanyWide.Contains(_user.Role) ? (Guid?)null : _user.SiteId;
+        var head = await conn.QuerySingleOrDefaultAsync<SupplierStatement>(new CommandDefinition(
+            "SELECT id AS SupplierId, code AS Code, name AS Name, contact AS Contact FROM supplier WHERE id = @supplierId",
+            new { supplierId }, transaction: _uow.Transaction, cancellationToken: ct))
+            ?? throw new DomainException("NOT_FOUND", "There is no such supplier.", 404);
+        head.SetLines((await conn.QueryAsync<SupplierStatementLine>(new CommandDefinition(
+            """
+            SELECT x.on_date::text AS OnDate, x.kind AS Kind, x.reference AS Reference,
+                   x.billed AS Billed, x.paid AS Paid,
+                   SUM(x.billed - x.paid) OVER (ORDER BY x.on_date, x.seq, x.reference) AS Balance,
+                   x.due AS Due
+              FROM (
+                SELECT i.invoice_date AS on_date, 1 AS seq, 'Invoice' AS kind, i.invoice_no AS reference,
+                       i.amount AS billed, 0::numeric AS paid, i.due_date::text AS due
+                  FROM supplier_invoice i
+                 WHERE i.supplier_id = @supplierId AND (@site::uuid IS NULL OR i.site_id = @site)
+                UNION ALL
+                SELECT p.paid_on, 2, 'Payment', COALESCE(p.reference, p.method), 0, p.amount, NULL
+                  FROM supplier_payment p
+                 WHERE p.supplier_id = @supplierId AND (@site::uuid IS NULL OR p.site_id = @site)
+              ) x
+             ORDER BY x.on_date, x.seq, x.reference
+            """, new { supplierId, site }, transaction: _uow.Transaction, cancellationToken: ct))).ToList());
+        head.SetUninvoiced((await conn.QueryAsync<UninvoicedDelivery>(new CommandDefinition(
+            """
+            SELECT d.id AS DeliveryId, d.delivery_note_no AS DeliveryNoteNo,
+                   fn_business_date(d.site_id, COALESCE(d.decant_ended_at, d.arrived_at))::text AS DeliveredOn,
+                   SUM(round(dl.loaded_litres * COALESCE(dl.unit_cost, 0), 2)) AS Value
+              FROM delivery d JOIN delivery_line dl ON dl.delivery_id = d.id
+             WHERE d.supplier_id = @supplierId AND d.status = 'RECEIVED'
+               AND (@site::uuid IS NULL OR d.site_id = @site)
+               AND NOT EXISTS (SELECT 1 FROM supplier_invoice_delivery sid WHERE sid.delivery_id = d.id)
+             GROUP BY d.id
+             ORDER BY 3
+            """, new { supplierId, site }, transaction: _uow.Transaction, cancellationToken: ct))).ToList());
+        return head;
+    }
+
     public async Task<Guid> RecordInvoiceAsync(RecordInvoice r, CancellationToken ct)
     {
         Require("banking.record");
@@ -509,6 +558,8 @@ public static class AccountsEndpoints
             return Results.Ok(new { approved = true });
         });
 
+        g.MapGet("/suppliers/{id:guid}/statement", async (Guid id, AccountsService s, CancellationToken ct) =>
+            Results.Ok(await s.SupplierStatementAsync(id, ct)));
         g.MapGet("/suppliers", async (AccountsService s, CancellationToken ct) =>
             Results.Ok(await s.SuppliersAsync(ct)));
 
@@ -523,4 +574,42 @@ public static class AccountsEndpoints
                                       CancellationToken ct) =>
             Results.Ok(await s.StatementAsync(from, to, ct)));
     }
+}
+
+/// <summary>One supplier's account: invoices and payments in date order, and deliveries not yet invoiced.</summary>
+public sealed class SupplierStatement
+{
+    public Guid SupplierId { get; set; }
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? Contact { get; set; }
+    /// <summary>Filled from a second query.</summary>
+    public IReadOnlyList<SupplierStatementLine> Lines => _lines;
+    private IReadOnlyList<SupplierStatementLine> _lines = Array.Empty<SupplierStatementLine>();
+    internal void SetLines(IReadOnlyList<SupplierStatementLine> l) => _lines = l;
+    /// <summary>Received deliveries no invoice has claimed yet: owed, not yet billed.</summary>
+    public IReadOnlyList<UninvoicedDelivery> Uninvoiced => _uninvoiced;
+    private IReadOnlyList<UninvoicedDelivery> _uninvoiced = Array.Empty<UninvoicedDelivery>();
+    internal void SetUninvoiced(IReadOnlyList<UninvoicedDelivery> u) => _uninvoiced = u;
+}
+
+/// <summary>An invoice or a payment, and the balance owed after it.</summary>
+public sealed class SupplierStatementLine
+{
+    public string OnDate { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public string Reference { get; set; } = "";
+    public decimal Billed { get; set; }
+    public decimal Paid { get; set; }
+    public decimal Balance { get; set; }
+    public string? Due { get; set; }
+}
+
+/// <summary>A received delivery no supplier invoice has claimed.</summary>
+public sealed class UninvoicedDelivery
+{
+    public Guid DeliveryId { get; set; }
+    public string DeliveryNoteNo { get; set; } = "";
+    public string DeliveredOn { get; set; } = "";
+    public decimal Value { get; set; }
 }

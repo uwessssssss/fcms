@@ -305,6 +305,68 @@ try {
     await ctx.close();
   }
 
+  // ---- 6. the books drill down: figure -> ledger -> the record behind it ------------
+  {
+    const { ctx, page } = await signIn('HO01', '10.70.0.6');
+    const num = (t) => { const m = String(t).replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; };
+    // The transporters' account: each line is a truck that delivered short.
+    await go(page, '/books?account=1180');
+    const ledgerRow = page.locator('main table tbody tr[data-opens]').first();
+    await ledgerRow.waitFor({ timeout: 6000 }).catch(() => undefined);
+    if (!(await ledgerRow.count())) {
+      // The ledger opens on this month; the demo's trucks may be last month's.
+      await page.locator('main input[type="date"]').first().fill(new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10));
+      await ledgerRow.waitFor({ timeout: 8000 }).catch(() => undefined);
+    }
+    if (await ledgerRow.count()) {
+      await ledgerRow.locator('td').first().click();
+      await settle(page);
+      check('a ledger line opens the delivery behind it', /\/inventory\/deliveries\?delivery=/.test(page.url()), page.url().replace(BASE, ''));
+      await page.locator('[role="dialog"]').first().waitFor({ timeout: 8000 }).catch(() => undefined);
+      check('and the delivery opens, from whatever month it was in', await page.locator('[role="dialog"]').count() > 0);
+    } else check('the transporters\' account has lines', false);
+
+    // The profit and loss: a line opens its account's ledger.
+    await go(page, '/books?tab=pl');
+    const plLine = page.locator('main [data-opens][aria-label*="open its ledger"]').first();
+    await plLine.waitFor({ timeout: 10000 }).catch(() => undefined);
+    if (await plLine.count()) {
+      const label = (await plLine.getAttribute('aria-label')) ?? '';
+      await plLine.click();
+      await page.waitForTimeout(500);
+      const code = label.slice(0, 4);
+      check('a profit and loss line opens its ledger', await page.locator('main select').filter({ hasText: 'Account...' }).first().inputValue() === code, label);
+    } else check('the profit and loss draws lines that open', false);
+
+    // A journal opens the record it came from.
+    await go(page, '/books?tab=journals');
+    const jRow = page.locator('main table tbody tr').first();
+    if (await jRow.count()) {
+      await jRow.click();
+      const rec = page.locator('[data-journal-record]');
+      await rec.waitFor({ timeout: 8000 }).catch(() => undefined);
+      check('a journal offers the record it came from', await rec.count() > 0);
+    }
+
+    // A supplier's account: its last balance is the balance in the list, and the database's.
+    await go(page, '/suppliers');
+    const supRow = page.locator('main table tbody tr[data-opens]').first();
+    if (await supRow.count()) {
+      const owedInList = num(await supRow.locator('td').nth(3).innerText());
+      await supRow.locator('td').first().click();
+      const st = page.locator('[data-supplier-statement]');
+      await st.waitFor({ timeout: 8000 }).catch(() => undefined);
+      const id = await st.getAttribute('data-supplier-statement').catch(() => null);
+      const last = await st.locator('tbody tr').last().locator('td').last().innerText().catch(() => '');
+      const db = Number(sql(`SELECT COALESCE((SELECT SUM(amount) FROM supplier_invoice WHERE supplier_id = '${id}'), 0)
+                                   - COALESCE((SELECT SUM(amount) FROM supplier_payment WHERE supplier_id = '${id}'), 0)`));
+      check('a supplier opens its account, ending at the balance owed', Math.abs(num(last) - db) < 1 && Math.abs(owedInList - db) < 1,
+        `statement ${last}, list ${owedInList}, database ${db}`);
+      await page.screenshot({ path: `${OUT}/supplier-statement.png`, fullPage: true });
+    } else check('the suppliers list has rows that open', false);
+    await ctx.close();
+  }
+
   // ---- a station sees only its own site ----------------------------------------
   {
     const { ctx, page } = await signIn('MGR01', '10.70.0.2');

@@ -161,6 +161,9 @@ export default function DeliveriesContent() {
   // The delivery a row or a link (an alert) opens.
   const [openId, setOpenId] = useState<string | null>(null);
   const askedFor = useQueryParam('delivery');
+  // A link to an older record carries its date: start the period there.
+  const askedFrom = useQueryParam('from');
+  useEffect(() => { if (askedFrom) setDateFrom(askedFrom); }, [askedFrom]);
   // Two views of the same trucks: each delivery, and each truck's gains and losses.
   const askedTab = useQueryParam('tab');
   const [tab, setTab] = useState<'deliveries' | 'trucks'>('deliveries');

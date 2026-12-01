@@ -2,6 +2,7 @@
 import { useSort } from '@/lib/useSort';
 import { rowOpen } from '@/lib/rowOpen';
 import DetailDrawer from '@/components/ui/DetailDrawer';
+import { useQueryParam } from '@/lib/useQueryParam';
 import { cur } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
@@ -141,6 +142,16 @@ export default function ExpensesContent() {
     Amount: (e) => e.amount, Payment: (e) => pmLabel[e.paymentMethod], 'Approved By': (e) => e.approvedBy,
   });
   const [openRow, setOpenRow] = useState<Expense | null>(null);
+  // An expense a link asks for (?expense=, e.g. from a ledger line in the books).
+  const askedExpense = useQueryParam('expense');
+  // A link to an older record carries its date: start the period there.
+  const askedFrom = useQueryParam('from');
+  useEffect(() => { if (askedFrom) setFilterDate(askedFrom); }, [askedFrom]);
+  useEffect(() => {
+    if (!askedExpense) return;
+    const hit = expenses.find((e) => e.id === askedExpense);
+    if (hit) setOpenRow(hit);
+  }, [askedExpense, expenses]);
 
   const totalAmount = filtered.reduce((s, e) => s + e.amount, 0);
 

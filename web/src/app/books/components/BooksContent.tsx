@@ -17,6 +17,9 @@ import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import BankReconciliationTab from './BankReconciliation';
 import { useAuth } from '@/context/AuthContext';
+import { useRouter } from 'next/navigation';
+import { rowOpen } from '@/lib/rowOpen';
+import { useQueryParam } from '@/lib/useQueryParam';
 import type {
   AccountRow, ControlRow, JournalRow, JournalLineRow, LedgerLine,
   ProfitAndLoss, ReceivableRow,
@@ -26,6 +29,10 @@ import type {
 // sheet (removed Nov 2026). The ledger stays underneath -- it is what the
 // reconciliations below check the shifts' cash, credit and stock against.
 type Tab = 'recs' | 'bank' | 'ar' | 'pl' | 'journals' | 'ledger';
+/** Open an account's ledger, for a period: every figure in the books leads to its lines. */
+type OpenAccount = (code: string, from?: string, to?: string) => void;
+/** The account in a control's name, e.g. "Bank (1010)". */
+const codeIn = (label: string) => label.match(/\((\d{4})\)/)?.[1] ?? null;
 const TABS: [Tab, string][] = [
   ['recs', 'Reconciliations'], ['bank', 'Bank & mobile money'], ['ar', 'Receivables'], ['pl', 'Profit & loss'],
   ['journals', 'Journals'], ['ledger', 'Account ledger'],
@@ -84,7 +91,7 @@ function Problem({ error }: { error: string }) {
 }
 
 // ---------------------------------------------------------------------------
-function Reconciliations() {
+function Reconciliations({ openAccount }: { openAccount: OpenAccount }) {
   const [asOf, setAsOf] = useState(today());
   const { data, error, busy } = useLoad<ControlRow[]>(`/api/books/controls?asOf=${asOf}`, () => api.get<ControlRow[]>(`/api/books/controls?asOf=${asOf}`));
   const differ = (data ?? []).filter((c) => c.ok === false).length;
@@ -115,7 +122,8 @@ function Reconciliations() {
           </tr></thead>
           <tbody>
             {(data ?? []).map((c, i) => (
-              <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
+              <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}
+                  {...(codeIn(c.control) ? rowOpen(() => openAccount(codeIn(c.control)!, undefined, asOf), `${c.control}: open its ledger`) : {})}>
                 <td className={td + ' font-medium'}>{c.control}</td>
                 <td className={td} style={muted}>{c.detail}</td>
                 <td className={td + ' text-right tabular-nums'}>{c.unit === cur() ? n2(c.ledger) : `${n2(c.ledger)} ${c.unit}`}</td>
@@ -169,6 +177,7 @@ function Closing({ differ }: { differ: number }) {
 
 // ---------------------------------------------------------------------------
 function Receivables() {
+  const router = useRouter();
   const [asOf, setAsOf] = useState(today());
   const { data, error } = useLoad<ReceivableRow[]>(`/api/books/receivables?asOf=${asOf}`, () => api.get<ReceivableRow[]>(`/api/books/receivables?asOf=${asOf}`));
   const rows = (data ?? []).filter((r) => r.billed !== 0 || r.subledger !== 0 || r.ledger !== 0);
@@ -194,7 +203,8 @@ function Receivables() {
           </tr></thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.customerId} className="border-t" style={{ borderColor: 'var(--border)' }}>
+              <tr key={r.customerId} className="border-t" style={{ borderColor: 'var(--border)' }}
+                  {...rowOpen(() => router.push(`/credit-customers?customer=${r.customerId}`), `${r.name}: open their statement`)}>
                 <td className={td}><span className="font-medium">{r.name}</span> <span style={muted}>{r.code}</span></td>
                 <td className={td + ' text-right tabular-nums'}>{n0(r.subledger)}</td>
                 <td className={td + ' text-right tabular-nums'}>{n0(r.ledger)}</td>
@@ -232,14 +242,16 @@ function Receivables() {
 
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
-function Statement({ title, lines, total, totalLabel }: {
+function Statement({ title, lines, total, totalLabel, onAccount }: {
   title: string; lines: { code: string; name: string; amount: number }[]; total?: number; totalLabel?: string;
+  onAccount?: (code: string) => void;
 }) {
   return (
     <div className="space-y-1">
       <h3 className="text-xs font-semibold" style={muted}>{title}</h3>
       {lines.map((l) => (
-        <div key={l.code} className="flex justify-between text-xs py-0.5">
+        <div key={l.code} className="flex justify-between text-xs py-0.5 rounded"
+             {...(onAccount ? rowOpen(() => onAccount(l.code), `${l.code} ${l.name}: open its ledger`) : {})}>
           <span><span style={muted}>{l.code}</span> {l.name}</span><span className="tabular-nums">{n0(l.amount)}</span>
         </div>
       ))}
@@ -252,7 +264,7 @@ function Statement({ title, lines, total, totalLabel }: {
   );
 }
 
-function ProfitLoss() {
+function ProfitLoss({ openAccount }: { openAccount: OpenAccount }) {
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
   const { data, error } = useLoad<ProfitAndLoss>(`/api/books/profit-and-loss?from=${from}&to=${to}`, () => api.get<ProfitAndLoss>(`/api/books/profit-and-loss?from=${from}&to=${to}`));
@@ -262,9 +274,10 @@ function ProfitLoss() {
       <Problem error={error} />
       {data && (
         <div className="rounded-xl border p-4 space-y-4 max-w-2xl" style={card}>
-          <Statement title="Income" lines={data.income} total={data.totalIncome} totalLabel="Total income" />
-          <Statement title="Cost of sales and stock" lines={data.costOfSales} total={data.grossProfit} totalLabel="Gross profit" />
-          <Statement title="Expenses" lines={data.expenses} total={data.totalExpenses} totalLabel="Total expenses" />
+          <Statement title="Income" lines={data.income} total={data.totalIncome} totalLabel="Total income" onAccount={(c) => openAccount(c, from, to)} />
+          <Statement title="Cost of sales and stock" lines={data.costOfSales} total={data.grossProfit} totalLabel="Gross profit" onAccount={(c) => openAccount(c, from, to)} />
+          <Statement title="Expenses" lines={data.expenses} total={data.totalExpenses} totalLabel="Total expenses" onAccount={(c) => openAccount(c, from, to)} />
+          <p className="text-[11px]" style={muted}>Tap a line to see the entries behind it.</p>
           <div className="flex justify-between text-sm font-bold pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
             <span>{data.netProfit >= 0 ? 'Net profit' : 'Net loss'}</span>
             <span className="tabular-nums" style={{ color: data.netProfit >= 0 ? 'var(--primary)' : '#ef4444' }}>{n0(data.netProfit)}</span>
@@ -280,7 +293,7 @@ function ProfitLoss() {
 }
 
 // ---------------------------------------------------------------------------
-function Journals({ accounts }: { accounts: AccountRow[] }) {
+function Journals({ accounts, openAccount }: { accounts: AccountRow[]; openAccount: OpenAccount }) {
   const { showToast } = useToast();
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
@@ -356,7 +369,12 @@ function Journals({ accounts }: { accounts: AccountRow[] }) {
                 <h2 className="text-sm font-semibold">{open.memo}</h2>
                 <p className="text-xs" style={muted}>{open.source} · counts in {open.postingDate.slice(0, 10)} · happened {open.eventAt.slice(0, 16).replace('T', ' ')}</p>
               </div>
-              <button className="text-xs underline" style={muted} onClick={() => setOpen(null)}>Close</button>
+              <div className="flex items-center gap-3 shrink-0">
+                {open.link && (
+                  <a href={open.link} className="text-xs font-semibold" style={{ color: 'var(--primary)' }} data-journal-record="">Open the record</a>
+                )}
+                <button className="text-xs underline" style={muted} onClick={() => setOpen(null)}>Close</button>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
@@ -366,7 +384,8 @@ function Journals({ accounts }: { accounts: AccountRow[] }) {
                 </tr></thead>
                 <tbody>
                   {(lines ?? []).map((l, i) => (
-                    <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                    <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}
+                        {...rowOpen(() => { setOpen(null); openAccount(l.code, open.postingDate.slice(0, 10), open.postingDate.slice(0, 10)); }, `${l.code} ${l.account}: open its ledger`)}>
                       <td className={td}><span style={muted}>{l.code}</span> {l.account}{l.memo ? <div style={muted}>{l.memo}</div> : null}</td>
                       <td className={td}>{l.party ?? ''}</td>
                       <td className={td + ' text-right tabular-nums'}>{l.qty === null ? '' : n2(l.qty)}</td>
@@ -472,9 +491,12 @@ function ManualJournalForm({ accounts, onClose, onDone }: { accounts: AccountRow
 }
 
 // ---------------------------------------------------------------------------
-function Ledger({ accounts, code, setCode }: { accounts: AccountRow[]; code: string; setCode: (c: string) => void }) {
-  const [from, setFrom] = useState(monthStart());
-  const [to, setTo] = useState(today());
+function Ledger({ accounts, code, setCode, initialFrom, initialTo }: {
+  accounts: AccountRow[]; code: string; setCode: (c: string) => void; initialFrom?: string; initialTo?: string;
+}) {
+  const router = useRouter();
+  const [from, setFrom] = useState(initialFrom ?? monthStart());
+  const [to, setTo] = useState(initialTo ?? today());
   const { data, error } = useLoad<LedgerLine[]>(code ? `${code}:${from}:${to}` : null,
     () => api.get<LedgerLine[]>(`/api/books/ledger/${code}?from=${from}&to=${to}`));
   return (
@@ -487,6 +509,10 @@ function Ledger({ accounts, code, setCode }: { accounts: AccountRow[]; code: str
         <Dates from={from} to={to} setFrom={setFrom} setTo={setTo} />
       </div>
       <Problem error={error} />
+      {data && data.length > 0 && <p className="text-[11px]" style={muted}>Tap a line to open the shift, delivery or payment behind it.</p>}
+      {data && data.length === 0 && (
+        <p className="text-xs" style={muted}>Nothing was posted to this account between these dates. Choose a wider period.</p>
+      )}
       {data && (
         <div className="overflow-x-auto rounded-xl border" style={card}>
           <table className="w-full">
@@ -497,7 +523,8 @@ function Ledger({ accounts, code, setCode }: { accounts: AccountRow[]; code: str
             </tr></thead>
             <tbody>
               {data.map((l, i) => (
-                <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}
+                    {...(l.link ? rowOpen(() => router.push(l.link!), `${l.memo}: open the record`) : {})}>
                   <td className={td}>{l.postingDate?.slice(0, 10) ?? ''}</td>
                   <td className={td}>{l.memo}</td>
                   <td className={td} style={muted}>{l.party ?? ''}</td>
@@ -524,6 +551,17 @@ export default function BooksContent() {
   const tabs = companyWide ? TABS : TABS.filter(([k]) => k !== 'recs');
   const [tab, setTab] = useState<Tab>(companyWide ? 'recs' : 'pl');
   const [code, setCode] = useState('');
+  // The ledger's period when an account is opened from a figure (its own period).
+  const [ledgerRange, setLedgerRange] = useState<{ from?: string; to?: string }>({});
+  const openAccount: OpenAccount = (c, from, to) => { setCode(c); setLedgerRange({ from, to }); setTab('ledger'); };
+  // A link may ask for a tab (?tab=recs) or an account's ledger (?account=1180).
+  const askedTab = useQueryParam('tab');
+  const askedAccount = useQueryParam('account');
+  useEffect(() => {
+    if (askedAccount) openAccount(askedAccount);
+    else if (askedTab && tabs.some(([k]) => k === askedTab)) setTab(askedTab as Tab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedTab, askedAccount]);
   const { data: accounts } = useLoad<AccountRow[]>('/api/books/accounts', () => api.get<AccountRow[]>('/api/books/accounts'));
   return (
     <div className="p-4 sm:p-6 space-y-4">
@@ -541,12 +579,15 @@ export default function BooksContent() {
                            color: tab === k ? 'var(--foreground)' : 'var(--muted-foreground)' }}>{label}</button>
         ))}
       </div>
-      {tab === 'recs' && <Reconciliations />}
+      {tab === 'recs' && <Reconciliations openAccount={openAccount} />}
       {tab === 'bank' && <BankReconciliationTab chart={accounts ?? []} />}
       {tab === 'ar' && <Receivables />}
-      {tab === 'pl' && <ProfitLoss />}
-      {tab === 'journals' && <Journals accounts={accounts ?? []} />}
-      {tab === 'ledger' && <Ledger accounts={accounts ?? []} code={code} setCode={setCode} />}
+      {tab === 'pl' && <ProfitLoss openAccount={openAccount} />}
+      {tab === 'journals' && <Journals accounts={accounts ?? []} openAccount={openAccount} />}
+      {tab === 'ledger' && (
+        <Ledger key={`${code}|${ledgerRange.from ?? ''}|${ledgerRange.to ?? ''}`} accounts={accounts ?? []} code={code} setCode={setCode}
+                initialFrom={ledgerRange.from} initialTo={ledgerRange.to} />
+      )}
     </div>
   );
 }

@@ -10,7 +10,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useToast } from '@/components/ui/Toast';
 import { api, ApiError } from '@/lib/api';
-import type { DeliveryView, ProfitStatement, SupplierBalanceRow } from '@/types/api';
+import type { DeliveryView, ProfitStatement, SupplierBalanceRow, SupplierStatement } from '@/types/api';
+import DetailDrawer from '@/components/ui/DetailDrawer';
+import { rowOpen } from '@/lib/rowOpen';
+import { useQueryParam } from '@/lib/useQueryParam';
 
 /**
  * What the company owes its suppliers, and what it made.
@@ -104,6 +107,16 @@ export default function SuppliersContent() {
   const shortfall = chosen.reduce((t, d) => t + Math.min(0, d.transitVariance ?? 0), 0);
 
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  // A supplier's account, opened from its row or a link (?supplier=, e.g. from the books).
+  const [stmt, setStmt] = useState<SupplierStatement | null>(null);
+  const [stmtError, setStmtError] = useState<string | null>(null);
+  const openSupplier = (id: string) => {
+    setStmtError(null);
+    api.get<SupplierStatement>(`/api/accounts/suppliers/${id}/statement`).then(setStmt)
+      .catch((e) => setStmtError((e as ApiError).message));
+  };
+  const askedSupplier = useQueryParam('supplier');
+  useEffect(() => { if (askedSupplier) openSupplier(askedSupplier); }, [askedSupplier]);
   const card = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
   const btn = { background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' };
 
@@ -158,7 +171,8 @@ export default function SuppliersContent() {
           </thead>
           <tbody>
             {sort.sorted.map((s) => (
-              <tr key={s.supplierId} className="border-t" style={{ borderColor: 'var(--border)' }}>
+              <tr key={s.supplierId} className="border-t" style={{ borderColor: 'var(--border)' }}
+                  {...rowOpen(() => openSupplier(s.supplierId), `${s.name}: open its account`)}>
                 <td className="p-3 text-foreground font-semibold">{s.name} <span className="font-normal" style={{ color: 'var(--muted-foreground)' }}>{s.code}</span></td>
                 <td className="p-3">{fmt(s.billed)}</td>
                 <td className="p-3">{fmt(s.paid)}</td>
@@ -362,6 +376,50 @@ export default function SuppliersContent() {
             </p>
           )}
         </div>
+      )}
+      {stmtError && <p className="text-xs" style={{ color: 'var(--destructive)' }}>{stmtError}</p>}
+      {stmt && (
+        <DetailDrawer title={stmt.name} subtitle={`${stmt.code}${stmt.contact ? `, ${stmt.contact}` : ''}`} onClose={() => setStmt(null)}
+          fields={[
+            ['Owed now', `${cur()} ${fmt(stmt.lines.length ? stmt.lines[stmt.lines.length - 1].balance : 0)}`],
+            ['Received, not yet invoiced', stmt.uninvoiced.length ? `${stmt.uninvoiced.length} deliveries, ${cur()} ${fmt(stmt.uninvoiced.reduce((a, u) => a + u.value, 0))}` : 'None'],
+          ]}>
+          <div className="space-y-3" data-supplier-statement={stmt.supplierId}>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead><tr style={{ color: 'var(--muted-foreground)' }}>
+                  {['Date', 'What', 'Billed', 'Paid', 'Owed after'].map((h) => <th key={h} className={`p-2 ${['Date', 'What'].includes(h) ? 'text-left' : 'text-right'}`}>{h}</th>)}
+                </tr></thead>
+                <tbody>
+                  {stmt.lines.map((l, i) => (
+                    <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                      <td className="p-2 font-mono-nums">{l.onDate}</td>
+                      <td className="p-2">{l.kind} {l.reference}{l.due ? <span style={{ color: 'var(--muted-foreground)' }}> (due {l.due})</span> : null}</td>
+                      <td className="p-2 text-right font-mono-nums">{l.billed ? fmt(l.billed) : ''}</td>
+                      <td className="p-2 text-right font-mono-nums">{l.paid ? fmt(l.paid) : ''}</td>
+                      <td className="p-2 text-right font-mono-nums font-semibold">{fmt(l.balance)}</td>
+                    </tr>
+                  ))}
+                  {stmt.lines.length === 0 && (
+                    <tr><td colSpan={5} className="p-3 text-center" style={{ color: 'var(--muted-foreground)' }}>No invoice or payment yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {stmt.uninvoiced.length > 0 && (
+              <div>
+                <h3 className="text-xs font-semibold text-foreground mb-1">Received, waiting for its invoice</h3>
+                {stmt.uninvoiced.map((u) => (
+                  <a key={u.deliveryId} href={`/inventory/deliveries?delivery=${u.deliveryId}`}
+                     className="flex justify-between text-xs py-1 border-t" style={{ borderColor: 'var(--border)' }}>
+                    <span style={{ color: 'var(--primary)' }}>{u.deliveryNoteNo}, {u.deliveredOn}</span>
+                    <span className="font-mono-nums">{cur()} {fmt(u.value)}</span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </DetailDrawer>
       )}
     </div>
   );
