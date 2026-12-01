@@ -1385,3 +1385,10 @@ export interface TruckStatementRow {
   /** The loss at cost: what the transporter owes. */
   lossValue: number;
 }
+
+/** A transporter on the company's list (GET /api/deliveries/transporters). */
+export interface TransporterChoice {
+  id: string;
+  name: string;
+  phone: string | null;
+}

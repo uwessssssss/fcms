@@ -106,7 +106,8 @@ try {
   await page.getByPlaceholder('e.g. 4200').fill('4000');
   await page.getByPlaceholder('e.g. UAX 123K').fill('UBK 777E');
   await page.getByPlaceholder('As printed on the note').fill(truckNote);
-  await page.getByPlaceholder('Who owns the truck: owes any shortage').fill('Lakeside Haulage');
+  // (840) Chosen from the company's list.
+  await page.getByLabel('Transporter', { exact: true }).selectOption({ label: 'Lakeside Haulage' });
   await page.getByPlaceholder('Litres at 20°C, as printed').fill('5000');
   await page.getByPlaceholder('Tank level before').fill(String(truckBefore));
   await page.getByPlaceholder('Tank level after').fill(String(truckBefore + 4950));

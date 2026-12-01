@@ -7,9 +7,13 @@ namespace Fcms.Api.Features.Deliveries;
 
 public record DeliveryLineInput(Guid TankId, decimal LoadedLitres, decimal? UnitCost);
 
+/// <summary>A delivery arriving. TransporterId (840) chooses from the company's list; its name is written too.</summary>
 public record CreateDelivery(Guid? SupplierId, string DeliveryNoteNo, string? InvoiceNo,
     string? Depot, string? Transporter, string? TruckReg, string? DriverName,
-    string[]? SealNumbers, List<DeliveryLineInput> Lines);
+    string[]? SealNumbers, List<DeliveryLineInput> Lines, Guid? TransporterId = null);
+
+/// <summary>A transporter to add to the list.</summary>
+public record NewTransporter(string Name, string? Phone);
 
 /// <summary>
 /// One tank's decant: the dips either side, in LITRES.
@@ -74,16 +78,17 @@ public sealed class DeliveryService
                 """
                 INSERT INTO delivery
                   (tenant_id, site_id, supplier_id, delivery_note_no, invoice_no, depot,
-                   transporter, truck_reg, driver_name, seal_numbers, status, arrived_at)
-                VALUES (@tenant, @site, @supplier, @note, @invoice, @depot, @transporter,
-                        @truck, @driver, @seals, 'ARRIVED', now())
+                   transporter, transporter_id, truck_reg, driver_name, seal_numbers, status, arrived_at)
+                VALUES (@tenant, @site, @supplier, @note, @invoice, @depot,
+                        COALESCE((SELECT name FROM transporter WHERE id = @transporterId), @transporter),
+                        @transporterId, @truck, @driver, @seals, 'ARRIVED', now())
                 RETURNING id
                 """,
                 new
                 {
                     tenant = _user.TenantId, site = _user.SiteId, supplier = req.SupplierId,
                     note = req.DeliveryNoteNo, invoice = req.InvoiceNo, depot = req.Depot,
-                    transporter = req.Transporter, truck = req.TruckReg,
+                    transporter = req.Transporter, transporterId = req.TransporterId, truck = req.TruckReg,
                     driver = req.DriverName, seals = req.SealNumbers
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
@@ -229,6 +234,42 @@ public sealed class DeliveryService
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
+    /// <summary>The company's transporters, for a delivery to choose (840).</summary>
+    public async Task<IReadOnlyList<TransporterChoice>> TransportersAsync(CancellationToken ct)
+    {
+        if (!_user.Can("delivery.receive") && !_user.Can("report.view"))
+            throw new DomainException("FORBIDDEN", "The transporter list is for people who receive or report on deliveries.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<TransporterChoice>(new CommandDefinition(
+            "SELECT id AS Id, name AS Name, phone AS Phone FROM transporter WHERE is_active ORDER BY name",
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>
+    /// Add a transporter. A name already on the list, however it is
+    /// capitalised or spaced, is that transporter: it is returned, not doubled.
+    /// </summary>
+    public async Task<TransporterChoice> AddTransporterAsync(NewTransporter req, CancellationToken ct)
+    {
+        Require("delivery.receive");
+        var name = System.Text.RegularExpressions.Regex.Replace((req.Name ?? "").Trim(), @"\s+", " ");
+        if (name.Length < 2)
+            throw new DomainException("TRANSPORTER_NAME", "Give the transporter's name, as on its papers.", 422);
+        var conn = await _uow.ConnectionAsync(ct);
+        var found = await conn.QuerySingleOrDefaultAsync<TransporterChoice>(new CommandDefinition(
+            """
+            SELECT id AS Id, name AS Name, phone AS Phone FROM transporter
+             WHERE lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) = lower(@name)
+            """, new { name }, transaction: _uow.Transaction, cancellationToken: ct));
+        if (found is not null) return found;
+        return await conn.QuerySingleAsync<TransporterChoice>(new CommandDefinition(
+            """
+            INSERT INTO transporter (tenant_id, name, phone) VALUES (@tenant, @name, @phone)
+            RETURNING id AS Id, name AS Name, phone AS Phone
+            """, new { tenant = _user.TenantId, name, phone = string.IsNullOrWhiteSpace(req.Phone) ? null : req.Phone.Trim() },
+            transaction: _uow.Transaction, cancellationToken: ct));
+    }
+
     /// <summary>
     /// The truck statement: each received delivery line by the company's rule
     /// (810) -- the note's quantity at 20 C against what went into the tank
@@ -293,6 +334,14 @@ public sealed class DeliveryService
     }
 }
 
+/// <summary>A transporter on the company's list.</summary>
+public sealed class TransporterChoice
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public string? Phone { get; set; }
+}
+
 /// <summary>One delivery line on a truck's statement.</summary>
 public sealed class TruckStatementRow
 {
@@ -342,6 +391,11 @@ public static class DeliveryEndpoints
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             return Results.Ok(await s.TrucksAsync(from ?? today.AddDays(-30), to ?? today, ct));
         });
+
+        g.MapGet("/transporters", async (DeliveryService s, CancellationToken ct) =>
+            Results.Ok(await s.TransportersAsync(ct)));
+        g.MapPost("/transporters", async (NewTransporter req, DeliveryService s, CancellationToken ct) =>
+            Results.Ok(await s.AddTransporterAsync(req, ct)));
 
         g.MapGet("/suppliers", async (DeliveryService s, CancellationToken ct) =>
             Results.Ok(await s.SuppliersAsync(ct)));

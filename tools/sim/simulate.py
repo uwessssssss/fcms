@@ -62,6 +62,8 @@ CUSTOMERS = ["12000000-0000-4000-8000-000000000001", "12000000-0000-4000-8000-00
 SUPPLIERS: list[str] = []   # the seed gives suppliers fresh ids; read at start
 # (810) Who carries the fuel, and owes any shortage. Fictional names.
 TRANSPORTERS = ["Lakeside Haulage", "Rwenzori Tankers", "Kyoga Fuel Transport"]
+TRUCKS = {"Lakeside Haulage": ["UBH 214K", "UBH 377K"], "Rwenzori Tankers": ["UBF 902E", "UBF 118E"],
+          "Kyoga Fuel Transport": ["UAZ 640P", "UAZ 655P"]}
 
 # Litres a day across the station, before day-of-week and random swing.
 # Kiboga's station sold about 2,100 L a day in August 2026 (director reports).
@@ -168,6 +170,10 @@ class Sim:
         for p in TANKS:
             self.physical[p] = self.book(p)
         SUPPLIERS[:] = [r[0] for r in self.db.run(SUP["DAY"], "SELECT id FROM supplier ORDER BY name;")]
+        # (840) The company's transporters, as the deliveries screen adds them.
+        for name in TRANSPORTERS:
+            self.db.run(SUP["DAY"], f"""INSERT INTO transporter (tenant_id, name)
+                SELECT {q(T)}, {q(name)} WHERE NOT EXISTS (SELECT 1 FROM transporter WHERE lower(name) = lower({q(name)}));""")
         # The money accounts (630): the collections account, and a wallet per network.
         self.accounts["BANK"] = self.db.one(MGR[0], f"""
 INSERT INTO money_account (tenant_id, site_id, kind, name, institution, account_ref, is_default)
@@ -606,11 +612,14 @@ VALUES ({q(T)}, {q(SITE)}, {q(item)}, {q(shift_id)}, 'SALE_OUT', {qty}, -{qty}, 
         self.pending_delivery.clear()
         if not lines:
             return
+        # (840) A transporter runs a few trucks of its own: a truck's record is worth reading.
+        carrier = rng.choice(TRANSPORTERS)
+        truck = rng.choice(TRUCKS[carrier])
         delivery_id = db.one(sup, f"""
-INSERT INTO delivery (tenant_id, site_id, supplier_id, delivery_note_no, invoice_no, depot, transporter,
+INSERT INTO delivery (tenant_id, site_id, supplier_id, delivery_note_no, invoice_no, depot, transporter, transporter_id,
                       truck_reg, driver_name, seal_numbers, status, arrived_at)
-VALUES ({q(T)}, {q(SITE)}, {q(supplier)}, {q(dn)}, {q('INV-' + dn[3:])}, 'Jinja', {q(rng.choice(TRANSPORTERS))},
-        {q('UB' + str(rng.randint(100, 999)) + 'K')}, 'Driver', NULL, 'ARRIVED', now()) RETURNING id;""")
+SELECT {q(T)}, {q(SITE)}, {q(supplier)}, {q(dn)}, {q('INV-' + dn[3:])}, 'Jinja', tr.name, tr.id,
+        {q(truck)}, 'Driver', NULL, 'ARRIVED', now() FROM transporter tr WHERE tr.name = {q(carrier)} RETURNING id;""")
         sql = []
         for p, loaded, cost in lines:
             sql.append(f"""
@@ -622,7 +631,7 @@ SELECT {q(T)}, {q(delivery_id)}, {q(TANKS[p])}, t.product_id, {loaded}, {cost} F
             before = round(self.physical[p] + rng.gauss(0, 2), 1)
             # (810) Most trucks land a little short; some a little over (the
             # dips are compared as measured, not at 20 C).
-            received = round(loaded * (1 + rng.uniform(-0.003, 0.0015)), 1)
+            received = round(loaded * (1 + rng.uniform(-0.0025, 0.002)), 1)
             self.physical[p] += received
             # Pumps on this tank kept selling during the offload half the time:
             # the after dip misses those litres, so they are added back. They

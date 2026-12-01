@@ -87,4 +87,14 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS  truck statement: one truck, its gain and its loss, the loss priced';
 END $$;
+DO $$
+BEGIN
+  INSERT INTO transporter (tenant_id, name) VALUES ('0a000000-0000-4000-8000-000000000001', 'Lakeside Haulage');
+  BEGIN
+    INSERT INTO transporter (tenant_id, name) VALUES ('0a000000-0000-4000-8000-000000000001', '  lakeside   HAULAGE ');
+    RAISE EXCEPTION 'FAIL transporters: one transporter listed twice under another spelling of its name';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+  RAISE NOTICE 'PASS  transporters: one name, one debtor';
+END $$;
 ROLLBACK;

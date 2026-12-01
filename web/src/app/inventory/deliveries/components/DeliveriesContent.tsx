@@ -6,7 +6,7 @@ import { useQueryParam } from '@/lib/useQueryParam';
 import { cur, moneyPlaces } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { useStatement, field, num } from '@/lib/useStatement';
-import type { ShiftSummary, TankInventoryRow } from '@/types/api';
+import type { ShiftSummary, TankInventoryRow, TransporterChoice } from '@/types/api';
 import Term from '@/components/ui/Term';
 import TruckStatement from './TruckStatement';
 import { api, ApiError } from '@/lib/api';
@@ -38,6 +38,8 @@ interface Delivery {
   /** Sold from this tank while the truck offloaded. */
   soldDuring: number;
   transporter: string;
+  /** (840) The transporter from the company's list. */
+  transporterId: string;
   gainLoss: number;
   notes?: string;
   /** As printed on the note. What the supplier's invoice is matched against. */
@@ -89,6 +91,7 @@ function toDelivery(r: Record<string, unknown>): Delivery {
     intoTank: num(r, 'received'),
     soldDuring: 0,
     transporter: '',
+    transporterId: '',
     invoiceQty: num(r, 'on_note'),
     // Negative means the truck brought less than the note claimed, which is
     // the whole reason this screen exists.
@@ -100,7 +103,7 @@ function toDelivery(r: Record<string, unknown>): Delivery {
 const EMPTY_DELIVERY: Omit<Delivery, 'id'> = {
   site: '', supplier: '', grade: 'AGO (Diesel)', gradeColor: '#f59e0b',
   costPricePerLitre: 0, driverName: '', vehicleReg: '', deliveryDate: businessToday(),
-  dipsBefore: 0, dipsAfter: 0, intoTank: 0, invoiceQty: 0, soldDuring: 0, transporter: '', gainLoss: 0, notes: '',
+  dipsBefore: 0, dipsAfter: 0, intoTank: 0, invoiceQty: 0, soldDuring: 0, transporter: '', transporterId: '', gainLoss: 0, notes: '',
   // Seals start UNTICKED. Defaulting to intact would assert an inspection
   // nobody made; unticked, the delivery is recorded for a manager to review.
   deliveryNoteNo: '', sealsIntact: false, sealNumbers: '',
@@ -129,6 +132,25 @@ export default function DeliveriesContent() {
   // The company's own suppliers. Six Ugandan names were typed into this screen
   // and none was ever sent: deliveries recorded no supplier at all.
   const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([]);
+  // (840) Transporters are a list: one name per company, so a debt has one debtor.
+  const [transporters, setTransporters] = useState<TransporterChoice[]>([]);
+  const [newTransporter, setNewTransporter] = useState('');
+  useEffect(() => {
+    void api.get<TransporterChoice[]>('/api/deliveries/transporters').then(setTransporters).catch(() => setTransporters([]));
+  }, []);
+  const addTransporter = async () => {
+    const name = newTransporter.trim();
+    if (name.length < 2) { showToast('Give the transporter\'s name, as on its papers', 'error'); return; }
+    try {
+      const t = await api.post<TransporterChoice>('/api/deliveries/transporters', { name, phone: null });
+      setTransporters((list) => (list.some((x) => x.id === t.id) ? list : [...list, t].sort((a, b) => a.name.localeCompare(b.name))));
+      setForm((f) => ({ ...f, transporterId: t.id, transporter: t.name }));
+      setNewTransporter('');
+      showToast(t.name.toLowerCase() === name.toLowerCase() ? `${t.name} chosen` : `${t.name} was already on the list: chosen`, 'success');
+    } catch (e) {
+      showToast((e as ApiError).message, 'error');
+    }
+  };
   useEffect(() => {
     void api.get<{ id: string; name: string }[]>('/api/deliveries/suppliers').then(setSuppliers).catch(() => setSuppliers([]));
   }, []);
@@ -181,8 +203,8 @@ export default function DeliveriesContent() {
     if (!(form.invoiceQty > 0)) c.error('invoice', 'The quantity at 20°C on the delivery note is needed');
     if (received > 0 && form.invoiceQty > 0) {
       const gap = received - form.invoiceQty;
-      if (gap < -0.5 && !form.transporter.trim())
-        c.error('transporter', `${Math.abs(Math.round(gap)).toLocaleString()} L short: name the transporter, who owes it`);
+      if (gap < -0.5 && !form.transporterId)
+        c.error('transporter', `${Math.abs(Math.round(gap)).toLocaleString()} L short: choose the transporter, who owes it`);
       if (Math.abs(gap) > Math.max(20, form.invoiceQty * 0.005))
         c.warn('dips', `${Math.abs(Math.round(gap)).toLocaleString()} L ${gap < 0 ? 'short' : 'over'} against the note (${form.invoiceQty.toLocaleString()} L at 20°C) - re-dip before saving if that looks wrong`);
     }
@@ -252,7 +274,7 @@ export default function DeliveriesContent() {
         supplierId: form.supplier || null,   // the supplier's id, from the company's list
         // The number printed on the note, required above.
         deliveryNoteNo: form.deliveryNoteNo.trim(),
-        invoiceNo: null, depot: null, transporter: form.transporter.trim() || null,
+        invoiceNo: null, depot: null, transporter: form.transporter.trim() || null, transporterId: form.transporterId || null,
         truckReg: form.vehicleReg || null, driverName: form.driverName || null,
         sealNumbers: (form.sealNumbers ?? '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean),
         lines: [{ tankId: tank.id, loadedLitres: form.invoiceQty, unitCost: form.costPricePerLitre > 0 ? form.costPricePerLitre : null }],
@@ -364,7 +386,19 @@ export default function DeliveriesContent() {
                 </div>
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Transporter</label>
-                  <input type="text" value={form.transporter} onChange={e => updateForm('transporter', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" placeholder="Who owns the truck: owes any shortage" />
+                  <select value={form.transporterId} aria-label="Transporter"
+                          onChange={e => { const t = transporters.find((x) => x.id === e.target.value); setForm((f) => ({ ...f, transporterId: e.target.value, transporter: t?.name ?? '' })); }}
+                          className="input-field py-2 px-3 text-sm w-full rounded-lg">
+                    <option value="">Choose who owns the truck</option>
+                    {transporters.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                  <div className="flex gap-2 mt-1.5">
+                    <input type="text" value={newTransporter} onChange={e => setNewTransporter(e.target.value)}
+                           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void addTransporter(); } }}
+                           className="input-field py-1.5 px-3 text-xs flex-1 rounded-lg" placeholder="Not on the list? Its name" aria-label="New transporter" />
+                    <button type="button" onClick={() => void addTransporter()} className="px-3 py-1.5 rounded-lg text-xs font-semibold"
+                            style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Add</button>
+                  </div>
                 </div>
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Quantity at 20°C (delivery note)</label>
