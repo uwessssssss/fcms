@@ -359,7 +359,7 @@ try {
       const st = page.locator('[data-supplier-statement]');
       await st.waitFor({ timeout: 8000 }).catch(() => undefined);
       const id = await st.getAttribute('data-supplier-statement').catch(() => null);
-      const last = await st.locator('tbody tr').last().locator('td').last().innerText().catch(() => '');
+      const last = (await st.locator('p', { hasText: /^owed / }).last().innerText().catch(() => '')).replace('owed ', '');
       const db = Number(sql(`SELECT COALESCE((SELECT SUM(amount) FROM supplier_invoice WHERE supplier_id = '${id}'), 0)
                                    - COALESCE((SELECT SUM(amount) FROM supplier_payment WHERE supplier_id = '${id}'), 0)`));
       check('a supplier opens its account, ending at the balance owed', Math.abs(num(last) - db) < 1 && Math.abs(owedInList - db) < 1,

@@ -389,26 +389,26 @@ export default function SuppliersContent() {
             ['Received, not yet invoiced', stmt.uninvoiced.length ? `${stmt.uninvoiced.length} deliveries, ${cur()} ${fmt(stmt.uninvoiced.reduce((a, u) => a + u.value, 0))}` : 'None'],
           ]}>
           <div className="space-y-3" data-supplier-statement={stmt.supplierId}>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead><tr style={{ color: 'var(--muted-foreground)' }}>
-                  {['Date', 'What', 'Billed', 'Paid', 'Owed after'].map((h) => <th key={h} className={`p-2 ${['Date', 'What'].includes(h) ? 'text-left' : 'text-right'}`}>{h}</th>)}
-                </tr></thead>
-                <tbody>
-                  {stmt.lines.map((l, i) => (
-                    <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
-                      <td className="p-2 font-mono-nums">{l.onDate}</td>
-                      <td className="p-2">{l.kind} {l.reference}{l.due ? <span style={{ color: 'var(--muted-foreground)' }}> (due {l.due})</span> : null}</td>
-                      <td className="p-2 text-right font-mono-nums">{l.billed ? fmt(l.billed) : ''}</td>
-                      <td className="p-2 text-right font-mono-nums">{l.paid ? fmt(l.paid) : ''}</td>
-                      <td className="p-2 text-right font-mono-nums font-semibold">{fmt(l.balance)}</td>
-                    </tr>
-                  ))}
-                  {stmt.lines.length === 0 && (
-                    <tr><td colSpan={5} className="p-3 text-center" style={{ color: 'var(--muted-foreground)' }}>No invoice or payment yet.</td></tr>
-                  )}
-                </tbody>
-              </table>
+            {/* One entry a line, so it fits the side panel and a phone: what and
+                when on the left; the amount and what is owed after it on the right. */}
+            <div>
+              {stmt.lines.map((l, i) => (
+                <div key={i} className="flex justify-between gap-3 py-2 border-t text-xs" style={{ borderColor: 'var(--border)' }}>
+                  <div className="min-w-0">
+                    <p className="text-foreground">{l.kind} {l.reference}</p>
+                    <p style={{ color: 'var(--muted-foreground)' }}>{l.onDate}{l.due ? `, due ${l.due}` : ''}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-mono-nums" style={{ color: l.paid ? 'var(--primary)' : 'var(--foreground)' }}>
+                      {l.billed ? `+${fmt(l.billed)}` : `-${fmt(l.paid)}`}
+                    </p>
+                    <p className="font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>owed {fmt(l.balance)}</p>
+                  </div>
+                </div>
+              ))}
+              {stmt.lines.length === 0 && (
+                <p className="text-xs py-3" style={{ color: 'var(--muted-foreground)' }}>No invoice or payment yet.</p>
+              )}
             </div>
             {stmt.uninvoiced.length > 0 && (
               <div>
