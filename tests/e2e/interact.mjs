@@ -439,10 +439,13 @@ try {
       await item.locator('td').first().click();
       const cardBox = page.locator('[data-stock-card]');
       await cardBox.waitFor({ timeout: 8000 }).catch(() => undefined);
-      await page.waitForTimeout(800);
-      const first = await cardBox.locator('p', { hasText: /^on hand / }).first().innerText().catch(() => '');
+      // The panel opens at once; its lines come from the server after.
+      const firstLine = cardBox.locator('p', { hasText: /^on hand / }).first();
+      await firstLine.waitFor({ timeout: 10000 }).catch(() => undefined);
+      const first = await firstLine.innerText().catch(() => '');
+      const said = first ? '' : (await cardBox.innerText().catch(() => '')).slice(0, 120);
       check('a shop item opens its stock card, ending at what the list says is on hand',
-        first !== '' && num(first) === listed, `card ${first}, list ${listed}`);
+        first !== '' && num(first) === listed, `card ${first || `none: "${said}"`}, list ${listed}`);
       await page.keyboard.press('Escape');
     } else check('other stocks lists items that open', false);
 
