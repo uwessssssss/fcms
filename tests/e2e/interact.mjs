@@ -427,6 +427,49 @@ try {
     await ctx.close();
   }
 
+  // ---- 8. shop stock, management reports, the bank -----------------------------------
+  {
+    const { ctx, page } = await signIn('MGR01', '10.70.0.8');
+    const num = (t) => { const m = String(t).replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; };
+    // An item opens its stock card, which ends at the on-hand figure in the list.
+    await go(page, '/other-stocks');
+    const item = page.locator('main table tbody tr[data-opens]').first();
+    if (await item.count()) {
+      const listed = num(await item.locator('td').nth(2).innerText());
+      await item.locator('td').first().click();
+      const cardBox = page.locator('[data-stock-card]');
+      await cardBox.waitFor({ timeout: 8000 }).catch(() => undefined);
+      await page.waitForTimeout(800);
+      const first = await cardBox.locator('p', { hasText: /^on hand / }).first().innerText().catch(() => '');
+      check('a shop item opens its stock card, ending at what the list says is on hand',
+        first !== '' && num(first) === listed, `card ${first}, list ${listed}`);
+      await page.keyboard.press('Escape');
+    } else check('other stocks lists items that open', false);
+
+    // A duty period opens its shift.
+    await go(page, '/management-reports');
+    await page.getByRole('button', { name: 'Duty periods' }).click().catch(() => undefined);
+    await settle(page);
+    const duty = page.locator('main table tbody tr[data-opens]').first();
+    if (await duty.count()) {
+      await duty.locator('td').first().click();
+      await settle(page);
+      check('a duty period opens its shift', page.url().includes('/shift-closure/reports?shift='), page.url().replace(BASE, ''));
+    } else check('duty periods have rows that open', false);
+
+    // The bank: a tap on a row picks it for matching; a books item opens its record.
+    await go(page, '/books?tab=bank');
+    const recRow = page.locator('[data-rec-item]').first();
+    await recRow.waitFor({ timeout: 8000 }).catch(() => undefined);
+    if (await recRow.count()) {
+      await recRow.locator('td').nth(1).click();
+      check('a tap on a reconciliation row picks it', await recRow.locator('input[type="checkbox"]').isChecked());
+      const bookLink = page.locator('[data-rec-item="BOOK"] a', { hasText: 'Open the record' }).first();
+      check('an item in the books offers its record', await bookLink.count() > 0);
+    } else console.log('NOTE  nothing open on the bank reconciliation: the row checks were not exercised');
+    await ctx.close();
+  }
+
   // ---- a station sees only its own site ----------------------------------------
   {
     const { ctx, page } = await signIn('MGR01', '10.70.0.2');

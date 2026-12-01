@@ -682,6 +682,8 @@ export interface DepotDayRow {
 }
 
 export interface BulkSaleRow {
+  /** The buyer: a load opens their statement. */
+  customerId: string;
   id: string;
   invoiceNo: string;
   truckReg: string;
@@ -942,6 +944,8 @@ export interface AttendantScoreRow {
   shortagesRaised: number;
   shortageRate: number;
   exceptionsAgainst: number;
+  /** Their badge: a row opens their shortages. */
+  employeeNo: string;
 }
 export interface StockCardRow {
   movementId: number;
@@ -951,6 +955,8 @@ export interface StockCardRow {
   runningLitres: number;
   tankCode: string;
   productCode: string;
+  /** The record behind the movement. */
+  link: string | null;
 }
 export interface SitePerformanceRow {
   siteId: string;
@@ -1325,6 +1331,8 @@ export interface BankRecItem {
   amount: number;
   description: string | null;
   reference: string | null;
+  /** For a books item, the record behind it. */
+  link: string | null;
 }
 export interface BankReconciliation {
   summary: BankRecSummary;
@@ -1424,4 +1432,17 @@ export interface SupplierStatement {
   contact: string | null;
   lines: SupplierStatementLine[];
   uninvoiced: UninvoicedDelivery[];
+}
+
+/** One movement on an item's stock card (GET /api/dry-stock/items/{id}/card). */
+export interface DryCardLine {
+  businessDate: string;
+  occurredAt: string;
+  kind: string;
+  qty: number;
+  onHandAfter: number;
+  unitPrice: number | null;
+  unitCost: number | null;
+  shiftId: string | null;
+  note: string | null;
 }

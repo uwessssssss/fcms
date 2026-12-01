@@ -43,6 +43,8 @@ public sealed class BankRecItem
     public decimal Amount { get; set; }
     public string? Description { get; set; }
     public string? Reference { get; set; }
+    /// <summary>For a books item, the record behind it (850): what to check before matching.</summary>
+    public string? Link { get; set; }
 }
 
 public record BankReconciliation(BankRecSummary Summary, List<BankRecItem> Items);
@@ -236,9 +238,13 @@ public sealed class MoneyAccountService
             """, new { account = accountId, asOf = day }, transaction: _uow.Transaction, cancellationToken: ct));
         var items = (await conn.QueryAsync<BankRecItem>(new CommandDefinition(
             """
-            SELECT side AS Side, id AS Id, on_date AS OnDate, amount AS Amount, description AS Description,
-                   reference AS Reference
-              FROM fn_bank_unmatched(@account, @asOf::date)
+            SELECT u.side AS Side, u.id AS Id, u.on_date AS OnDate, u.amount AS Amount, u.description AS Description,
+                   u.reference AS Reference,
+                   CASE WHEN u.side = 'BOOK' THEN
+                     (SELECT fn_gl_source_link(j.source, j.source_id)
+                        FROM gl_line l JOIN gl_journal j ON j.id = l.journal_id WHERE l.id::text = u.id)
+                   END AS Link
+              FROM fn_bank_unmatched(@account, @asOf::date) u
              LIMIT 1000
             """, new { account = accountId, asOf = day }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
         return new BankReconciliation(summary, items);

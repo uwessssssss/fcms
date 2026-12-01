@@ -1,4 +1,6 @@
 'use client';
+import { rowOpen } from '@/lib/rowOpen';
+import { useRouter } from 'next/navigation';
 import { cur } from '@/lib/currency';
 
 import { useCan } from '@/lib/useCan';
@@ -46,6 +48,7 @@ import type {
  *   as a station close.
  */
 export default function DepotContent() {
+  const router = useRouter();
   const can = useCan();
   const [partial, setPartial] = useState<string[]>([]);
   const { showToast } = useToast();
@@ -496,7 +499,8 @@ export default function DepotContent() {
             {loads.map((l) => {
               const loss = l.unitCost !== null && l.unitPrice < l.unitCost;
               return (
-                <tr key={l.id} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                <tr key={l.id} className="border-t" style={{ borderColor: 'var(--border)' }}
+                    {...rowOpen(() => router.push(`/credit-customers?customer=${l.customerId}`), `${l.customerName}: open their statement`)}>
                   <td className="p-3">{l.invoiceNo}</td>
                   <td className="p-3">{l.customerName}</td>
                   <td className="p-3">{l.truckReg}</td>

@@ -17,6 +17,8 @@ public sealed class StockCardRow
     public decimal RunningLitres { get; set; }
     public string TankCode { get; set; } = "";
     public string ProductCode { get; set; } = "";
+    /// <summary>The record behind the movement (850).</summary>
+    public string? Link { get; set; }
 }
 
 /// <summary>Dapper target: a class with settable properties, so Dapper
@@ -42,6 +44,8 @@ public sealed class AttendantScoreRow
 {
     public Guid StaffId { get; set; }
     public string FullName { get; set; } = "";
+    /// <summary>Their badge: a row opens their shortages.</summary>
+    public string EmployeeNo { get; set; } = "";
     public int Shifts { get; set; }
     public decimal LitresSold { get; set; }
     public decimal SalesValue { get; set; }
@@ -124,7 +128,8 @@ public sealed class ReportsService
             SELECT movement_id AS MovementId, occurred_at AS OccurredAt,
                    kind::text AS Kind, signed_litres AS SignedLitres,
                    running_litres AS RunningLitres, tank_code AS TankCode,
-                   product_code AS ProductCode
+                   product_code AS ProductCode,
+                   fn_gl_source_link('fuel_movement', movement_id::text) AS Link
               FROM v_tank_stock_card
              WHERE tank_id = @tank
                AND occurred_at >= @from::date
@@ -209,7 +214,7 @@ public sealed class ReportsService
                WHERE s.site_id = @site AND s.business_date > current_date - @days
                GROUP BY ss.staff_id
             )
-            SELECT st.id AS StaffId, st.full_name AS FullName,
+            SELECT st.id AS StaffId, st.full_name AS FullName, st.employee_no AS EmployeeNo,
                    COALESCE(sold.shifts, 0)  AS Shifts,
                    COALESCE(sold.litres, 0)  AS LitresSold,
                    COALESCE(sold.value, 0)   AS SalesValue,

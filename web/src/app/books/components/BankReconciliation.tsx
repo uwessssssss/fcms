@@ -370,10 +370,14 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
                 <div className="overflow-x-auto">
                   <table className="w-full"><tbody>
                     {items.filter((i) => i.side === side).map((i) => (
-                      <tr key={i.side + i.id} className="border-t" style={{ borderColor: 'var(--border)' }}>
-                        <td className={td}><input type="checkbox" checked={picked.has(i.side + i.id)} onChange={() => toggle(i)} /></td>
+                      <tr key={i.side + i.id} className="border-t cursor-pointer" data-rec-item={i.side}
+                          style={{ borderColor: 'var(--border)', background: picked.has(i.side + i.id) ? 'var(--muted)' : undefined }}
+                          // A tap on the row picks it for matching, as the box does.
+                          onClick={(e) => { if (!(e.target as HTMLElement).closest('input, button, a')) toggle(i); }}>
+                        <td className={td}><input type="checkbox" checked={picked.has(i.side + i.id)} onChange={() => toggle(i)} aria-label={`Pick ${i.description ?? 'this item'}`} /></td>
                         <td className={td} style={{ color: stale(i) ? '#ef4444' : undefined }}>{i.onDate.slice(0, 10)}</td>
-                        <td className={td}>{i.description}<div style={muted}>{i.reference}</div></td>
+                        <td className={td}>{i.description}<div style={muted}>{i.reference}</div>
+                          {i.link && <a href={i.link} className="text-[11px] font-semibold" style={{ color: 'var(--primary)' }}>Open the record</a>}</td>
                         <td className={td + ' text-right tabular-nums'}>{n2(i.amount)}</td>
                         <td className={td}>{side === 'STATEMENT' && <button className="underline" style={muted} onClick={() => setPost({ item: i, code: '6100', memo: i.description ?? '' })}>post</button>}</td>
                       </tr>

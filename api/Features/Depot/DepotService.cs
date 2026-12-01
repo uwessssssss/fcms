@@ -10,6 +10,8 @@ namespace Fcms.Api.Features.Depot;
 public sealed class BulkSaleRow
 {
     public Guid Id { get; set; }
+    /// <summary>The buyer: a load opens their statement.</summary>
+    public Guid CustomerId { get; set; }
     public string InvoiceNo { get; set; } = "";
     public string TruckReg { get; set; } = "";
     public string? DriverName { get; set; }
@@ -303,6 +305,7 @@ public sealed class DepotService
         return (await conn.QueryAsync<BulkSaleRow>(new CommandDefinition(
             """
             SELECT bs.id AS Id, bs.invoice_no AS InvoiceNo, bs.truck_reg AS TruckReg,
+                   bs.customer_id AS CustomerId,
                    bs.driver_name AS DriverName, bs.destination AS Destination,
                    c.name AS CustomerName, p.code AS ProductCode, t.code AS TankCode,
                    bs.litres AS Litres, bs.metered_litres AS MeteredLitres,

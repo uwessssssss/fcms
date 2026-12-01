@@ -124,6 +124,35 @@ public sealed class DryStockService
     }
 
     /// <summary>
+    /// An item's stock card at one site: each movement in time order, the
+    /// quantity on hand after it (opening balance included, so it ends at the
+    /// on-hand figure the list shows), and the shift it happened in.
+    /// </summary>
+    public async Task<IReadOnlyList<DryCardLine>> CardAsync(Guid itemId, Guid? siteId, int days, CancellationToken ct)
+    {
+        // Who keeps or reports on the shop's stock.
+        if (!_user.Can("report.view")) Require("dry_stock.manage");
+        var conn = await _uow.ConnectionAsync(ct);
+        var site = CompanyWide.Contains(_user.Role) && siteId is Guid g ? g : _user.SiteId;
+        return (await conn.QueryAsync<DryCardLine>(new CommandDefinition(
+            """
+            SELECT * FROM (
+              SELECT fn_business_date(m.site_id, m.occurred_at)::text AS BusinessDate,
+                     m.occurred_at AS OccurredAt, m.kind::text AS Kind,
+                     m.signed_qty AS Qty,
+                     SUM(m.signed_qty) OVER (ORDER BY m.occurred_at, m.id) AS OnHandAfter,
+                     m.unit_price AS UnitPrice, m.unit_cost AS UnitCost,
+                     m.shift_id AS ShiftId, m.note AS Note
+                FROM dry_movement m
+               WHERE m.item_id = @itemId AND m.site_id = @site
+            ) c
+             WHERE c.OccurredAt > now() - (@days || ' days')::interval
+             ORDER BY c.OccurredAt DESC
+            """, new { itemId, site, days = Math.Clamp(days, 1, 366) },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>
     /// Record a shop or lubricant sale.
     ///
     /// SellerId is the attendant or shop hand — the SUBJECT, who does not sign
@@ -407,6 +436,8 @@ public static class DryStockEndpoints
         g.MapGet("/items", async (string? category, Guid? siteId, DryStockService s, CancellationToken ct) =>
             Results.Ok(await s.ItemsAsync(category, siteId, ct)));
 
+        g.MapGet("/items/{id:guid}/card", async (Guid id, Guid? siteId, int? days, DryStockService s, CancellationToken ct) =>
+            Results.Ok(await s.CardAsync(id, siteId, days ?? 90, ct)));
         g.MapPost("/shifts/{shiftId:guid}/sales",
             async (Guid shiftId, RecordDrySale req, DryStockService s, CancellationToken ct) =>
                 Results.Ok(new { drySaleId = await s.RecordSaleAsync(shiftId, req, ct) }));
@@ -430,4 +461,18 @@ public static class DryStockEndpoints
             return Results.Ok(new { adjusted = true });
         });
     }
+}
+
+/// <summary>One movement on an item's stock card, and what was on hand after it.</summary>
+public sealed class DryCardLine
+{
+    public string BusinessDate { get; set; } = "";
+    public DateTime OccurredAt { get; set; }
+    public string Kind { get; set; } = "";
+    public decimal Qty { get; set; }
+    public decimal OnHandAfter { get; set; }
+    public decimal? UnitPrice { get; set; }
+    public decimal? UnitCost { get; set; }
+    public Guid? ShiftId { get; set; }
+    public string? Note { get; set; }
 }

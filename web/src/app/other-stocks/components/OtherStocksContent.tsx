@@ -2,7 +2,9 @@
 import { cur, moneyPlaces } from '@/lib/currency';
 import { useCan } from '@/lib/useCan';
 import { api, ApiError } from '@/lib/api';
-import type { DryItemView } from '@/types/api';
+import type { DryCardLine, DryItemView } from '@/types/api';
+import DetailDrawer from '@/components/ui/DetailDrawer';
+import { rowOpen } from '@/lib/rowOpen';
 import { useSites, useSiteOptions } from '@/lib/useSites';
 import { isCompanyWide } from '@/lib/roles';
 import { getWorkingSite } from '@/lib/workingSite';
@@ -97,11 +99,23 @@ export default function OtherStocksContent() {
   const companyWide = isCompanyWide(user?.role);
   const siteOptions = useSiteOptions();
   const viewSite = getWorkingSite() ?? '';
+  // Head office reads its working site's stock: with no site the server used
+  // head office's own, which has none, and every item read 0 on hand.
+  const siteQuery = companyWide && viewSite ? `siteId=${viewSite}` : '';
+  // An item's stock card: every movement, what was on hand after it, its shift.
+  const [cardFor, setCardFor] = useState<{ id: string; name: string; unit: string } | null>(null);
+  const [card, setCard] = useState<DryCardLine[] | null>(null);
+  useEffect(() => {
+    if (!cardFor) return;
+    setCard(null);
+    const q = companyWide && viewSite ? `&siteId=${viewSite}` : '';
+    void api.get<DryCardLine[]>(`/api/dry-stock/items/${cardFor.id}/card?days=90${q}`).then(setCard).catch(() => setCard([]));
+  }, [cardFor, companyWide, viewSite]);
 
   useEffect(() => {
     let cancelled = false;
     void api
-      .get<DryItemView[]>('/api/dry-stock/items')
+      .get<DryItemView[]>(`/api/dry-stock/items?${siteQuery}`)
       .then((rows) => {
         if (!cancelled) {
           setStock(rows.map(toStockItem));
@@ -117,7 +131,7 @@ export default function OtherStocksContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [siteQuery]);
 
   const { isSiteManager, assignedSite } = useAuth();
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -198,7 +212,7 @@ export default function OtherStocksContent() {
           }, { submission: `dry-open:${created.itemId}` });
         }
 
-        const rows = await api.get<DryItemView[]>('/api/dry-stock/items');
+        const rows = await api.get<DryItemView[]>(`/api/dry-stock/items?${siteQuery}`);
         setStock(rows.map(toStockItem));
         setShowModal(false);
         showToast(`${form.name.trim()} created as ${category.toLowerCase()}` +
@@ -387,7 +401,7 @@ export default function OtherStocksContent() {
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(160deg, #0F1C2E 0%, #0A1220 100%)', border: '1px solid rgba(255,255,255,0.06)' }}>
+      <div className="rounded-2xl overflow-hidden border" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -396,7 +410,7 @@ export default function OtherStocksContent() {
                     the API gives what is on hand now, and the selling price. (W3) */}
                 {['Product', 'Category', 'On hand', 'Reorder at', 'Sell price', 'Retail value', 'Actions']
                   .filter(Boolean).map(h => (
-                  <th key={h!} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
+                  <th key={h!} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -407,7 +421,8 @@ export default function OtherStocksContent() {
               {filtered.map((item, i) => {
                 const isLow = item.closingStock <= item.reorderLevel;
                 return (
-                  <tr key={item.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={item.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors"
+                      {...rowOpen(() => setCardFor({ id: item.id, name: item.name, unit: item.unit }), `${item.name}: open its stock card`)}>
                     <td className="px-4 py-3">
                       <p className="text-xs font-medium text-foreground">{item.name}</p>
                       <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.supplier ? `${item.supplier} · ` : ''}{item.unit}</p>
@@ -439,6 +454,39 @@ export default function OtherStocksContent() {
           </table>
         </div>
       </div>
+      {cardFor && (
+        <DetailDrawer title={cardFor.name} subtitle="Stock card, last 90 days" onClose={() => setCardFor(null)}
+          fields={[['On hand now', card && card.length ? `${card[0].onHandAfter.toLocaleString()} ${cardFor.unit}` : (card ? '0' : '...')]]}>
+          <div data-stock-card={cardFor.id}>
+            {card === null && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Reading...</p>}
+            {card && card.length === 0 && (
+              <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Nothing moved in the last 90 days.</p>
+            )}
+            {card && card.map((m, i) => {
+              const what = ({ SALE_OUT: 'Sold', PURCHASE_IN: 'Received', OPENING_BALANCE: 'Opening balance',
+                              ADJUSTMENT: 'Adjusted', COUNT_ADJUSTMENT: 'Counted', RETURN_IN: 'Returned' } as Record<string, string>)[m.kind]
+                ?? m.kind.charAt(0) + m.kind.slice(1).toLowerCase().replace(/_/g, ' ');
+              const body = (
+                <>
+                  <div className="min-w-0">
+                    <p className="text-foreground">{what}{m.note ? <span style={{ color: 'var(--muted-foreground)' }}>: {m.note}</span> : null}</p>
+                    <p style={{ color: 'var(--muted-foreground)' }}>{m.businessDate}{m.shiftId ? ', open the shift' : ''}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-mono-nums" style={{ color: m.qty < 0 ? 'var(--foreground)' : 'var(--primary)' }}>{m.qty > 0 ? '+' : ''}{m.qty.toLocaleString()}</p>
+                    <p className="font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>on hand {m.onHandAfter.toLocaleString()}</p>
+                  </div>
+                </>
+              );
+              return m.shiftId ? (
+                <a key={i} href={`/shift-closure/reports?shift=${m.shiftId}`} className="flex justify-between gap-3 py-2 border-t text-xs" style={{ borderColor: 'var(--border)' }}>{body}</a>
+              ) : (
+                <div key={i} className="flex justify-between gap-3 py-2 border-t text-xs" style={{ borderColor: 'var(--border)' }}>{body}</div>
+              );
+            })}
+          </div>
+        </DetailDrawer>
+      )}
     </div>
   );
 }

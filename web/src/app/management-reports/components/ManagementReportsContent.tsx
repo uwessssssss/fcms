@@ -1,4 +1,6 @@
 'use client';
+import { useRouter } from 'next/navigation';
+import { rowOpen } from '@/lib/rowOpen';
 import { cur } from '@/lib/currency';
 
 import { businessToday } from '@/lib/dates';
@@ -58,6 +60,7 @@ const l1 = (v: number) => {
 };
 
 export default function ManagementReportsContent() {
+  const router = useRouter();
   const hasDepot = useHasDepot();
   const today = businessToday();
   const [tab, setTab] = useState<Tab>('directors');
@@ -139,7 +142,10 @@ export default function ManagementReportsContent() {
   const box = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
   const red = (bad: boolean) => ({ color: bad ? '#ef4444' : 'var(--foreground)' });
 
-  const Table = ({ head, rows }: { head: string[]; rows: (string | number | React.ReactNode)[][] }) => (
+  // A row may lead to the record it summarises: links[i] for rows[i].
+  const Table = ({ head, rows, links, linkLabel }: {
+    head: string[]; rows: (string | number | React.ReactNode)[][]; links?: (string | null)[]; linkLabel?: string;
+  }) => (
     <div className="rounded-xl border overflow-x-auto" style={box}>
       <table className="w-full text-xs">
         <thead>
@@ -147,7 +153,8 @@ export default function ManagementReportsContent() {
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
+            <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}
+                {...(links?.[i] ? rowOpen(() => router.push(links[i]!), linkLabel ?? 'Open what is behind this row') : {})}>
               {r.map((c, j) => <td key={j} className="p-3">{c}</td>)}
             </tr>
           ))}
@@ -245,18 +252,24 @@ export default function ManagementReportsContent() {
                    fmt(s.totalLossValue),
                    <span key="p" style={red(s.overTolerance)}>{s.lossPct === null ? '—' : `${s.lossPct.toFixed(2)}%`}</span>,
                    s.tolerancePct === null ? '—' : `${Number(s.tolerancePct).toFixed(2)}%`,
-                   `${s.daysWithLoss} of ${s.daysMeasured}`, s.worstDate ? `${l1(s.worstDayLitres)} L on ${s.worstDate}` : '—'])} />
+                   `${s.daysWithLoss} of ${s.daysMeasured}`, s.worstDate ? `${l1(s.worstDayLitres)} L on ${s.worstDate}` : '—'])}
+                 links={summary.map((s) => s.worstDate ? `/shift-closure/reports?date=${s.worstDate}&grade=${encodeURIComponent(s.productCode)}` : null)}
+                 linkLabel="Open the worst day's shifts for this fuel" />
           <Table head={['Date', 'Grade', 'Lost that day', 'Lost so far', 'Of all sold']}
                  rows={cumulative.map((c) => [c.businessDate, c.productCode, l1(c.dayLossLitres),
                    <span key="c" style={red(c.cumulativeLossLitres < 0)}>{l1(c.cumulativeLossLitres)}</span>,
-                   c.cumulativeLossPct === null ? '—' : `${c.cumulativeLossPct.toFixed(2)}%`])} />
+                   c.cumulativeLossPct === null ? '—' : `${c.cumulativeLossPct.toFixed(2)}%`])}
+                 links={cumulative.map((c) => `/shift-closure/reports?date=${c.businessDate}&grade=${encodeURIComponent(c.productCode)}`)}
+                 linkLabel="Open that day's shifts for this fuel" />
         </>
       )}
 
       {!loading && !loadError && tab === 'scorecard' && (
         <Table head={['Attendant', 'Shifts', 'Litres', 'Sales', 'Shortages', 'Shortage rate', 'Exceptions']}
                rows={scores.map((s) => [s.fullName, s.shifts, fmt(s.litresSold), fmt(s.salesValue), fmt(s.shortagesRaised),
-                 <span key="r" style={red(s.shortageRate > 0.5)}>{s.shortageRate.toFixed(2)}%</span>, s.exceptionsAgainst])} />
+                 <span key="r" style={red(s.shortageRate > 0.5)}>{s.shortageRate.toFixed(2)}%</span>, s.exceptionsAgainst])}
+               links={scores.map((s) => (s.employeeNo ? `/attendant-shorts?attendant=${encodeURIComponent(s.employeeNo)}` : null))}
+               linkLabel="Open this attendant's shortages" />
       )}
 
       {!loading && !loadError && tab === 'stockcard' && (
@@ -265,23 +278,27 @@ export default function ManagementReportsContent() {
             {tanks.map((t) => <option key={t.id} value={t.id}>{t.site} · {t.code} · {t.gradeCode}</option>)}
           </select>
           <Table head={['When', 'Movement', 'Litres', 'Balance']}
-                 rows={card.map((c) => [new Date(c.occurredAt).toLocaleString(), c.kind.toLowerCase().replace(/_/g, ' '),
-                   <span key="l" style={{ color: c.signedLitres < 0 ? '#F59E0B' : '#22c55e' }}>{fmt(c.signedLitres)}</span>, fmt(c.runningLitres)])} />
+                 rows={card.map((c) => [new Date(c.occurredAt).toLocaleString(), c.kind.charAt(0) + c.kind.slice(1).toLowerCase().replace(/_/g, ' '),
+                   <span key="l" style={{ color: c.signedLitres < 0 ? '#F59E0B' : '#22c55e' }}>{fmt(c.signedLitres)}</span>, fmt(c.runningLitres)])}
+                 links={card.map((c) => c.link)} linkLabel="Open the shift or delivery behind this movement" />
         </>
       )}
 
       {!loading && !loadError && tab === 'performance' && (
         <Table head={['Date', 'Site', 'Retail L', 'Bulk L', 'Revenue', 'Cost', 'Margin']}
                rows={perf.map((p) => [p.businessDate, `${p.siteName} (${p.siteKind.toLowerCase()})`, fmt(p.retailLitres), fmt(p.bulkLitres),
-                 fmt(p.revenue), fmt(p.cost), <span key="m" style={red(p.margin < 0)}>{fmt(p.margin)}</span>])} />
+                 fmt(p.revenue), fmt(p.cost), <span key="m" style={red(p.margin < 0)}>{fmt(p.margin)}</span>])}
+               links={perf.map((p) => `/shift-closure/reports?date=${p.businessDate}`)} linkLabel="Open that day's shifts" />
       )}
 
       {!loading && !loadError && tab === 'duty' && (
         <Table head={['Date', 'Shift', 'Segments', 'Started', 'Ended', 'Signed off', 'Why it was cut']}
                rows={duty.map((d) => [d.businessDate, d.label, d.segments, new Date(d.startedAt).toLocaleTimeString(),
                  d.endedAt ? new Date(d.endedAt).toLocaleTimeString() : 'still open',
-                 <span key="s" style={red(!d.fullySignedOff)}>{d.fullySignedOff ? 'yes' : 'NO'}</span>,
-                 (d.cutReasons ?? []).join(', ') || '—'])} />
+                 <span key="s" style={red(!d.fullySignedOff)}>{d.fullySignedOff ? 'Yes' : 'No'}</span>,
+                 (d.cutReasons ?? []).join(', ') || '—'])}
+               links={duty.map((d) => (d.firstShiftId ? `/shift-closure/reports?shift=${d.firstShiftId}` : null))}
+               linkLabel="Open the shift" />
       )}
 
       {!loading && !loadError && tab === 'hourly' && (
