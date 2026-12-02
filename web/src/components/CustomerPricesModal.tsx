@@ -116,7 +116,7 @@ export default function CustomerPricesModal({ customerId, customerName, onClose 
           <button onClick={onClose} className="text-xs underline" style={muted}>Close</button>
         </div>
 
-        {error && <p className="text-xs" style={{ color: '#ef4444' }}>{error}</p>}
+        {error && <p className="text-xs" style={{ color: 'var(--danger)' }}>{error}</p>}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
@@ -160,7 +160,7 @@ export default function CustomerPricesModal({ customerId, customerName, onClose 
         </div>
         <IssueSummary issues={issues} tried={tried} />
         <button disabled={busy} onClick={() => void agree()} className="w-full py-2 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}>
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>
           {busy ? 'Saving…' : 'Agree this price from now'}
         </button>
         <p className="text-[11px]" style={muted}>

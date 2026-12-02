@@ -146,8 +146,8 @@ export default function DepotLoads({ depotId, refresh, focus }: {
         </div>
       </div>
 
-      {from > to && <p className="px-3 pb-3 text-xs" style={{ color: '#ef4444' }}>The start is after the end.</p>}
-      {error && <p className="px-3 pb-3 text-xs" style={{ color: '#ef4444' }}>{error}</p>}
+      {from > to && <p className="px-3 pb-3 text-xs" style={{ color: 'var(--danger)' }}>The start is after the end.</p>}
+      {error && <p className="px-3 pb-3 text-xs" style={{ color: 'var(--danger)' }}>{error}</p>}
       {missing && (
         <p className="px-3 pb-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>
           The load asked for is not in this period, or this depot. Widen the dates to find it.
@@ -179,9 +179,9 @@ export default function DepotLoads({ depotId, refresh, focus }: {
                 <td className="p-3">{l.truckReg}</td>
                 <td className="p-3">{l.productCode}</td>
                 <td className="p-3 font-mono-nums">{fmt(l.litres)}</td>
-                <td className="p-3 font-mono-nums" style={{ color: m !== null && m < 0 ? '#ef4444' : 'var(--foreground)' }}>{fmt(l.unitPrice)}</td>
+                <td className="p-3 font-mono-nums" style={{ color: m !== null && m < 0 ? 'var(--danger)' : 'var(--foreground)' }}>{fmt(l.unitPrice)}</td>
                 <td className="p-3 font-mono-nums">{l.unitCost === null ? '—' : fmt(l.unitCost)}</td>
-                <td className="p-3 font-mono-nums" style={{ color: m !== null && m < 0 ? '#ef4444' : 'var(--foreground)' }}>{m === null ? '—' : fmt(m)}</td>
+                <td className="p-3 font-mono-nums" style={{ color: m !== null && m < 0 ? 'var(--danger)' : 'var(--foreground)' }}>{m === null ? '—' : fmt(m)}</td>
                 <td className="p-3 font-mono-nums">{fmt(l.amount)}</td>
                 <td className="p-3">{l.paymentTerms === 'CREDIT' ? 'Credit' : l.paymentTerms === 'CASH' ? 'Cash' : l.paymentTerms}</td>
               </tr>
@@ -194,7 +194,7 @@ export default function DepotLoads({ depotId, refresh, focus }: {
               </td>
               <td className="p-3 font-mono-nums">{fmt(totals.litres)}</td>
               <td className="p-3" colSpan={2} />
-              <td className="p-3 font-mono-nums" style={{ color: totals.margin < 0 ? '#ef4444' : 'var(--foreground)' }}
+              <td className="p-3 font-mono-nums" style={{ color: totals.margin < 0 ? 'var(--danger)' : 'var(--foreground)' }}
                   title={totals.unknown ? `${totals.unknown} load(s) carry no cost and are left out` : undefined}>
                 {fmt(totals.margin)}{totals.unknown ? '*' : ''}
               </td>
@@ -238,7 +238,7 @@ export default function DepotLoads({ depotId, refresh, focus }: {
             </p>
           )}
           {marginOf(open) !== null && (marginOf(open) as number) < 0 && (
-            <p className="text-xs" style={{ color: '#ef4444' }}>Sold below what the fuel cost.</p>
+            <p className="text-xs" style={{ color: 'var(--danger)' }}>Sold below what the fuel cost.</p>
           )}
           <a href={`/credit-customers?customer=${open.customerId}`} data-load-customer=""
              className="inline-block px-3 py-1.5 rounded-lg text-sm" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>

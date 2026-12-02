@@ -77,7 +77,7 @@ export default function LossesContent() {
   // The server's sign: NEGATIVE is fuel the dips did not find (v_daily_stock_loss,
   // as the profit statement reads it). This screen read it the other way, so a
   // real loss showed as a gain.
-  const lossColour = (l: number) => (Math.abs(l) < 0.5 ? 'var(--foreground)' : l < 0 ? '#ef4444' : '#F59E0B');
+  const lossColour = (l: number) => (Math.abs(l) < 0.5 ? 'var(--foreground)' : l < 0 ? 'var(--danger)' : 'var(--warning)');
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-6xl mx-auto">
@@ -224,7 +224,7 @@ export default function LossesContent() {
                   </td>
                   <td
                     className="p-3 text-right font-semibold"
-                    style={{ color: r.divergencePct !== null && Math.abs(r.divergencePct) > 0.5 ? '#ef4444' : 'var(--foreground)' }}
+                    style={{ color: r.divergencePct !== null && Math.abs(r.divergencePct) > 0.5 ? 'var(--danger)' : 'var(--foreground)' }}
                   >
                     {r.divergenceLitres === null ? '—' : fmt(r.divergenceLitres)}
                     {r.divergencePct !== null && (

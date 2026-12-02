@@ -371,12 +371,12 @@ export default function OtherStocksContent() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { label: 'Retail value', value: `${cur()} ${fmt(totalValue, moneyPlaces())}`, icon: 'ArchiveBoxIcon', color: 'var(--primary)' },
-          { label: 'Sold this month', value: `${cur()} ${fmt(totalSalesValue, moneyPlaces())}`, icon: 'BanknotesIcon', color: '#60A5FA' },
-          { label: 'Low stock items', value: String(lowStock), icon: 'ExclamationTriangleIcon', color: lowStock > 0 ? '#F59E0B' : 'var(--primary)' },
+          { label: 'Sold this month', value: `${cur()} ${fmt(totalSalesValue, moneyPlaces())}`, icon: 'BanknotesIcon', color: 'var(--info-light)' },
+          { label: 'Low stock items', value: String(lowStock), icon: 'ExclamationTriangleIcon', color: lowStock > 0 ? 'var(--warning)' : 'var(--primary)' },
         ].map(kpi => (
           <div key={kpi.label} className="card p-4" style={{ background: 'var(--card)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${kpi.color}20` }}>
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${kpi.color} 13%, transparent)` }}>
                 <Icon name={kpi.icon as Parameters<typeof Icon>[0]['name']} size={14} style={{ color: kpi.color }} />
               </div>
               <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{kpi.label}</span>
@@ -429,9 +429,9 @@ export default function OtherStocksContent() {
                     </td>
                     <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.category}</td>
                     <td className="px-4 py-3">
-                      <span className="text-xs font-mono-nums font-semibold" style={{ color: isLow ? '#ef4444' : 'var(--foreground)' }}>
+                      <span className="text-xs font-mono-nums font-semibold" style={{ color: isLow ? 'var(--danger)' : 'var(--foreground)' }}>
                         {item.closingStock}
-                        {isLow && <span className="ml-1 text-xs" style={{ color: '#ef4444' }}>⚠</span>}
+                        {isLow && <span className="ml-1 text-xs" style={{ color: 'var(--danger)' }}>⚠</span>}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>{item.reorderLevel}</td>
@@ -443,7 +443,7 @@ export default function OtherStocksContent() {
                           <Icon name="PencilIcon" size={13} className="text-primary" />
                         </button>)}
                         {can('dry_stock.manage') && (<button onClick={() => handleDelete(item.id)} className="p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors" title="Delete">
-                          <Icon name="TrashIcon" size={13} style={{ color: '#ef4444' }} />
+                          <Icon name="TrashIcon" size={13} style={{ color: 'var(--danger)' }} />
                         </button>)}
                       </div>
                     </td>

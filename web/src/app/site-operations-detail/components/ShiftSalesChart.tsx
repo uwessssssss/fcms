@@ -71,7 +71,7 @@ export default function ShiftSalesChart({ rows }: { rows: ShiftSalesPoint[] }) {
             <p className="font-semibold text-foreground">{d.name}</p>
             <p style={{ color: 'var(--muted-foreground)' }}>{d.when}</p>
             {d.open
-              ? <p style={{ color: '#F59E0B' }}>Open - counted at close</p>
+              ? <p style={{ color: 'var(--warning)' }}>Open - counted at close</p>
               : <p className="font-mono-nums text-foreground">{cur()} {d.revenue.toLocaleString()} · {d.litres.toLocaleString()} L</p>}
           </div>
         ))}

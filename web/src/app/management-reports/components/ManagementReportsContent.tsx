@@ -140,7 +140,7 @@ export default function ManagementReportsContent() {
 
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 0 });
   const box = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
-  const red = (bad: boolean) => ({ color: bad ? '#ef4444' : 'var(--foreground)' });
+  const red = (bad: boolean) => ({ color: bad ? 'var(--danger)' : 'var(--foreground)' });
 
   // A row may lead to the record it summarises: links[i] for rows[i].
   const Table = ({ head, rows, links, linkLabel }: {
@@ -279,7 +279,7 @@ export default function ManagementReportsContent() {
           </select>
           <Table head={['When', 'Movement', 'Litres', 'Balance']}
                  rows={card.map((c) => [new Date(c.occurredAt).toLocaleString(), c.kind.charAt(0) + c.kind.slice(1).toLowerCase().replace(/_/g, ' '),
-                   <span key="l" style={{ color: c.signedLitres < 0 ? '#F59E0B' : '#22c55e' }}>{fmt(c.signedLitres)}</span>, fmt(c.runningLitres)])}
+                   <span key="l" style={{ color: c.signedLitres < 0 ? 'var(--warning)' : 'var(--success)' }}>{fmt(c.signedLitres)}</span>, fmt(c.runningLitres)])}
                  links={card.map((c) => c.link)} linkLabel="Open the shift or delivery behind this movement" />
         </>
       )}

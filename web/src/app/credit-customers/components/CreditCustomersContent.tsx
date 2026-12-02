@@ -111,9 +111,9 @@ const emptyTx: Omit<CreditTransaction, 'id' | 'customerId'> = {
 function fmt(n: number) { return n.toLocaleString('en-UG', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
 const statusConfig = {
-  active: { label: 'Active', color: '#22c55e', bg: 'rgba(34,197,94,0.1)' },
-  suspended: { label: 'Suspended', color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
-  overdue: { label: 'Overdue', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)' },
+  active: { label: 'Active', color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 10%, transparent)' },
+  suspended: { label: 'Suspended', color: 'var(--danger)', bg: 'color-mix(in srgb, var(--danger) 10%, transparent)' },
+  overdue: { label: 'Overdue', color: 'var(--warning)', bg: 'color-mix(in srgb, var(--warning) 10%, transparent)' },
 } as const;
 
 export default function CreditCustomersContent() {
@@ -407,7 +407,7 @@ export default function CreditCustomersContent() {
           </p>
         </div>
         {can('credit_customer.manage') && (
-          <button onClick={openAddCustomer} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+          <button onClick={openAddCustomer} className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium">
             <Icon name="UserPlusIcon" size={15} />Add customer
           </button>
         )}
@@ -417,13 +417,13 @@ export default function CreditCustomersContent() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total customers', value: String(filteredCustomers.length), icon: 'UsersIcon', color: 'var(--primary)' },
-          { label: 'Total outstanding', value: `${cur()} ${fmt(totalBalance)}`, icon: 'BanknotesIcon', color: '#ef4444' },
-          { label: 'Total credit limit', value: `${cur()} ${fmt(totalLimit)}`, icon: 'CreditCardIcon', color: '#3b82f6' },
-          { label: 'Overdue accounts', value: String(filteredCustomers.filter(c => c.status === 'overdue').length), icon: 'ExclamationTriangleIcon', color: '#f59e0b' },
+          { label: 'Total outstanding', value: `${cur()} ${fmt(totalBalance)}`, icon: 'BanknotesIcon', color: 'var(--danger)' },
+          { label: 'Total credit limit', value: `${cur()} ${fmt(totalLimit)}`, icon: 'CreditCardIcon', color: 'var(--info)' },
+          { label: 'Overdue accounts', value: String(filteredCustomers.filter(c => c.status === 'overdue').length), icon: 'ExclamationTriangleIcon', color: 'var(--warning)' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${c.color}20` }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${c.color} 13%, transparent)` }}>
                 <Icon name={c.icon as Parameters<typeof Icon>[0]['name']} size={16} style={{ color: c.color } as React.CSSProperties} />
               </div>
               <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{c.label}</span>
@@ -448,7 +448,7 @@ export default function CreditCustomersContent() {
       <div className="flex flex-wrap gap-3 items-center">
         {/* Site filter — head office only */}
         {isSiteManager && assignedSite ? (
-          <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'rgba(96,165,250,0.1)', color: 'rgb(96,165,250)', border: '1px solid rgba(96,165,250,0.2)' }}>
+          <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
             📍 {assignedSite}
           </span>
         ) : (
@@ -494,9 +494,9 @@ export default function CreditCustomersContent() {
                       <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{cur()} {fmt(c.creditLimit)}</td>
                       <td className="px-4 py-3">
                         <div>
-                          <span className="font-mono-nums text-xs font-semibold" style={{ color: utilisation > 90 ? '#ef4444' : utilisation > 70 ? '#f59e0b' : '#22c55e' }}>{c.balance < 0 ? `${cur()} ${fmt(-c.balance)} paid ahead` : `${cur()} ${fmt(c.balance)}`}</span>
+                          <span className="font-mono-nums text-xs font-semibold" style={{ color: utilisation > 90 ? 'var(--danger)' : utilisation > 70 ? 'var(--warning)' : 'var(--success)' }}>{c.balance < 0 ? `${cur()} ${fmt(-c.balance)} paid ahead` : `${cur()} ${fmt(c.balance)}`}</span>
                           <div className="w-20 h-1.5 rounded-full mt-1" style={{ backgroundColor: 'var(--muted)' }}>
-                            <div className="h-full rounded-full" style={{ width: `${Math.min(utilisation, 100)}%`, backgroundColor: utilisation > 90 ? '#ef4444' : utilisation > 70 ? '#f59e0b' : '#22c55e' }} />
+                            <div className="h-full rounded-full" style={{ width: `${Math.min(utilisation, 100)}%`, backgroundColor: utilisation > 90 ? 'var(--danger)' : utilisation > 70 ? 'var(--warning)' : 'var(--success)' }} />
                           </div>
                         </div>
                       </td>
@@ -505,7 +505,7 @@ export default function CreditCustomersContent() {
                         <div className="flex items-center gap-1">
                           {can('credit_payment.record') && (
                           <button onClick={() => openAddTx(c)} className="p-1.5 rounded-lg hover:bg-muted transition-colors" title="Record a payment" aria-label="Record a payment">
-                            <Icon name="PlusCircleIcon" size={14} style={{ color: '#22c55e' } as React.CSSProperties} />
+                            <Icon name="PlusCircleIcon" size={14} style={{ color: 'var(--success)' } as React.CSSProperties} />
                           </button>
                           )}
                           <button
@@ -528,7 +528,7 @@ export default function CreditCustomersContent() {
                             onClick={() => setPayFor(c)}
                             title="Record a payment"
                             className="px-2 py-1 mr-1 rounded-lg text-xs font-semibold"
-                            style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                            style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                           >
                             Payment
                           </button>)}
@@ -536,7 +536,7 @@ export default function CreditCustomersContent() {
                             <Icon name="PencilSquareIcon" size={14} style={{ color: 'var(--primary)' } as React.CSSProperties} />
                           </button>)}
                           {can('credit_customer.manage') && (<button onClick={() => setDeleteTarget(c.id)} className="p-1.5 rounded-lg hover:bg-muted transition-colors" title="Delete">
-                            <Icon name="TrashIcon" size={14} style={{ color: '#ef4444' } as React.CSSProperties} />
+                            <Icon name="TrashIcon" size={14} style={{ color: 'var(--danger)' } as React.CSSProperties} />
                           </button>)}
                         </div>
                       </td>
@@ -575,13 +575,13 @@ export default function CreditCustomersContent() {
                       <td className="px-4 py-3 text-xs text-foreground">{t.date}</td>
                       <td className="px-4 py-3 text-xs font-medium text-foreground">{cust?.name ?? '—'}</td>
                       <td className="px-4 py-3">
-                        <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: t.type === 'purchase' ? 'rgba(239,68,68,0.1)' : 'rgba(34,197,94,0.1)', color: t.type === 'purchase' ? '#ef4444' : '#22c55e' }}>
+                        <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: t.type === 'purchase' ? 'color-mix(in srgb, var(--danger) 10%, transparent)' : 'color-mix(in srgb, var(--success) 10%, transparent)', color: t.type === 'purchase' ? 'var(--danger)' : 'var(--success)' }}>
                           {t.type === 'purchase' ? 'Purchase' : 'Payment'}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-foreground">{t.description}</td>
                       <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{t.litres > 0 ? `${t.litres} L` : '—'}</td>
-                      <td className="px-4 py-3 font-mono-nums text-xs font-semibold" style={{ color: t.type === 'purchase' ? '#ef4444' : '#22c55e' }}>
+                      <td className="px-4 py-3 font-mono-nums text-xs font-semibold" style={{ color: t.type === 'purchase' ? 'var(--danger)' : 'var(--success)' }}>
                         {t.type === 'purchase' ? '-' : '+'}{cur()} {fmt(t.amount)}
                       </td>
                       <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{t.shift}</td>
@@ -615,10 +615,10 @@ export default function CreditCustomersContent() {
                   <td className="p-3 font-semibold">{a.balance.toLocaleString()}</td>
                   <td className="p-3">{a.current30.toLocaleString()}</td>
                   <td className="p-3">{a.days31To60.toLocaleString()}</td>
-                  <td className="p-3" style={{ color: a.days61To90 > 0 ? '#F59E0B' : undefined }}>{a.days61To90.toLocaleString()}</td>
-                  <td className="p-3" style={{ color: a.over90 > 0 ? '#ef4444' : undefined }}>{a.over90.toLocaleString()}</td>
-                  <td className="p-3 font-semibold" style={{ color: a.pastTerms > 0 ? '#ef4444' : undefined }}>{a.pastTerms.toLocaleString()}</td>
-                  <td className="p-3" style={{ color: a.unappliedCredit > 0 ? '#22c55e' : undefined }}>{a.unappliedCredit > 0 ? a.unappliedCredit.toLocaleString() : ''}</td>
+                  <td className="p-3" style={{ color: a.days61To90 > 0 ? 'var(--warning)' : undefined }}>{a.days61To90.toLocaleString()}</td>
+                  <td className="p-3" style={{ color: a.over90 > 0 ? 'var(--danger)' : undefined }}>{a.over90.toLocaleString()}</td>
+                  <td className="p-3 font-semibold" style={{ color: a.pastTerms > 0 ? 'var(--danger)' : undefined }}>{a.pastTerms.toLocaleString()}</td>
+                  <td className="p-3" style={{ color: a.unappliedCredit > 0 ? 'var(--success)' : undefined }}>{a.unappliedCredit > 0 ? a.unappliedCredit.toLocaleString() : ''}</td>
                   <td className="p-3">{Math.max(0, a.headroom).toLocaleString()}</td>
                 </tr>
               ))}
@@ -685,8 +685,7 @@ export default function CreditCustomersContent() {
               </table>
             </div>
             <div className="flex gap-2 justify-end">
-              <button onClick={() => window.print()} className="px-3 py-2 rounded-xl text-sm font-semibold"
-                      style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Print</button>
+              <button onClick={() => window.print()} className="btn-primary px-3 py-2 rounded-xl text-sm font-semibold">Print</button>
               <button onClick={() => { setStmtFor(null); setStmt([]); }} className="px-3 py-2 rounded-xl text-sm"
                       style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Close</button>
             </div>
@@ -719,8 +718,7 @@ export default function CreditCustomersContent() {
               <button onClick={() => setPayFor(null)} className="flex-1 py-2 rounded-xl text-sm"
                       style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Cancel</button>
               <FormProblem msg={problems.p0} />
-              <button onClick={takePayment} className="flex-1 py-2 rounded-xl text-sm font-semibold"
-                      style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Record</button>
+              <button onClick={takePayment} className="btn-primary flex-1 py-2 rounded-xl text-sm font-semibold">Record</button>
             </div>
           </div>
         </div>
@@ -756,7 +754,7 @@ export default function CreditCustomersContent() {
             <div>
               <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Site</label>
               {isSiteManager && assignedSite ? (
-                <div className="input-field w-full text-sm py-2 px-3 rounded-lg font-semibold" style={{ color: 'rgb(96,165,250)', background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.2)' }}>
+                <div className="input-field w-full text-sm py-2 px-3 rounded-lg font-semibold" style={{ color: 'var(--info-light)', background: 'color-mix(in srgb, var(--info-light) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
                   {assignedSite}
                 </div>
               ) : (
@@ -777,7 +775,7 @@ export default function CreditCustomersContent() {
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setShowCustomerModal(false)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
             <FormProblem msg={problems.p1} />
-            <button onClick={handleSaveCustomer} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+            <button onClick={handleSaveCustomer} className="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
               {editingCustomer ? 'Update' : 'Add customer'}
             </button>
           </div>
@@ -819,7 +817,7 @@ export default function CreditCustomersContent() {
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setShowTxModal(false)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
             <FormProblem msg={problems.p2} />
-            <button onClick={handleSaveTx} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>Save transaction</button>
+            <button onClick={handleSaveTx} className="btn-primary px-4 py-2 rounded-lg text-sm font-medium">Save transaction</button>
           </div>
         </div>
       </Modal>
@@ -829,7 +827,7 @@ export default function CreditCustomersContent() {
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Remove this credit customer? All their transaction history will remain.</p>
         <div className="flex justify-end gap-3">
           <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
-          <button onClick={handleDeleteCustomer} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: '#ef4444', color: '#fff' }}>Remove</button>
+          <button onClick={handleDeleteCustomer} className="btn-danger px-4 py-2 rounded-lg text-sm font-medium">Remove</button>
         </div>
       </Modal>
       {paymentId && <PaymentDrawer paymentId={paymentId} onClose={() => setPaymentId(null)} />}

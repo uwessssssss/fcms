@@ -70,7 +70,7 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
       className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 shrink-0"
       style={{
         height: 64,
-        background: 'rgba(8,13,24,0.9)',
+        background: 'color-mix(in srgb, var(--background) 90%, transparent)',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
         borderBottom: '1px solid rgba(255,255,255,0.05)',
@@ -135,7 +135,7 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
 
       {/* The time now */}
       <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl"
-           style={{ background: 'rgba(0,212,160,0.06)', border: '1px solid rgba(0,212,160,0.15)' }}>
+           style={{ background: 'color-mix(in srgb, var(--primary) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--primary) 15%, transparent)' }}>
         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--primary)' }} />
         <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{time}</span>
       </div>
@@ -176,11 +176,11 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
       ) : (
         <div className="hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-xl"
              style={{
-               background: isSiteManager ? 'rgba(96,165,250,0.06)' : 'rgba(255,255,255,0.03)',
-               border: isSiteManager ? '1px solid rgba(96,165,250,0.15)' : '1px solid rgba(255,255,255,0.07)',
+               background: isSiteManager ? 'color-mix(in srgb, var(--info-light) 6%, transparent)' : 'rgba(255,255,255,0.03)',
+               border: isSiteManager ? '1px solid color-mix(in srgb, var(--info-light) 15%, transparent)' : '1px solid rgba(255,255,255,0.07)',
              }}>
-          <Icon name="MapPinIcon" size={13} style={{ color: isSiteManager ? 'rgb(96,165,250)' : 'var(--primary)' }} />
-          <span className="text-sm font-medium" style={{ color: isSiteManager ? 'rgb(96,165,250)' : 'var(--foreground)' }}>
+          <Icon name="MapPinIcon" size={13} style={{ color: isSiteManager ? 'var(--info-light)' : 'var(--primary)' }} />
+          <span className="text-sm font-medium" style={{ color: isSiteManager ? 'var(--info-light)' : 'var(--foreground)' }}>
             {isSiteManager && assignedSite ? assignedSite : 'All sites'}
           </span>
         </div>

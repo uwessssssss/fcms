@@ -32,10 +32,10 @@ import { useAuth } from '@/context/AuthContext';
  * none. Providers are now whatever channels the records actually carry.
  */
 function providerColour(name: string): string {
-  if (/mtn/i.test(name)) return '#f59e0b';
-  if (/airtel/i.test(name)) return '#ef4444';
-  if (/visa|card|master/i.test(name)) return '#60a5fa';
-  return '#6b7280';
+  if (/mtn/i.test(name)) return 'var(--warning)';
+  if (/airtel/i.test(name)) return 'var(--danger)';
+  if (/visa|card|master/i.test(name)) return 'var(--info-light)';
+  return 'var(--muted-foreground)';
 }
 
 const VISA_BANKS = ['Stanbic Bank', 'Equity Bank', 'KCB Bank', 'Absa Bank', 'DFCU Bank', 'Centenary Bank', 'Other Visa/Mastercard'];
@@ -105,9 +105,9 @@ const emptyForm: Omit<PaymentRecord, 'id'> = {
 function fmt(n: number) { return n.toLocaleString('en-UG'); }
 
 const statusConfig = {
-  confirmed: { label: 'Confirmed', color: '#22c55e', bg: 'rgba(34,197,94,0.1)' },
-  pending: { label: 'Pending', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)' },
-  failed: { label: 'Failed', color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
+  confirmed: { label: 'Confirmed', color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 10%, transparent)' },
+  pending: { label: 'Pending', color: 'var(--warning)', bg: 'color-mix(in srgb, var(--warning) 10%, transparent)' },
+  failed: { label: 'Failed', color: 'var(--danger)', bg: 'color-mix(in srgb, var(--danger) 10%, transparent)' },
 } as const;
 
 // Whole shillings, or two places -- never one ("9,824,123.9").
@@ -295,7 +295,7 @@ export default function PaymentsContent() {
               {cashPos.map((c) => (
                 <p key={c.businessDate} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
                   {c.businessDate.slice(0, 10)} · collected {ugx(c.cashCollected)} · banked {ugx(c.cashBanked)}
-                  {' '}· <span style={{ color: c.runningOnHand > 0 ? '#F59E0B' : 'var(--foreground)' }}>{ugx(c.runningOnHand)} held at day end</span>
+                  {' '}· <span style={{ color: c.runningOnHand > 0 ? 'var(--warning)' : 'var(--foreground)' }}>{ugx(c.runningOnHand)} held at day end</span>
                 </p>
               ))}
             </div>
@@ -325,8 +325,7 @@ export default function PaymentsContent() {
                      value={bank.accountRef} onChange={(e) => setBank({ ...bank, accountRef: e.target.value })} />
               <IssueSummary issues={bankIssues} tried={!!problems.p0} />
               <FormProblem msg={problems.p0} />
-              <button onClick={bankCash} className="py-2 rounded-lg text-xs font-semibold"
-                      style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Bank it</button>
+              <button onClick={bankCash} className="btn-primary py-2 rounded-lg text-xs font-semibold">Bank it</button>
             </div>
           )}
         </div>
@@ -336,13 +335,13 @@ export default function PaymentsContent() {
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Mobile money total', value: `${cur()} ${fmt(mmTotal)}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
-          { label: 'Visa/Card Total', value: `${cur()} ${fmt(visaTotal)}`, icon: 'CreditCardIcon', color: '#3b82f6' },
-          { label: 'Transactions', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: '#22c55e' },
+          { label: 'Mobile money total', value: `${cur()} ${fmt(mmTotal)}`, icon: 'DevicePhoneMobileIcon', color: 'var(--warning)' },
+          { label: 'Visa/Card Total', value: `${cur()} ${fmt(visaTotal)}`, icon: 'CreditCardIcon', color: 'var(--info)' },
+          { label: 'Transactions', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: 'var(--success)' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${c.color}20` }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${c.color} 13%, transparent)` }}>
                 <Icon name={c.icon as Parameters<typeof Icon>[0]['name']} size={16} style={{ color: c.color } as React.CSSProperties} />
               </div>
               <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{c.label}</span>
@@ -376,7 +375,7 @@ export default function PaymentsContent() {
         </div>
         {/* Site filter — head office only */}
         {isSiteManager && assignedSite ? (
-          <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'rgba(96,165,250,0.1)', color: 'rgb(96,165,250)', border: '1px solid rgba(96,165,250,0.2)' }}>
+          <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
             📍 {assignedSite}
           </span>
         ) : (
@@ -407,7 +406,7 @@ export default function PaymentsContent() {
                 )}
                 {visible.map((r, i) => {
                   const sc = statusConfig[r.status] ?? { ...Object.values(statusConfig)[0], label: String(r.status) };   // unknown value: neutral, not a crash
-                  const provColor = r.type === 'mobile_money' ? getProviderColor(r.provider) : '#3b82f6';
+                  const provColor = r.type === 'mobile_money' ? getProviderColor(r.provider) : 'var(--info)';
                   return (
                     <tr key={r.id} {...rowOpen(() => setOpenRow(r), `Open ${r.transactionRef || r.provider}`)} style={{ borderBottom: i < visible.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3">
@@ -417,7 +416,7 @@ export default function PaymentsContent() {
                       <td className="px-4 py-3 text-xs text-foreground">{r.shift}</td>
                       <td className="px-4 py-3 text-xs text-foreground">{r.site}</td>
                       <td className="px-4 py-3">
-                        <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: r.type === 'mobile_money' ? 'rgba(245,158,11,0.1)' : 'rgba(59,130,246,0.1)', color: r.type === 'mobile_money' ? '#f59e0b' : '#3b82f6' }}>
+                        <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: r.type === 'mobile_money' ? 'color-mix(in srgb, var(--warning) 10%, transparent)' : 'color-mix(in srgb, var(--info) 10%, transparent)', color: r.type === 'mobile_money' ? 'var(--warning)' : 'var(--info)' }}>
                           {r.type === 'mobile_money' ? 'Mobile Money' : 'Visa/Card'}
                         </span>
                       </td>
@@ -453,7 +452,7 @@ export default function PaymentsContent() {
             {/* Mobile money providers */}
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
-                <Icon name="DevicePhoneMobileIcon" size={16} style={{ color: '#f59e0b' } as React.CSSProperties} />
+                <Icon name="DevicePhoneMobileIcon" size={16} style={{ color: 'var(--warning)' } as React.CSSProperties} />
                 <h3 className="text-sm font-semibold text-foreground">Mobile Money by Provider</h3>
               </div>
               <div className="p-4 space-y-3">
@@ -485,7 +484,7 @@ export default function PaymentsContent() {
             {/* Visa summary */}
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
-                <Icon name="CreditCardIcon" size={16} style={{ color: '#3b82f6' } as React.CSSProperties} />
+                <Icon name="CreditCardIcon" size={16} style={{ color: 'var(--info)' } as React.CSSProperties} />
                 <h3 className="text-sm font-semibold text-foreground">Visa/Card by Bank</h3>
               </div>
               <div className="p-4 space-y-3">
@@ -496,8 +495,8 @@ export default function PaymentsContent() {
                   const maxTotal = Math.max(...VISA_BANKS.map(b => filtered.filter(r => r.type === 'visa' && r.provider === b).reduce((s, r) => s + r.amount, 0)));
                   return (
                     <div key={bank} className="flex items-center gap-3">
-                      <div className="w-6 h-6 rounded flex items-center justify-center" style={{ backgroundColor: 'rgba(59,130,246,0.1)' }}>
-                        <Icon name="CreditCardIcon" size={12} style={{ color: '#3b82f6' } as React.CSSProperties} />
+                      <div className="w-6 h-6 rounded flex items-center justify-center" style={{ backgroundColor: 'color-mix(in srgb, var(--info) 10%, transparent)' }}>
+                        <Icon name="CreditCardIcon" size={12} style={{ color: 'var(--info)' } as React.CSSProperties} />
                       </div>
                       <div className="flex-1">
                         <div className="flex justify-between items-center mb-1">
@@ -505,7 +504,7 @@ export default function PaymentsContent() {
                           <span className="text-xs font-mono-nums font-semibold text-foreground">{cur()} {fmt(total)}</span>
                         </div>
                         <div className="w-full h-2 rounded-full" style={{ backgroundColor: 'var(--muted)' }}>
-                          <div className="h-full rounded-full" style={{ width: `${maxTotal > 0 ? (total / maxTotal) * 100 : 0}%`, backgroundColor: '#3b82f6' }} />
+                          <div className="h-full rounded-full" style={{ width: `${maxTotal > 0 ? (total / maxTotal) * 100 : 0}%`, backgroundColor: 'var(--info)' }} />
                         </div>
                         <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{count} transactions</span>
                       </div>
@@ -584,7 +583,7 @@ export default function PaymentsContent() {
             <div>
               <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Site</label>
               {isSiteManager && assignedSite ? (
-                <div className="input-field w-full text-sm py-2 px-3 rounded-lg font-semibold" style={{ color: 'rgb(96,165,250)', background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.2)' }}>
+                <div className="input-field w-full text-sm py-2 px-3 rounded-lg font-semibold" style={{ color: 'var(--info-light)', background: 'color-mix(in srgb, var(--info-light) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
                   {assignedSite}
                 </div>
               ) : (
@@ -604,7 +603,7 @@ export default function PaymentsContent() {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
-            <button onClick={handleSave} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+            <button onClick={handleSave} className="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
               {editing ? 'Update' : 'Save transaction'}
             </button>
           </div>
@@ -616,7 +615,7 @@ export default function PaymentsContent() {
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Delete this payment transaction? This cannot be undone.</p>
         <div className="flex justify-end gap-3">
           <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
-          <button onClick={handleDelete} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: '#ef4444', color: '#fff' }}>Delete</button>
+          <button onClick={handleDelete} className="btn-danger px-4 py-2 rounded-lg text-sm font-medium">Delete</button>
         </div>
       </Modal>
     </div>

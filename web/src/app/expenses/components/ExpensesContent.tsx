@@ -87,7 +87,7 @@ function fmt(n: number) {
 }
 
 const pmLabel: Record<string, string> = { cash: 'Cash', mobile_money: 'Mobile Money', bank: 'Bank Transfer' };
-const pmColor: Record<string, string> = { cash: '#22c55e', mobile_money: '#f59e0b', bank: '#3b82f6' };
+const pmColor: Record<string, string> = { cash: 'var(--success)', mobile_money: 'var(--warning)', bank: 'var(--info)' };
 
 export default function ExpensesContent() {
   const can = useCan();
@@ -266,7 +266,7 @@ export default function ExpensesContent() {
             <Icon name="ArrowDownTrayIcon" size={15} />Export
           </button>
           {can('banking.record') && (
-            <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+            <button onClick={openAdd} className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
               <Icon name="PlusIcon" size={15} />Add expense
             </button>
           )}
@@ -276,14 +276,14 @@ export default function ExpensesContent() {
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total expenses', value: `${cur()} ${fmt(totalAmount)}`, icon: 'BanknotesIcon', color: '#ef4444' },
+          { label: 'Total expenses', value: `${cur()} ${fmt(totalAmount)}`, icon: 'BanknotesIcon', color: 'var(--danger)' },
           { label: 'Today', value: `${cur()} ${fmt(filtered.filter(e => e.date === businessToday()).reduce((s,e)=>s+e.amount,0))}`, icon: 'CalendarDaysIcon', color: 'var(--primary)' },
-          { label: 'Cash paid', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='cash').reduce((s,e)=>s+e.amount,0))}`, icon: 'BanknotesIcon', color: '#22c55e' },
-          { label: 'Mobile money', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='mobile_money').reduce((s,e)=>s+e.amount,0))}`, icon: 'DevicePhoneMobileIcon', color: '#f59e0b' },
+          { label: 'Cash paid', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='cash').reduce((s,e)=>s+e.amount,0))}`, icon: 'BanknotesIcon', color: 'var(--success)' },
+          { label: 'Mobile money', value: `${cur()} ${fmt(filtered.filter(e=>e.paymentMethod==='mobile_money').reduce((s,e)=>s+e.amount,0))}`, icon: 'DevicePhoneMobileIcon', color: 'var(--warning)' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${c.color}20` }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${c.color} 13%, transparent)` }}>
                 <Icon name={c.icon as Parameters<typeof Icon>[0]['name']} size={16} style={{ color: c.color } as React.CSSProperties} />
               </div>
               <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{c.label}</span>
@@ -302,7 +302,7 @@ export default function ExpensesContent() {
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         ) : (
-          <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'rgba(96,165,250,0.1)', color: 'rgb(96,165,250)', border: '1px solid rgba(96,165,250,0.2)' }}>
+          <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
             📍 {assignedSite}
           </span>
         )}
@@ -345,7 +345,7 @@ export default function ExpensesContent() {
                   <td className="px-4 py-3 text-xs text-foreground max-w-[280px] whitespace-normal break-words" title={exp.description}>{exp.description}</td>
                   <td className="px-4 py-3 font-mono-nums text-xs font-semibold text-foreground">{cur()} {fmt(exp.amount)}</td>
                   <td className="px-4 py-3">
-                    <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: `${pmColor[exp.paymentMethod]}20`, color: pmColor[exp.paymentMethod] }}>{pmLabel[exp.paymentMethod]}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: `color-mix(in srgb, ${pmColor[exp.paymentMethod]} 13%, transparent)`, color: pmColor[exp.paymentMethod] }}>{pmLabel[exp.paymentMethod]}</span>
                   </td>
                   <td className="px-4 py-3 text-xs text-foreground">{exp.approvedBy}</td>
                   <td className="px-4 py-3 text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>{exp.receipt}</td>
@@ -356,7 +356,7 @@ export default function ExpensesContent() {
                           onClick={() => approve(exp.expenseId)}
                           title="Approve this expense"
                           className="px-2 py-1 mr-1 rounded-lg text-xs font-semibold"
-                          style={{ background: 'rgba(34,197,94,0.12)', color: '#22c55e' }}
+                          style={{ background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)' }}
                         >
                           Approve
                         </button>
@@ -365,7 +365,7 @@ export default function ExpensesContent() {
                         <Icon name="PencilSquareIcon" size={14} style={{ color: 'var(--primary)' } as React.CSSProperties} />
                       </button>)}
                       {can('banking.record') && (<button onClick={() => setDeleteTarget(exp.id)} className="p-1.5 rounded-lg hover:bg-muted transition-colors" title="Delete">
-                        <Icon name="TrashIcon" size={14} style={{ color: '#ef4444' } as React.CSSProperties} />
+                        <Icon name="TrashIcon" size={14} style={{ color: 'var(--danger)' } as React.CSSProperties} />
                       </button>)}
                     </div>
                   </td>
@@ -376,7 +376,7 @@ export default function ExpensesContent() {
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
                   <td colSpan={5} className="px-4 py-3 text-xs font-bold text-foreground">TOTAL ({filtered.length} expenses)</td>
-                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#ef4444' }}>{cur()} {fmt(totalAmount)}</td>
+                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: 'var(--danger)' }}>{cur()} {fmt(totalAmount)}</td>
                   <td colSpan={4} />
                 </tr>
               </tfoot>
@@ -398,7 +398,7 @@ export default function ExpensesContent() {
             <div>
               <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Site</label>
               {isSiteManager && assignedSite ? (
-                <div className="input-field w-full text-sm font-semibold py-2 px-3 rounded-lg" style={{ color: 'rgb(96,165,250)', background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.2)' }}>
+                <div className="input-field w-full text-sm font-semibold py-2 px-3 rounded-lg" style={{ color: 'var(--info-light)', background: 'color-mix(in srgb, var(--info-light) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
                   {assignedSite}
                 </div>
               ) : (
@@ -445,7 +445,7 @@ export default function ExpensesContent() {
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
             <FormProblem msg={problems.p1} />
-            <button onClick={handleSave} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+            <button onClick={handleSave} className="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
               {editing ? 'Update expense' : 'Save expense'}
             </button>
           </div>
@@ -457,7 +457,7 @@ export default function ExpensesContent() {
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Are you sure you want to delete this expense? This action cannot be undone.</p>
         <div className="flex justify-end gap-3">
           <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
-          <button onClick={handleDelete} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: '#ef4444', color: '#fff' }}>Delete</button>
+          <button onClick={handleDelete} className="btn-danger px-4 py-2 rounded-lg text-sm font-medium">Delete</button>
         </div>
       </Modal>
       {openRow && (

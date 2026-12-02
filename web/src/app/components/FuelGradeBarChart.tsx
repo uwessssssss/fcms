@@ -16,10 +16,10 @@ import type { FuelGradeSlice } from '@/types/api';
  * live reading.
  */
 const GRADE_COLOUR: Record<string, string> = {
-  PMS: '#00D4A0',
-  AGO: '#F59E0B',
-  IK: '#60A5FA',
-  LPG: '#A78BFA',
+  PMS: 'var(--primary)',
+  AGO: 'var(--warning)',
+  IK: 'var(--info-light)',
+  LPG: 'var(--status-maintenance)',
 };
 
 function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string }) {
@@ -80,7 +80,7 @@ export default function FuelGradeBarChart({ businessDate }: { businessDate?: str
         <Tooltip content={<CustomTooltip />} />
         <Bar dataKey="litres" radius={[4, 4, 0, 0]}>
           {data.map((entry) => (
-            <Cell key={`cell-${entry.gradeCode}`} fill={GRADE_COLOUR[entry.gradeCode] ?? '#64748B'} fillOpacity={0.85} />
+            <Cell key={`cell-${entry.gradeCode}`} fill={GRADE_COLOUR[entry.gradeCode] ?? 'var(--muted-foreground)'} fillOpacity={0.85} />
           ))}
         </Bar>
       </BarChart>

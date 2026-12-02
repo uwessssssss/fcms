@@ -10,18 +10,18 @@ interface StatusBadgeProps {
 }
 
 const statusConfig: Record<StatusType, { label: string; dotColor: string; bg: string; text: string; border: string }> = {
-  active:       { label: 'Active',       dotColor: '#00D4A0', bg: 'rgba(0,212,160,0.1)',   text: '#00D4A0', border: 'rgba(0,212,160,0.2)' },
-  idle:         { label: 'Idle',         dotColor: '#64748B', bg: 'rgba(100,116,139,0.1)', text: '#64748B', border: 'rgba(100,116,139,0.2)' },
+  active:       { label: 'Active',       dotColor: 'var(--primary)', bg: 'color-mix(in srgb, var(--primary) 10%, transparent)',   text: 'var(--primary)', border: 'color-mix(in srgb, var(--primary) 20%, transparent)' },
+  idle:         { label: 'Idle',         dotColor: 'var(--muted-foreground)', bg: 'color-mix(in srgb, var(--muted-foreground) 10%, transparent)', text: 'var(--muted-foreground)', border: 'color-mix(in srgb, var(--muted-foreground) 20%, transparent)' },
   // A site with an open critical alert -- a low tank, an unexplained meter
   // difference -- not broken equipment; "Fault" sent people to the pumps.
-  fault:        { label: 'Needs attention', dotColor: '#F59E0B', bg: 'rgba(245,158,11,0.1)',  text: '#F59E0B', border: 'rgba(245,158,11,0.2)' },
+  fault:        { label: 'Needs attention', dotColor: 'var(--warning)', bg: 'color-mix(in srgb, var(--warning) 10%, transparent)',  text: 'var(--warning)', border: 'color-mix(in srgb, var(--warning) 20%, transparent)' },
   // No nozzle on a shift: a station between shifts, not an error.
-  offline:      { label: 'No shift open', dotColor: '#64748B', bg: 'rgba(100,116,139,0.1)', text: '#94A3B8', border: 'rgba(100,116,139,0.2)' },
-  maintenance:  { label: 'Maintenance',  dotColor: '#A78BFA', bg: 'rgba(167,139,250,0.1)', text: '#A78BFA', border: 'rgba(167,139,250,0.2)' },
-  replenishing: { label: 'Replenishing', dotColor: '#60A5FA', bg: 'rgba(96,165,250,0.1)',  text: '#60A5FA', border: 'rgba(96,165,250,0.2)' },
-  normal:       { label: 'Normal',       dotColor: '#00D4A0', bg: 'rgba(0,212,160,0.1)',   text: '#00D4A0', border: 'rgba(0,212,160,0.2)' },
-  low:          { label: 'Low stock',    dotColor: '#F59E0B', bg: 'rgba(245,158,11,0.1)',  text: '#F59E0B', border: 'rgba(245,158,11,0.2)' },
-  critical:     { label: 'Critical',     dotColor: '#F43F5E', bg: 'rgba(244,63,94,0.1)',   text: '#F43F5E', border: 'rgba(244,63,94,0.2)' },
+  offline:      { label: 'No shift open', dotColor: 'var(--muted-foreground)', bg: 'color-mix(in srgb, var(--muted-foreground) 10%, transparent)', text: 'var(--text-secondary)', border: 'color-mix(in srgb, var(--muted-foreground) 20%, transparent)' },
+  maintenance:  { label: 'Maintenance',  dotColor: 'var(--status-maintenance)', bg: 'color-mix(in srgb, var(--status-maintenance) 10%, transparent)', text: 'var(--status-maintenance)', border: 'color-mix(in srgb, var(--status-maintenance) 20%, transparent)' },
+  replenishing: { label: 'Replenishing', dotColor: 'var(--info-light)', bg: 'color-mix(in srgb, var(--info-light) 10%, transparent)',  text: 'var(--info-light)', border: 'color-mix(in srgb, var(--info-light) 20%, transparent)' },
+  normal:       { label: 'Normal',       dotColor: 'var(--primary)', bg: 'color-mix(in srgb, var(--primary) 10%, transparent)',   text: 'var(--primary)', border: 'color-mix(in srgb, var(--primary) 20%, transparent)' },
+  low:          { label: 'Low stock',    dotColor: 'var(--warning)', bg: 'color-mix(in srgb, var(--warning) 10%, transparent)',  text: 'var(--warning)', border: 'color-mix(in srgb, var(--warning) 20%, transparent)' },
+  critical:     { label: 'Critical',     dotColor: 'var(--status-offline)', bg: 'color-mix(in srgb, var(--status-offline) 10%, transparent)',   text: 'var(--status-offline)', border: 'color-mix(in srgb, var(--status-offline) 20%, transparent)' },
 };
 
 export default function StatusBadge({ status, label, size = 'md', showDot = true }: StatusBadgeProps) {
@@ -47,7 +47,7 @@ export default function StatusBadge({ status, label, size = 'md', showDot = true
             width: size === 'sm' ? 5 : 6,
             height: size === 'sm' ? 5 : 6,
             backgroundColor: cfg.dotColor,
-            boxShadow: `0 0 4px ${cfg.dotColor}80`,
+            boxShadow: `0 0 4px color-mix(in srgb, ${cfg.dotColor} 50%, transparent)`,
           }}
         />
       )}

@@ -11,7 +11,7 @@ export function FieldIssues({ issues, field, tried }: { issues: Issue[]; field: 
   return (
     <>
       {mine.map((i, k) => (
-        <p key={k} className="text-[11px] mt-0.5" style={{ color: i.level === 'error' ? '#ef4444' : '#F59E0B' }}>
+        <p key={k} className="text-[11px] mt-0.5" style={{ color: i.level === 'error' ? 'var(--danger)' : 'var(--warning)' }}>
           {i.level === 'error' ? '✕ ' : '⚠ '}{i.message}
         </p>
       ))}
@@ -26,19 +26,19 @@ export function IssueSummary({ issues, tried }: { issues: Issue[]; tried: boolea
   if (errors.length === 0 && warnings.length === 0) return null;
   return (
     <div role="alert" className="rounded-lg border p-2 space-y-1 text-xs"
-         style={{ borderColor: errors.length ? '#ef4444' : '#F59E0B', background: 'var(--card)' }}>
+         style={{ borderColor: errors.length ? 'var(--danger)' : 'var(--warning)', background: 'var(--card)' }}>
       {errors.length > 0 && (
-        <p className="font-semibold" style={{ color: '#ef4444' }}>
+        <p className="font-semibold" style={{ color: 'var(--danger)' }}>
           {errors.length === 1 ? '1 thing to fix' : `${errors.length} things to fix`} before saving:
         </p>
       )}
-      {errors.map((i, k) => <p key={`e${k}`} style={{ color: '#ef4444' }}>✕ {i.message}</p>)}
+      {errors.map((i, k) => <p key={`e${k}`} style={{ color: 'var(--danger)' }}>✕ {i.message}</p>)}
       {warnings.length > 0 && (
-        <p className="font-semibold pt-1" style={{ color: '#F59E0B' }}>
+        <p className="font-semibold pt-1" style={{ color: 'var(--warning)' }}>
           Worth checking{errors.length ? '' : ' - you can still save'}:
         </p>
       )}
-      {warnings.map((i, k) => <p key={`w${k}`} style={{ color: '#F59E0B' }}>⚠ {i.message}</p>)}
+      {warnings.map((i, k) => <p key={`w${k}`} style={{ color: 'var(--warning)' }}>⚠ {i.message}</p>)}
     </div>
   );
 }
@@ -51,7 +51,7 @@ export function FormProblem({ msg }: { msg?: string }) {
   if (!msg) return null;
   return (
     <div role="alert" className="rounded-lg border px-2 py-1.5 text-xs"
-         style={{ borderColor: '#ef4444', color: '#ef4444', background: 'var(--card)' }}>
+         style={{ borderColor: 'var(--danger)', color: 'var(--danger)', background: 'var(--card)' }}>
       ✕ {msg}
     </div>
   );

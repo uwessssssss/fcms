@@ -220,7 +220,7 @@ export default function DepotContent() {
 
   const stationTanks = useMemo(() => allTanks.filter((t) => t.site !== depot?.name), [allTanks, depot]);
   const card = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
-  const btn = { background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' };
+  const btn = { background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' };
 
   if (loading) {
     return (
@@ -322,7 +322,7 @@ export default function DepotContent() {
               <div key={k} className="rounded-xl border p-3" style={card}>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{k}</p>
                 <p className="text-sm font-bold mt-1"
-                   style={{ color: k === 'Below cost' && day.loadsBelowCost > 0 ? '#ef4444' : k === 'Margin' && day.margin < 0 ? '#ef4444' : 'var(--foreground)' }}>
+                   style={{ color: k === 'Below cost' && day.loadsBelowCost > 0 ? 'var(--danger)' : k === 'Margin' && day.margin < 0 ? 'var(--danger)' : 'var(--foreground)' }}>
                   {v}
                 </p>
               </div>
@@ -371,7 +371,7 @@ export default function DepotContent() {
                 const cust = customers.find((c) => c.id === sale.customerId);
                 const amount = Number(sale.litres) * Number(sale.unitPrice);
                 return cust && sale.terms === 'CREDIT' && amount > 0 && amount > cust.headroom ? (
-                  <p className="text-xs font-semibold" style={{ color: '#ef4444' }}>
+                  <p className="text-xs font-semibold" style={{ color: 'var(--danger)' }}>
                     This load of {cur()} {fmt(amount)} is over {cust.name}&apos;s remaining credit of {cur()} {fmt(Math.max(0, cust.headroom))}.
                     It will be recorded and flagged - decide before the truck is loaded.
                   </p>
@@ -471,7 +471,7 @@ export default function DepotContent() {
                 Check the close
               </button>
               <button disabled={busy || preview === null} className="py-2 rounded-lg text-xs font-semibold"
-                      style={{ background: preview === null ? 'var(--muted)' : '#22c55e', color: preview === null ? 'var(--muted-foreground)' : '#fff' }}
+                      style={{ background: preview === null ? 'var(--muted)' : 'var(--success)', color: preview === null ? 'var(--muted-foreground)' : '#fff' }}
                       onClick={() => {
                         if (!gate('close')) return;
                         void run(`Depot ${day.label === 'NIGHT' ? 'night' : 'day'} shift closed`, () =>
@@ -495,8 +495,8 @@ export default function DepotContent() {
       {depotId && <DepotLoads depotId={depotId} refresh={loadsTick} focus={loadFocus} />}
 
       {belowCost.length > 0 && (
-        <div className="rounded-xl border p-4 space-y-1" style={{ ...card, borderColor: '#ef4444' }}>
-          <h2 className="text-sm font-semibold" style={{ color: '#ef4444' }}>Sold below cost this month</h2>
+        <div className="rounded-xl border p-4 space-y-1" style={{ ...card, borderColor: 'var(--danger)' }}>
+          <h2 className="text-sm font-semibold" style={{ color: 'var(--danger)' }}>Sold below cost this month</h2>
           <p className="text-xs mb-1" style={{ color: 'var(--muted-foreground)' }}>
             One load below cost can erase a month of retail margin.
           </p>
@@ -504,7 +504,7 @@ export default function DepotContent() {
             <p key={b.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }} data-below-cost={b.id}
                {...rowOpen(() => setLoadFocus({ kind: 'load', id: b.id, date: daysBefore(b.loadedAt.slice(0, 10), 1), n: Date.now() }), `Open load ${b.invoiceNo}`)}>
               <span className="text-foreground">{b.invoiceNo}</span> · {b.customerName} · {fmt(b.litres)} L {b.productCode}
-              {' '}at {fmt(b.unitPrice)} against cost {fmt(b.unitCost)} · <span style={{ color: '#ef4444' }}>{cur()} {fmt(b.margin)}</span>
+              {' '}at {fmt(b.unitPrice)} against cost {fmt(b.unitCost)} · <span style={{ color: 'var(--danger)' }}>{cur()} {fmt(b.margin)}</span>
             </p>
           ))}
         </div>
@@ -527,7 +527,7 @@ export default function DepotContent() {
             <p key={h.shiftId} className="text-xs" style={{ color: 'var(--muted-foreground)' }} data-depot-shift={h.shiftId}
                {...rowOpen(() => setLoadFocus({ kind: 'shift', day: h, n: Date.now() }), `Show the loads of the ${h.label === 'NIGHT' ? 'night' : 'day'} shift of ${h.businessDate}`)}>
               <span className="text-foreground">{h.businessDate}, {h.label === 'NIGHT' ? 'night' : 'day'}</span> · {h.loads} {h.loads === 1 ? 'load' : 'loads'} · {fmt(h.litresOut)} L
-              {' '}· margin <span style={{ color: h.margin < 0 ? '#ef4444' : 'var(--foreground)' }}>{cur()} {fmt(h.margin)}</span>
+              {' '}· margin <span style={{ color: h.margin < 0 ? 'var(--danger)' : 'var(--foreground)' }}>{cur()} {fmt(h.margin)}</span>
               {h.state !== 'OPEN' ? '' : ' · open'}
             </p>
           ))}

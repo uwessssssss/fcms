@@ -183,19 +183,19 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
           className="mx-3 my-3 px-3 py-2.5 rounded-xl"
           style={{
             background: isHeadOffice
-              ? 'rgba(0,212,160,0.06)'
-              : 'rgba(96,165,250,0.06)',
-            border: `1px solid ${isHeadOffice ? 'rgba(0,212,160,0.15)' : 'rgba(96,165,250,0.15)'}`,
+              ? 'color-mix(in srgb, var(--primary) 6%, transparent)'
+              : 'color-mix(in srgb, var(--info-light) 6%, transparent)',
+            border: `1px solid ${isHeadOffice ? 'color-mix(in srgb, var(--primary) 15%, transparent)' : 'color-mix(in srgb, var(--info-light) 15%, transparent)'}`,
           }}
         >
           <div className="flex items-center gap-2">
             <div
               className="w-1.5 h-1.5 rounded-full pulse-dot"
-              style={{ backgroundColor: isHeadOffice ? 'var(--primary)' : 'rgb(96,165,250)' }}
+              style={{ backgroundColor: isHeadOffice ? 'var(--primary)' : 'var(--info-light)' }}
             />
             <span
               className="text-xs font-semibold"
-              style={{ color: isHeadOffice ? 'var(--primary)' : 'rgb(96,165,250)' }}
+              style={{ color: isHeadOffice ? 'var(--primary)' : 'var(--info-light)' }}
             >
               {displayRoleLabel}
             </span>
@@ -216,7 +216,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
               {!collapsed && (
                 <p
                   className="px-3 py-1.5 text-xs font-bold"
-                  style={{ color: 'rgba(100,116,139,0.6)', letterSpacing: '0.12em' }}
+                  style={{ color: 'color-mix(in srgb, var(--muted-foreground) 60%, transparent)', letterSpacing: '0.12em' }}
                 >
                   {group}
                 </p>
@@ -235,9 +235,9 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
                     style={
                       isActive
                         ? {
-                            background: 'rgba(0,212,160,0.12)',
+                            background: 'color-mix(in srgb, var(--primary) 12%, transparent)',
                             color: 'var(--primary)',
-                            border: '1px solid rgba(0,212,160,0.2)',
+                            border: '1px solid color-mix(in srgb, var(--primary) 20%, transparent)',
                           }
                         : { color: 'var(--muted-foreground)' }
                     }
@@ -260,9 +260,9 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
                           <span
                             className="px-2 py-0.5 rounded-full text-xs font-bold"
                             style={{
-                              background: 'rgba(245,158,11,0.15)',
+                              background: 'color-mix(in srgb, var(--warning) 15%, transparent)',
                               color: 'var(--accent)',
-                              border: '1px solid rgba(245,158,11,0.2)',
+                              border: '1px solid color-mix(in srgb, var(--warning) 20%, transparent)',
                             }}
                           >
                             {openAlerts}
@@ -298,7 +298,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
               style={{
                 background: isHeadOffice
                   ? 'var(--primary)'
-                  : '#3B82F6',
+                  : 'var(--info)',
                 color: '#fff',
               }}
             >

@@ -301,8 +301,7 @@ export default function ProductsContent() {
                   style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Cancel</button>
           <FormProblem msg={problems.p0} />
           <IssueSummary issues={priceIssues} tried={false} />
-          <button onClick={schedulePrice} className="flex-1 py-2 rounded-xl text-sm font-semibold"
-                  style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Schedule</button>
+          <button onClick={schedulePrice} className="btn-primary flex-1 py-2 rounded-xl text-sm font-semibold">Schedule</button>
         </div>
       </div>
     </div>
@@ -312,7 +311,7 @@ export default function ProductsContent() {
     <>
       {priceModal}
       {pendingPrices > 0 && (
-        <p className="text-xs px-4 pt-2" style={{ color: '#F59E0B' }}>
+        <p className="text-xs px-4 pt-2" style={{ color: 'var(--warning)' }}>
           {pendingPrices} price change(s) scheduled, waiting for a shift to close.
         </p>
       )}
@@ -331,14 +330,14 @@ export default function ProductsContent() {
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total products', value: products.length, icon: 'ArchiveBoxIcon', color: '#3b82f6' },
-          { label: 'Active', value: products.filter(p => p.status === 'active').length, icon: 'CheckCircleIcon', color: '#22c55e' },
-          { label: 'Low stock', value: lowStock, icon: 'ExclamationTriangleIcon', color: '#f59e0b' },
-          { label: 'Stock value', value: `${cur()} ${(totalValue / 1000000).toFixed(1)}M`, icon: 'BanknotesIcon', color: '#8b5cf6' },
+          { label: 'Total products', value: products.length, icon: 'ArchiveBoxIcon', color: 'var(--info)' },
+          { label: 'Active', value: products.filter(p => p.status === 'active').length, icon: 'CheckCircleIcon', color: 'var(--success)' },
+          { label: 'Low stock', value: lowStock, icon: 'ExclamationTriangleIcon', color: 'var(--warning)' },
+          { label: 'Stock value', value: `${cur()} ${(totalValue / 1000000).toFixed(1)}M`, icon: 'BanknotesIcon', color: 'var(--violet)' },
         ].map(card => (
           <div key={card.label} className="rounded-2xl p-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `${card.color}18` }}>
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `color-mix(in srgb, ${card.color} 9%, transparent)` }}>
                 <Icon name={card.icon} size={18} style={{ color: card.color }} />
               </div>
               <div>
@@ -391,11 +390,11 @@ export default function ProductsContent() {
                     <td className="px-4 py-3 text-foreground">{fmtUGX(p.costPrice)}</td>
                     <td className="px-4 py-3 font-semibold" style={{ color: 'var(--primary)' }}>{fmtUGX(p.sellingPrice)}</td>
                     <td className="px-4 py-3">
-                      <span className="font-semibold" style={{ color: isLow ? '#ef4444' : 'var(--foreground)' }}>{fmt(p.stockQty)} {p.unit}</span>
-                      {isLow && <span className="ml-1 text-xs" style={{ color: '#f59e0b' }}>⚠ Low</span>}
+                      <span className="font-semibold" style={{ color: isLow ? 'var(--danger)' : 'var(--foreground)' }}>{fmt(p.stockQty)} {p.unit}</span>
+                      {isLow && <span className="ml-1 text-xs" style={{ color: 'var(--warning)' }}>⚠ Low</span>}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={p.status === 'active' ? { background: 'rgba(34,197,94,0.15)', color: '#22c55e' } : { background: 'rgba(148,163,184,0.15)', color: '#94a3b8' }}>
+                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={p.status === 'active' ? { background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)' } : { background: 'color-mix(in srgb, var(--text-secondary) 15%, transparent)', color: 'var(--text-secondary)' }}>
                         {p.status === 'active' ? 'Active' : 'Inactive'}
                       </span>
                     </td>
@@ -405,15 +404,15 @@ export default function ProductsContent() {
                           onClick={() => { setPriceFor(p); setNewPrice(String(p.sellingPrice || '')); }}
                           title="Schedule a price change"
                           className="px-2 py-1 mr-1 rounded-lg text-xs font-semibold"
-                          style={{ background: 'rgba(245,158,11,0.14)', color: '#F59E0B' }}
+                          style={{ background: 'color-mix(in srgb, var(--warning) 14%, transparent)', color: 'var(--warning)' }}
                         >
                           Price
                         </button>
                         <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
                           <Icon name="PencilIcon" size={14} className="text-foreground" />
                         </button>
-                        <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg" style={{ background: 'rgba(239,68,68,0.1)' }} aria-label="Delete" title="Delete">
-                          <Icon name="TrashIcon" size={14} style={{ color: '#ef4444' }} />
+                        <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
+                          <Icon name="TrashIcon" size={14} style={{ color: 'var(--danger)' }} />
                         </button>
                       </div>
                     </td>

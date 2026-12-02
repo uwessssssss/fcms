@@ -33,10 +33,10 @@ interface Tank {
  * time the palette changed.
  */
 const GRADE_COLOUR: Record<string, string> = {
-  PMS: '#00D4A0',
-  AGO: '#F59E0B',
-  IK: '#60A5FA',
-  LPG: '#A78BFA',
+  PMS: 'var(--primary)',
+  AGO: 'var(--warning)',
+  IK: 'var(--info-light)',
+  LPG: 'var(--status-maintenance)',
 };
 
 function toTank(r: TankInventoryRow): Tank {
@@ -45,7 +45,7 @@ function toTank(r: TankInventoryRow): Tank {
     site: r.site,
     grade: r.grade,
     gradeCode: r.gradeCode,
-    gradeColor: GRADE_COLOUR[r.gradeCode] ?? '#64748B',
+    gradeColor: GRADE_COLOUR[r.gradeCode] ?? 'var(--muted-foreground)',
     capacityLitres: r.capacityLitres,
     currentLitres: r.currentLitres,
     fillPct: r.fillPct,
@@ -184,7 +184,7 @@ export default function TankInventoryContent() {
             style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
           >
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${card.color}20` }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${card.color} 13%, transparent)` }}>
                 <Icon name={card.icon as Parameters<typeof Icon>[0]['name']} size={16} style={{ color: card.color }} />
               </div>
               <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{card.label}</span>
@@ -218,10 +218,10 @@ export default function TankInventoryContent() {
       {isSiteManager && assignedSite && (
         <div
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl w-fit"
-          style={{ background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.2)' }}
+          style={{ background: 'color-mix(in srgb, var(--info-light) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}
         >
-          <Icon name="MapPinIcon" size={14} style={{ color: 'rgb(96,165,250)' }} />
-          <span className="text-xs font-semibold" style={{ color: 'rgb(96,165,250)' }}>
+          <Icon name="MapPinIcon" size={14} style={{ color: 'var(--info-light)' }} />
+          <span className="text-xs font-semibold" style={{ color: 'var(--info-light)' }}>
             {assignedSite}
           </span>
           <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>— your assigned site</span>
@@ -249,7 +249,7 @@ export default function TankInventoryContent() {
                   <span className="text-sm font-semibold text-foreground">{tank.grade}</span>
                   <span
                     className="px-1.5 py-0.5 rounded text-xs font-mono font-bold"
-                    style={{ backgroundColor: `${tank.gradeColor}20`, color: tank.gradeColor }}
+                    style={{ backgroundColor: `color-mix(in srgb, ${tank.gradeColor} 13%, transparent)`, color: tank.gradeColor }}
                   >
                     {tank.gradeCode}
                   </span>
@@ -259,7 +259,7 @@ export default function TankInventoryContent() {
               <span
                 className="px-2 py-0.5 rounded-full text-xs font-semibold capitalize"
                 style={{
-                  backgroundColor: `${statusColors[tank.status]}20`,
+                  backgroundColor: `color-mix(in srgb, ${statusColors[tank.status]} 13%, transparent)`,
                   color: statusColors[tank.status],
                 }}
               >

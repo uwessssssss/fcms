@@ -48,7 +48,7 @@ export default function Modal({ isOpen, open, onClose, title, subtitle, children
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{
-        backgroundColor: 'rgba(4,8,16,0.85)',
+        backgroundColor: 'color-mix(in srgb, var(--background) 85%, transparent)',
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
       }}
@@ -60,7 +60,7 @@ export default function Modal({ isOpen, open, onClose, title, subtitle, children
           background: 'var(--card)',
           border: '1px solid rgba(255,255,255,0.08)',
           borderRadius: '16px',
-          boxShadow: '0 24px 80px rgba(0,0,0,0.8), 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,212,160,0.06)',
+          boxShadow: '0 24px 80px rgba(0,0,0,0.8), 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px color-mix(in srgb, var(--primary) 6%, transparent)',
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',

@@ -145,7 +145,7 @@ export default function LoginContent() {
               <div key={`cap-${cap.icon}`} className="flex items-center gap-3">
                 <div
                   className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: 'rgba(0,200,150,0.1)' }}
+                  style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 10%, transparent)' }}
                 >
                   <Icon name={cap.icon as Parameters<typeof Icon>[0]['name']} size={16} className="text-primary" />
                 </div>
@@ -197,8 +197,8 @@ export default function LoginContent() {
               <div
                 className="flex items-start gap-3 px-4 py-3 rounded-lg text-sm slide-up"
                 style={{
-                  backgroundColor: 'rgba(239,68,68,0.1)',
-                  border: '1px solid rgba(239,68,68,0.3)',
+                  backgroundColor: 'color-mix(in srgb, var(--danger) 10%, transparent)',
+                  border: '1px solid color-mix(in srgb, var(--danger) 30%, transparent)',
                   color: 'var(--status-offline)',
                 }}
               >

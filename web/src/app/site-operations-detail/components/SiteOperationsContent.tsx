@@ -181,16 +181,16 @@ const nozzleStatusConfig: Record<NozzleStatus, { color: string; label: string; p
 
 const gradeColors: Record<string, string> = {
   PMS: 'var(--primary)',
-  AGO: '#F59E0B',
-  DSL: '#3B82F6',
-  ADB: '#8B5CF6',
+  AGO: 'var(--warning)',
+  DSL: 'var(--info)',
+  ADB: 'var(--violet)',
 };
 
 const paymentBadgeConfig: Record<string, { bg: string; text: string }> = {
-  Card:         { bg: 'rgba(59,130,246,0.12)',  text: '#3B82F6' },
-  Cash:         { bg: 'rgba(107,122,153,0.12)', text: 'var(--muted-foreground)' },
-  'Mobile Money': { bg: 'rgba(0,200,150,0.12)', text: 'var(--primary)' },
-  Fleet:        { bg: 'rgba(139,92,246,0.12)',  text: '#8B5CF6' },
+  Card:         { bg: 'color-mix(in srgb, var(--info) 12%, transparent)',  text: 'var(--info)' },
+  Cash:         { bg: 'color-mix(in srgb, var(--muted-foreground) 12%, transparent)', text: 'var(--muted-foreground)' },
+  'Mobile Money': { bg: 'color-mix(in srgb, var(--primary) 12%, transparent)', text: 'var(--primary)' },
+  Fleet:        { bg: 'color-mix(in srgb, var(--violet) 12%, transparent)',  text: 'var(--violet)' },
 };
 
 const pumpStatusConfig: Record<PumpStatus, { color: string; label: string }> = {
@@ -328,13 +328,13 @@ export default function SiteOperationsContent() {
       {/* Site header */}
       <div
         className="card p-5"
-        style={{ borderColor: siteData.status === 'fault' ? 'rgba(245,158,11,0.3)' : siteData.status === 'active' ? 'rgba(0,212,160,0.2)' : 'var(--border)', backgroundColor: 'var(--card)' }}
+        style={{ borderColor: siteData.status === 'fault' ? 'color-mix(in srgb, var(--warning) 30%, transparent)' : siteData.status === 'active' ? 'color-mix(in srgb, var(--primary) 20%, transparent)' : 'var(--border)', backgroundColor: 'var(--card)' }}
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'rgba(0,200,150,0.1)' }}
+              style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 10%, transparent)' }}
             >
               <Icon name="BuildingStorefrontIcon" size={24} className="text-primary" />
             </div>
@@ -416,7 +416,7 @@ export default function SiteOperationsContent() {
               <span
                 className="px-1.5 py-0.5 rounded-full text-xs font-bold"
                 style={{
-                  backgroundColor: activeTab === tab.key ? 'rgba(0,212,160,0.15)' : 'var(--muted)',
+                  backgroundColor: activeTab === tab.key ? 'color-mix(in srgb, var(--primary) 15%, transparent)' : 'var(--muted)',
                   color: activeTab === tab.key ? 'var(--primary)' : 'var(--muted-foreground)',
                 }}
               >
@@ -434,16 +434,16 @@ export default function SiteOperationsContent() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               { label: 'Today\'s Revenue', value: `${cur()} ${fmt(totalRevToday)}`, icon: 'BanknotesIcon', color: 'var(--primary)' },
-              { label: 'Litres dispensed', value: `${(totalLitresToday / 1000).toFixed(1)}k L`, icon: 'BeakerIcon', color: '#60A5FA' },
-              { label: 'Active pumps', value: `${activePumpsCount} / ${pumps.length}`, icon: 'BoltIcon', color: '#A78BFA' },
-              { label: 'Open alerts', value: String(openAlertsCount), icon: 'BellAlertIcon', color: openAlertsCount > 0 ? '#F59E0B' : 'var(--primary)' },
+              { label: 'Litres dispensed', value: `${(totalLitresToday / 1000).toFixed(1)}k L`, icon: 'BeakerIcon', color: 'var(--info-light)' },
+              { label: 'Active pumps', value: `${activePumpsCount} / ${pumps.length}`, icon: 'BoltIcon', color: 'var(--status-maintenance)' },
+              { label: 'Open alerts', value: String(openAlertsCount), icon: 'BellAlertIcon', color: openAlertsCount > 0 ? 'var(--warning)' : 'var(--primary)' },
             ].map((kpi) => (
               <div
                 key={`kpi-${kpi.label}`}
                 className="card p-4"
               >
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${kpi.color}20` }}>
+                  <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${kpi.color} 13%, transparent)` }}>
                     <Icon name={kpi.icon as Parameters<typeof Icon>[0]['name']} size={14} style={{ color: kpi.color }} />
                   </div>
                   <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{kpi.label}</span>
@@ -474,7 +474,7 @@ export default function SiteOperationsContent() {
                       <div className="flex items-center gap-2">
                         <div
                           className="w-8 h-8 rounded-lg flex items-center justify-center"
-                          style={{ backgroundColor: `${cfg.color}15` }}
+                          style={{ backgroundColor: `color-mix(in srgb, ${cfg.color} 8%, transparent)` }}
                         >
                           <Icon name="BoltIcon" size={16} style={{ color: cfg.color }} />
                         </div>
@@ -485,7 +485,7 @@ export default function SiteOperationsContent() {
                       </div>
                       <span
                         className="text-xs px-2 py-1 rounded-full font-medium"
-                        style={{ backgroundColor: `${cfg.color}15`, color: cfg.color }}
+                        style={{ backgroundColor: `color-mix(in srgb, ${cfg.color} 8%, transparent)`, color: cfg.color }}
                       >
                         {cfg.label}
                       </span>
@@ -547,7 +547,7 @@ export default function SiteOperationsContent() {
                       </div>
                       <span
                         className="text-xs px-2 py-1 rounded-full"
-                        style={{ backgroundColor: `${tCfg.color}15`, color: tCfg.color }}
+                        style={{ backgroundColor: `color-mix(in srgb, ${tCfg.color} 8%, transparent)`, color: tCfg.color }}
                       >
                         {tCfg.label}
                       </span>
@@ -604,10 +604,10 @@ export default function SiteOperationsContent() {
           )}
           {alerts.map((alert) => {
             const alertColors: Record<string, { bg: string; border: string; dot: string }> = {
-              critical: { bg: 'rgba(239,68,68,0.08)', border: 'rgba(239,68,68,0.3)', dot: '#ef4444' },
-              fault:    { bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.3)', dot: '#f59e0b' },
-              warning:  { bg: 'rgba(234,179,8,0.06)',  border: 'rgba(234,179,8,0.25)',  dot: '#EAB308' },
-              info:     { bg: 'rgba(59,130,246,0.06)', border: 'rgba(59,130,246,0.2)', dot: '#3b82f6' },
+              critical: { bg: 'color-mix(in srgb, var(--danger) 8%, transparent)', border: 'color-mix(in srgb, var(--danger) 30%, transparent)', dot: 'var(--danger)' },
+              fault:    { bg: 'color-mix(in srgb, var(--warning) 8%, transparent)', border: 'color-mix(in srgb, var(--warning) 30%, transparent)', dot: 'var(--warning)' },
+              warning:  { bg: 'color-mix(in srgb, var(--caution) 6%, transparent)',  border: 'color-mix(in srgb, var(--caution) 25%, transparent)',  dot: 'var(--caution)' },
+              info:     { bg: 'color-mix(in srgb, var(--info) 6%, transparent)', border: 'color-mix(in srgb, var(--info) 20%, transparent)', dot: 'var(--info)' },
             };
             const ac = alertColors[alert.type];
             return (

@@ -153,7 +153,7 @@ function ImportStatement({ account, onDone, onClose }: { account: MoneyAccountRo
                 <thead><tr style={muted}><th className={th}>Date</th><th className={th}>Description</th><th className={th}>Ref</th><th className={th + ' text-right'}>Amount</th></tr></thead>
                 <tbody>
                   {lines.slice(0, 8).map((l, i) => (
-                    <tr key={i} className="border-t" style={{ borderColor: 'var(--border)', color: !l.date || !Number.isFinite(l.amount) ? '#ef4444' : undefined }}>
+                    <tr key={i} className="border-t" style={{ borderColor: 'var(--border)', color: !l.date || !Number.isFinite(l.amount) ? 'var(--danger)' : undefined }}>
                       <td className={td}>{l.at ? l.at.slice(0, 16).replace('T', ' ') : l.date ?? 'not a date'}</td>
                       <td className={td}>{l.description}</td><td className={td}>{l.reference}</td>
                       <td className={td + ' text-right tabular-nums'}>{Number.isFinite(l.amount) ? n2(l.amount) : 'not a number'}</td>
@@ -162,11 +162,11 @@ function ImportStatement({ account, onDone, onClose }: { account: MoneyAccountRo
                 </tbody>
               </table>
             </div>
-            <p className="text-xs" style={{ color: bad ? '#F59E0B' : 'var(--muted-foreground)' }}>
+            <p className="text-xs" style={{ color: bad ? 'var(--warning)' : 'var(--muted-foreground)' }}>
               {good.length} line(s) to import{bad ? `; ${bad} line(s) without a readable date or amount will be left out — check the columns` : ''}.
             </p>
             <button disabled={busy || !good.length} onClick={() => void save()} className="w-full py-2 rounded-lg text-xs font-semibold disabled:opacity-50"
-                    style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}>{busy ? 'Importing…' : `Import ${good.length} line(s)`}</button>
+                    style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>{busy ? 'Importing…' : `Import ${good.length} line(s)`}</button>
           </>
         )}
       </div>
@@ -209,9 +209,9 @@ function Transfer({ accounts, onDone, onClose }: { accounts: MoneyAccountRow[]; 
           <input type="number" className="input-field text-xs" placeholder="Fee" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} />
           <input className="input-field text-xs col-span-2" placeholder="Reference on the statements" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
         </div>
-        {problems.length > 0 && <ul className="text-xs list-disc pl-5" style={{ color: '#F59E0B' }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+        {problems.length > 0 && <ul className="text-xs list-disc pl-5" style={{ color: 'var(--warning)' }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
         <button disabled={busy || problems.length > 0} onClick={() => void save()} className="w-full py-2 rounded-lg text-xs font-semibold disabled:opacity-50"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}>{busy ? 'Saving…' : 'Record the transfer'}</button>
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>{busy ? 'Saving…' : 'Record the transfer'}</button>
       </div>
     </div>
   );
@@ -247,7 +247,7 @@ function NewAccount({ onDone, onClose }: { onDone: () => void; onClose: () => vo
         </div>
         <p className="text-[11px]" style={muted}>A MoMo wallet is added with its payment channel by an administrator, so its tenders match it.</p>
         <button disabled={busy} onClick={() => void save()} className="w-full py-2 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}>{busy ? 'Saving…' : 'Add the account'}</button>
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>{busy ? 'Saving…' : 'Add the account'}</button>
       </div>
     </div>
   );
@@ -333,22 +333,22 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
         <label className="text-xs flex items-center gap-1">As of
           <input type="date" className="input-field text-xs" value={asOf} onChange={(e) => setAsOf(e.target.value)} /></label>
         <div className="ml-auto flex flex-wrap gap-2">
-          {account && <button className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }} onClick={() => setModal('import')}>Import statement</button>}
+          {account && <button className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }} onClick={() => setModal('import')}>Import statement</button>}
           {account && <button className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'var(--muted)' }} onClick={() => void auto()}>Match automatically</button>}
           <button className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'var(--muted)' }} onClick={() => setModal('transfer')}>Move money</button>
           <button className="px-3 py-1.5 rounded-lg text-xs" style={muted} onClick={() => setModal('account')}>Add account</button>
         </div>
       </div>
-      {error && <p className="text-xs" style={{ color: '#ef4444' }}>{error}</p>}
+      {error && <p className="text-xs" style={{ color: 'var(--danger)' }}>{error}</p>}
 
       {s && account && (
         <div className="rounded-xl border p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs" style={card}>
           <div><div style={muted}>Statement{s.statementDate ? ` to ${s.statementDate.slice(0, 10)}` : ''}</div><div className="text-sm font-semibold tabular-nums">{n2(s.statementBalance)}</div></div>
           <div><div style={muted}>+ In the books, not yet on it</div><div className="tabular-nums">{n2(s.inTransit)}</div></div>
           <div><div style={muted}>− Paid out, not yet on it</div><div className="tabular-nums">{n2(s.notPresented)}</div></div>
-          <div><div style={muted}>− On it, not in the books</div><div className="tabular-nums" style={{ color: s.statementOnly ? '#ef4444' : undefined }}>{n2(s.statementOnly)}</div></div>
+          <div><div style={muted}>− On it, not in the books</div><div className="tabular-nums" style={{ color: s.statementOnly ? 'var(--danger)' : undefined }}>{n2(s.statementOnly)}</div></div>
           <div><div style={muted}>= The books</div><div className="text-sm font-semibold tabular-nums">{n2(s.bookBalance)}</div></div>
-          <div className="col-span-2 sm:col-span-3 self-center font-semibold" style={{ color: reconciled ? 'var(--primary)' : '#ef4444' }}>
+          <div className="col-span-2 sm:col-span-3 self-center font-semibold" style={{ color: reconciled ? 'var(--primary)' : 'var(--danger)' }}>
             {reconciled
               ? `Reconciled.${s.unmatchedBook ? ` ${s.unmatchedBook} item(s) in transit, within 5 days.` : ''}`
               : `${s.unmatchedStatement} statement line(s) not in the books, ${s.staleBook} book item(s) more than 5 days old and not on the statement. Explain each.`}
@@ -361,7 +361,7 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
           <div className="flex items-center gap-3 text-xs">
             <span style={muted}>Selected: books {n2(selBook)} · statement {n2(selStmt)}</span>
             <button disabled={!canMatch} onClick={() => void match()} className="px-3 py-1 rounded-lg font-semibold disabled:opacity-40"
-                    style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}>Match selected</button>
+                    style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>Match selected</button>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {(['BOOK', 'STATEMENT'] as const).map((side) => (
@@ -375,7 +375,7 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
                           // A tap on the row picks it for matching, as the box does.
                           onClick={(e) => { if (!(e.target as HTMLElement).closest('input, button, a')) toggle(i); }}>
                         <td className={td}><input type="checkbox" checked={picked.has(i.side + i.id)} onChange={() => toggle(i)} aria-label={`Pick ${i.description ?? 'this item'}`} /></td>
-                        <td className={td} style={{ color: stale(i) ? '#ef4444' : undefined }}>{i.onDate.slice(0, 10)}</td>
+                        <td className={td} style={{ color: stale(i) ? 'var(--danger)' : undefined }}>{i.onDate.slice(0, 10)}</td>
                         <td className={td}>{i.description}<div style={muted}>{i.reference}</div>
                           {i.link && <a href={i.link} className="text-[11px] font-semibold" style={{ color: 'var(--primary)' }}>Open the record</a>}</td>
                         <td className={td + ' text-right tabular-nums'}>{n2(i.amount)}</td>
@@ -404,7 +404,7 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
             </select>
             <input className="input-field text-xs w-full" value={post.memo} onChange={(e) => setPost({ ...post, memo: e.target.value })} />
             <div className="flex gap-2">
-              <button onClick={() => void doPost()} className="flex-1 py-2 rounded-lg text-xs font-semibold" style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}>Post and match</button>
+              <button onClick={() => void doPost()} className="flex-1 py-2 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>Post and match</button>
               <button onClick={() => setPost(null)} className="flex-1 py-2 rounded-lg text-xs" style={muted}>Cancel</button>
             </div>
           </div>

@@ -122,7 +122,7 @@ export default function SuppliersContent() {
       .catch((e) => setStmtError((e as ApiError).message));
   }, [askedSupplier]);
   const card = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
-  const btn = { background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' };
+  const btn = { background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' };
 
   // Above the early return: a hook after it runs on some renders and not others.
   // Paying a supplier more than is owed: a typo, or a prepayment worth meaning.
@@ -180,9 +180,9 @@ export default function SuppliersContent() {
                 <td className="p-3 text-foreground font-semibold">{s.name} <span className="font-normal" style={{ color: 'var(--muted-foreground)' }}>{s.code}</span></td>
                 <td className="p-3">{fmt(s.billed)}</td>
                 <td className="p-3">{fmt(s.paid)}</td>
-                <td className="p-3 font-semibold" style={{ color: s.overdue ? '#ef4444' : 'var(--foreground)' }}>{fmt(s.balance)}</td>
+                <td className="p-3 font-semibold" style={{ color: s.overdue ? 'var(--danger)' : 'var(--foreground)' }}>{fmt(s.balance)}</td>
                 <td className="p-3">{s.oldestInvoice ?? '—'}</td>
-                <td className="p-3" style={{ color: s.overdue ? '#ef4444' : 'var(--foreground)' }}>
+                <td className="p-3" style={{ color: s.overdue ? 'var(--danger)' : 'var(--foreground)' }}>
                   {s.earliestDue ?? '—'}{s.overdue ? ' - overdue' : ''}
                 </td>
               </tr>
@@ -227,7 +227,7 @@ export default function SuppliersContent() {
                     <>
                       {' '}· arrived {fmt(d.receivedLitres)} L
                       {d.transitVariance !== null && d.transitVariance < -0.5 && (
-                        <span style={{ color: '#ef4444' }}> · short {fmt(-d.transitVariance)} L</span>
+                        <span style={{ color: 'var(--danger)' }}> · short {fmt(-d.transitVariance)} L</span>
                       )}
                     </>
                   )}
@@ -237,7 +237,7 @@ export default function SuppliersContent() {
             {candidates.length === 0 && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>No recent deliveries from this supplier.</p>}
           </div>
           {shortfall < -0.5 && (
-            <p className="text-xs font-semibold" style={{ color: '#ef4444' }}>
+            <p className="text-xs font-semibold" style={{ color: 'var(--danger)' }}>
               These loads arrived {fmt(-shortfall)} L short of their notes. The invoice charges for the notes -
               raise the claim now, while the dips are fresh.
             </p>
@@ -346,7 +346,7 @@ export default function SuppliersContent() {
             </div>
           </div>
           {pl.uncostedFuelLitres > 0 && (
-            <p role="alert" className="text-xs rounded-lg border p-2" style={{ borderColor: '#F59E0B', color: '#F59E0B' }}>
+            <p role="alert" className="text-xs rounded-lg border p-2" style={{ borderColor: 'var(--warning)', color: 'var(--warning)' }}>
               ⚠ {fmt(pl.uncostedFuelLitres)} L sold this period have no recorded cost, so they are NOT in fuel cost below -
               the margin is overstated by their value. Record the tank&apos;s opening balance or delivery cost.
             </p>
@@ -366,7 +366,7 @@ export default function SuppliersContent() {
                 ] as [string, number, boolean][]).map(([k, v, strong]) => (
                   <tr key={k} className="border-t" style={{ borderColor: 'var(--border)' }}>
                     <td className={`p-2 ${strong ? 'font-semibold text-foreground' : ''}`} style={strong ? undefined : { color: 'var(--muted-foreground)' }}>{k}</td>
-                    <td className={`p-2 text-right ${strong ? 'font-bold' : ''}`} style={{ color: v < 0 && strong ? '#ef4444' : 'var(--foreground)' }}>
+                    <td className={`p-2 text-right ${strong ? 'font-bold' : ''}`} style={{ color: v < 0 && strong ? 'var(--danger)' : 'var(--foreground)' }}>
                       {cur()} {fmt(v)}
                     </td>
                   </tr>

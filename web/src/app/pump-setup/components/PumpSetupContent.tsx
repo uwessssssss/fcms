@@ -33,29 +33,29 @@ interface Tank {
 }
 
 const GRADE_OPTIONS = [
-  { label: 'AGO (Diesel)', color: '#f59e0b' },
-  { label: 'PMS (Petrol)', color: '#22c55e' },
-  { label: 'Super PMS', color: '#8b5cf6' },
-  { label: 'Kerosene', color: '#3b82f6' },
+  { label: 'AGO (Diesel)', color: 'var(--warning)' },
+  { label: 'PMS (Petrol)', color: 'var(--success)' },
+  { label: 'Super PMS', color: 'var(--violet)' },
+  { label: 'Kerosene', color: 'var(--info)' },
 ];
 
 /** Tanks, from the same endpoint the tank screen uses -- so they agree. */
 function toSetupTank(r: TankInventoryRow): Tank {
-  const colours: Record<string, string> = { PMS: '#00D4A0', AGO: '#F59E0B', IK: '#60A5FA', LPG: '#A78BFA' };
+  const colours: Record<string, string> = { PMS: 'var(--primary)', AGO: 'var(--warning)', IK: 'var(--info-light)', LPG: 'var(--status-maintenance)' };
   return {
     id: r.id,
     label: r.code,
     grade: r.gradeCode,
-    gradeColor: colours[r.gradeCode] ?? '#64748B',
+    gradeColor: colours[r.gradeCode] ?? 'var(--muted-foreground)',
     capacity: r.capacityLitres,
   } satisfies Tank;
 }
 
 const GRADE_COLOUR: Record<string, string> = {
-  PMS: '#00D4A0',
-  AGO: '#F59E0B',
-  IK: '#60A5FA',
-  LPG: '#A78BFA',
+  PMS: 'var(--primary)',
+  AGO: 'var(--warning)',
+  IK: 'var(--info-light)',
+  LPG: 'var(--status-maintenance)',
 };
 
 /**
@@ -88,7 +88,7 @@ function toPumps(rows: EquipmentRow[]): Pump[] {
             id: n.id,
             nozzleNo: Number(n.code.replace(/\D/g, '')) || j + 1,
             grade,
-            gradeColor: GRADE_COLOUR[grade] ?? '#64748B',
+            gradeColor: GRADE_COLOUR[grade] ?? 'var(--muted-foreground)',
             tankId: n.tankId ?? '',
           };
         }),
@@ -169,12 +169,12 @@ export default function PumpSetupContent() {
   const [showNozzleModal, setShowNozzleModal] = useState(false);
   const [editNozzleId, setEditNozzleId] = useState<string | null>(null);
   const [nozzleTargetPumpId, setNozzleTargetPumpId] = useState<string>('');
-  const [nozzleForm, setNozzleForm] = useState({ nozzleNo: 1, grade: 'AGO (Diesel)', gradeColor: '#f59e0b', tankId: '' });
+  const [nozzleForm, setNozzleForm] = useState({ nozzleNo: 1, grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', tankId: '' });
 
   // Tank modal state
   const [showTankModal, setShowTankModal] = useState(false);
   const [editTankId, setEditTankId] = useState<string | null>(null);
-  const [tankForm, setTankForm] = useState({ label: '', grade: 'AGO (Diesel)', gradeColor: '#f59e0b', capacity: 20000 });
+  const [tankForm, setTankForm] = useState({ label: '', grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', capacity: 20000 });
 
   useEffect(() => {
     let cancelled = false;
@@ -248,7 +248,7 @@ export default function PumpSetupContent() {
     const pump = pumps.find(p => p.id === pumpId);
     setNozzleTargetPumpId(pumpId);
     setEditNozzleId(null);
-    setNozzleForm({ nozzleNo: (pump?.nozzles.length ?? 0) + 1, grade: 'AGO (Diesel)', gradeColor: '#f59e0b', tankId: tanks[0]?.id ?? '' });
+    setNozzleForm({ nozzleNo: (pump?.nozzles.length ?? 0) + 1, grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', tankId: tanks[0]?.id ?? '' });
     setShowNozzleModal(true);
   };
   const openEditNozzle = (pumpId: string, nozzle: Nozzle) => {
@@ -315,7 +315,7 @@ export default function PumpSetupContent() {
   // ── Tank CRUD ──
   const openAddTank = () => {
     setEditTankId(null);
-    setTankForm({ label: `Tank ${tanks.length + 1}`, grade: 'AGO (Diesel)', gradeColor: '#f59e0b', capacity: 20000 });
+    setTankForm({ label: `Tank ${tanks.length + 1}`, grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', capacity: 20000 });
     setShowTankModal(true);
   };
   const openEditTank = (t: Tank) => {
@@ -454,7 +454,7 @@ export default function PumpSetupContent() {
             <div key={pump.id} className="rounded-2xl p-5" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(0,212,160,0.1)', border: '1px solid rgba(0,212,160,0.2)' }}>
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--primary) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--primary) 20%, transparent)' }}>
                     <Icon name="CpuChipIcon" size={20} className="text-[var(--primary)]" />
                   </div>
                   <div>
@@ -463,14 +463,14 @@ export default function PumpSetupContent() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => openAddNozzle(pump.id)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'rgba(0,212,160,0.1)', color: 'var(--primary)', border: '1px solid rgba(0,212,160,0.2)' }}>
+                  <button onClick={() => openAddNozzle(pump.id)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--primary) 10%, transparent)', color: 'var(--primary)', border: '1px solid color-mix(in srgb, var(--primary) 20%, transparent)' }}>
                     <Icon name="PlusIcon" size={12} />Add nozzle
                   </button>
                   <button onClick={() => openEditPump(pump)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
                     <Icon name="PencilIcon" size={14} className="text-foreground" />
                   </button>
-                  <button onClick={() => deletePump(pump.id)} className="p-1.5 rounded-lg" style={{ background: 'rgba(239,68,68,0.1)' }} aria-label="Delete" title="Delete">
-                    <Icon name="TrashIcon" size={14} style={{ color: '#ef4444' }} />
+                  <button onClick={() => deletePump(pump.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
+                    <Icon name="TrashIcon" size={14} style={{ color: 'var(--danger)' }} />
                   </button>
                 </div>
               </div>
@@ -492,8 +492,8 @@ export default function PumpSetupContent() {
                             <button onClick={() => openEditNozzle(pump.id, nozzle)} className="p-1 rounded" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
                               <Icon name="PencilIcon" size={11} className="text-foreground" />
                             </button>
-                            <button onClick={() => deleteNozzle(pump.id, nozzle.id)} className="p-1 rounded" style={{ background: 'rgba(239,68,68,0.1)' }} aria-label="Delete" title="Delete">
-                              <Icon name="TrashIcon" size={11} style={{ color: '#ef4444' }} />
+                            <button onClick={() => deleteNozzle(pump.id, nozzle.id)} className="p-1 rounded" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
+                              <Icon name="TrashIcon" size={11} style={{ color: 'var(--danger)' }} />
                             </button>
                           </div>
                         </div>
@@ -547,7 +547,7 @@ export default function PumpSetupContent() {
                           {linkedNozzles.length === 0 ? (
                             <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>None</span>
                           ) : linkedNozzles.map(n => (
-                            <span key={n} className="px-2 py-0.5 rounded-full text-xs font-medium" style={{ background: 'rgba(0,212,160,0.1)', color: 'var(--primary)', border: '1px solid rgba(0,212,160,0.2)' }}>{n}</span>
+                            <span key={n} className="px-2 py-0.5 rounded-full text-xs font-medium" style={{ background: 'color-mix(in srgb, var(--primary) 10%, transparent)', color: 'var(--primary)', border: '1px solid color-mix(in srgb, var(--primary) 20%, transparent)' }}>{n}</span>
                           ))}
                         </div>
                       </td>
@@ -556,8 +556,8 @@ export default function PumpSetupContent() {
                           <button onClick={() => openEditTank(tank)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
                             <Icon name="PencilIcon" size={14} className="text-foreground" />
                           </button>
-                          <button onClick={() => deleteTank(tank.id)} className="p-1.5 rounded-lg" style={{ background: 'rgba(239,68,68,0.1)' }} aria-label="Delete" title="Delete">
-                            <Icon name="TrashIcon" size={14} style={{ color: '#ef4444' }} />
+                          <button onClick={() => deleteTank(tank.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
+                            <Icon name="TrashIcon" size={14} style={{ color: 'var(--danger)' }} />
                           </button>
                         </div>
                       </td>

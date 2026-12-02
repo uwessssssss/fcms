@@ -47,7 +47,7 @@ export const errorCount = (issues: Issue[]): number => issues.filter((i) => i.le
 /** Border colour for a field: red for an error (once tried), amber for a warning. */
 export function fieldStyle(issues: Issue[], field: string, tried: boolean): React.CSSProperties {
   const mine = issues.filter((i) => i.field === field);
-  if (tried && mine.some((i) => i.level === 'error')) return { borderColor: '#ef4444', boxShadow: '0 0 0 1px #ef4444' };
-  if (mine.some((i) => i.level === 'warning')) return { borderColor: '#F59E0B' };
+  if (tried && mine.some((i) => i.level === 'error')) return { borderColor: 'var(--danger)', boxShadow: '0 0 0 1px var(--danger)' };
+  if (mine.some((i) => i.level === 'warning')) return { borderColor: 'var(--warning)' };
   return {};
 }

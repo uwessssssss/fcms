@@ -499,7 +499,7 @@ export default function ShiftOperationsContent() {
             <input placeholder="Save this roster as..." className="input-field text-xs" value={templateName}
                    onChange={(e) => setTemplateName(e.target.value)} />
             <button disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-semibold"
-                    style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                    style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                     onClick={async () => {
                       const lines = Object.entries(roster).filter(([, v]) => v.attendantId).map(([nozzleId, v]) => ({ nozzleId, attendantId: v.attendantId }));
                       if (!templateName.trim() || lines.length === 0) { showToast('Name it, and put at least one attendant on a nozzle', 'error'); return; }
@@ -602,7 +602,7 @@ export default function ShiftOperationsContent() {
               <IssueSummary issues={shiftIssues.dip} tried={!!tried.dip} />
               <button disabled={busy}
                 className="w-full py-2 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                 onClick={() => {
                   tryForm('dip');
                   if (hasErrors(shiftIssues.dip)) return;
@@ -668,7 +668,7 @@ export default function ShiftOperationsContent() {
               <IssueSummary issues={shiftIssues.test} tried={!!tried.test} />
               <button disabled={busy}
                 className="w-full py-2 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                 onClick={() => {
                   tryForm('test');
                   if (hasErrors(shiftIssues.test)) return;
@@ -702,7 +702,7 @@ export default function ShiftOperationsContent() {
               <IssueSummary issues={shiftIssues.own} tried={!!tried.own} />
               <button disabled={busy}
                 className="w-full py-2 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                 onClick={() => {
                   tryForm('own');
                   if (hasErrors(shiftIssues.own)) return;
@@ -761,7 +761,7 @@ export default function ShiftOperationsContent() {
               <IssueSummary issues={shiftIssues.hand} tried={!!tried.hand} />
               <button disabled={busy}
                 className="w-full py-2 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                 onClick={() => {
                   // The outgoing attendant is billed on THIS reading (410). A blank
                   // sent as 0 would sit below their opening and read as a rollover.
@@ -814,7 +814,7 @@ export default function ShiftOperationsContent() {
               <IssueSummary issues={shiftIssues.credit} tried={!!tried.credit} />
               <button disabled={busy}
                 className="w-full py-2 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                 onClick={() => {
                   const a = detail.assignments.find((x) => x.id === credit.assignmentId);
                   tryForm('credit');
@@ -868,7 +868,7 @@ export default function ShiftOperationsContent() {
               <IssueSummary issues={shiftIssues.disc} tried={!!tried.disc} />
               <button disabled={busy}
                 className="w-full py-2 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                 onClick={() => {
                   tryForm('disc');
                   if (hasErrors(shiftIssues.disc)) return;
@@ -916,7 +916,7 @@ export default function ShiftOperationsContent() {
               <IssueSummary issues={shiftIssues.till} tried={!!tried.till} />
               <button disabled={busy}
                 className="w-full py-2 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                 onClick={() => {
                   tryForm('till');
                   if (hasErrors(shiftIssues.till)) return;
@@ -951,7 +951,7 @@ export default function ShiftOperationsContent() {
             )}
             {exceptions.map((x) => (
               <div key={x.id} className="rounded-lg border p-3 space-y-2"
-                   style={{ borderColor: x.level === 'CRITICAL' ? '#ef4444' : 'var(--border)' }}>
+                   style={{ borderColor: x.level === 'CRITICAL' ? 'var(--danger)' : 'var(--border)' }}>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-foreground">{x.code}</span>
                   <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
@@ -974,8 +974,7 @@ export default function ShiftOperationsContent() {
                   }}>
                     <input name="resolution" className="input-field flex-1 text-xs"
                            placeholder="What was found, and what was done about it" aria-label={`Resolve ${x.code}`} />
-                    <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-semibold"
-                            style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>Resolve</button>
+                    <button type="submit" disabled={busy} className="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold">Resolve</button>
                   </form>
                 ) : (
                   <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>A manager resolves this.</p>
@@ -1013,7 +1012,7 @@ export default function ShiftOperationsContent() {
               {can('shift.approve') && (
                 <button disabled={busy}
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold"
-                  style={{ background: '#22c55e', color: '#fff' }}
+                  style={{ background: 'var(--success)', color: '#fff' }}
                   onClick={() => run('Shift approved', () =>
                     api.post<unknown>(`/api/shifts/${s.id}/approve`, {}))}
                 >

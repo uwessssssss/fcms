@@ -87,7 +87,7 @@ function Dates({ from, to, setFrom, setTo, single }: {
 }
 
 function Problem({ error }: { error: string }) {
-  return error ? <p className="text-xs" style={{ color: '#ef4444' }}>{error}</p> : null;
+  return error ? <p className="text-xs" style={{ color: 'var(--danger)' }}>{error}</p> : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -101,8 +101,8 @@ function Reconciliations({ openAccount }: { openAccount: OpenAccount }) {
         <Dates to={asOf} setTo={setAsOf} single />
         {data && (
           <span className="text-xs font-semibold px-2 py-1 rounded-md"
-                style={{ background: differ ? 'rgba(239,68,68,0.12)' : 'rgba(0,212,160,0.12)',
-                         color: differ ? '#ef4444' : 'var(--primary)' }}>
+                style={{ background: differ ? 'color-mix(in srgb, var(--danger) 12%, transparent)' : 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                         color: differ ? 'var(--danger)' : 'var(--primary)' }}>
             {differ ? `${differ} ${differ === 1 ? 'control differs' : 'controls differ'} — explain before closing the month` : 'Every control agrees'}
           </span>
         )}
@@ -128,12 +128,12 @@ function Reconciliations({ openAccount }: { openAccount: OpenAccount }) {
                 <td className={td} style={muted}>{c.detail}</td>
                 <td className={td + ' text-right tabular-nums'}>{c.unit === cur() ? n2(c.ledger) : `${n2(c.ledger)} ${c.unit}`}</td>
                 <td className={td + ' text-right tabular-nums'}>{c.record === null ? '—' : c.unit === cur() ? n2(c.record) : `${n2(c.record)} ${c.unit}`}</td>
-                <td className={td + ' text-right tabular-nums'} style={{ color: c.ok === false ? '#ef4444' : undefined }}>
+                <td className={td + ' text-right tabular-nums'} style={{ color: c.ok === false ? 'var(--danger)' : undefined }}>
                   {c.difference === null ? '—' : n2(c.difference)}
                 </td>
                 <td className={td}>
                   {c.ok === true && <span style={{ color: 'var(--primary)' }}>agrees</span>}
-                  {c.ok === false && <span style={{ color: '#ef4444', fontWeight: 600 }}>differs</span>}
+                  {c.ok === false && <span style={{ color: 'var(--danger)', fontWeight: 600 }}>differs</span>}
                   {c.ok === null && <span style={muted}>for information</span>}
                 </td>
               </tr>
@@ -208,16 +208,16 @@ function Receivables() {
                 <td className={td}><span className="font-medium">{r.name}</span> <span style={muted}>{r.code}</span></td>
                 <td className={td + ' text-right tabular-nums'}>{n0(r.subledger)}</td>
                 <td className={td + ' text-right tabular-nums'}>{n0(r.ledger)}</td>
-                <td className={td + ' text-right tabular-nums'} style={{ color: r.difference !== 0 ? '#ef4444' : 'var(--primary)' }}>
+                <td className={td + ' text-right tabular-nums'} style={{ color: r.difference !== 0 ? 'var(--danger)' : 'var(--primary)' }}>
                   {r.difference === 0 ? 'agrees' : n2(r.difference)}
                 </td>
                 <td className={td + ' text-right tabular-nums'} style={muted}>{r.inOpenShifts ? n0(r.inOpenShifts) : ''}</td>
                 <td className={td + ' text-right tabular-nums'}>{n0(r.current0To30)}</td>
-                <td className={td + ' text-right tabular-nums'} style={{ color: r.days31To60 ? '#F59E0B' : undefined }}>{n0(r.days31To60)}</td>
-                <td className={td + ' text-right tabular-nums'} style={{ color: r.days61To90 ? '#F97316' : undefined }}>{n0(r.days61To90)}</td>
-                <td className={td + ' text-right tabular-nums'} style={{ color: r.over90 ? '#ef4444' : undefined }}>{n0(r.over90)}</td>
+                <td className={td + ' text-right tabular-nums'} style={{ color: r.days31To60 ? 'var(--warning)' : undefined }}>{n0(r.days31To60)}</td>
+                <td className={td + ' text-right tabular-nums'} style={{ color: r.days61To90 ? 'var(--warning-strong)' : undefined }}>{n0(r.days61To90)}</td>
+                <td className={td + ' text-right tabular-nums'} style={{ color: r.over90 ? 'var(--danger)' : undefined }}>{n0(r.over90)}</td>
                 <td className={td + ' text-right tabular-nums'}
-                    style={{ color: r.subledger > r.creditLimit ? '#ef4444' : undefined }}>{n0(r.creditLimit)}</td>
+                    style={{ color: r.subledger > r.creditLimit ? 'var(--danger)' : undefined }}>{n0(r.creditLimit)}</td>
                 <td className={td} style={muted}>{r.lastPayment?.slice(0, 10) ?? 'never'}</td>
               </tr>
             ))}
@@ -280,7 +280,7 @@ function ProfitLoss({ openAccount }: { openAccount: OpenAccount }) {
           <p className="text-[11px]" style={muted}>Tap a line to see the entries behind it.</p>
           <div className="flex justify-between text-sm font-bold pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
             <span>{data.netProfit >= 0 ? 'Net profit' : 'Net loss'}</span>
-            <span className="tabular-nums" style={{ color: data.netProfit >= 0 ? 'var(--primary)' : '#ef4444' }}>{n0(data.netProfit)}</span>
+            <span className="tabular-nums" style={{ color: data.netProfit >= 0 ? 'var(--primary)' : 'var(--danger)' }}>{n0(data.netProfit)}</span>
           </div>
           <p className="text-[11px]" style={muted}>
             Discounts and agreed-price allowances sit with income (a credit premium above the pump reduces them). Fuel
@@ -331,7 +331,7 @@ function Journals({ accounts, openAccount }: { accounts: AccountRow[]; openAccou
             <option key={x} value={x}>{x.replace('_', ' ')}</option>))}
         </select>
         <button className="ml-auto px-3 py-1.5 rounded-lg text-xs font-semibold"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }} onClick={() => setNewJ(true)}>
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }} onClick={() => setNewJ(true)}>
           New manual journal
         </button>
       </div>
@@ -350,7 +350,7 @@ function Journals({ accounts, openAccount }: { accounts: AccountRow[]; openAccou
                 <td className={td} style={muted}>{j.source.replace('_', ' ')}</td>
                 <td className={td}>{j.memo}{j.postedBy ? <span style={muted}> — {j.postedBy}</span> : null}</td>
                 <td className={td + ' text-right tabular-nums'}>{n2(j.total)}</td>
-                <td className={td} style={{ color: j.reversed || j.reversesId ? '#F59E0B' : undefined }}>
+                <td className={td} style={{ color: j.reversed || j.reversesId ? 'var(--warning)' : undefined }}>
                   {j.reversed ? 'reversed' : j.reversesId ? 'reversal' : ''}
                 </td>
               </tr>
@@ -401,7 +401,7 @@ function Journals({ accounts, openAccount }: { accounts: AccountRow[]; openAccou
                 <input className="input-field flex-1 text-xs" placeholder="Why reverse it? A journal is never edited."
                        value={reason} onChange={(e) => setReason(e.target.value)} />
                 <button className="px-3 py-1.5 rounded-lg text-xs font-semibold"
-                        style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }} onClick={() => void reverse()}>Reverse</button>
+                        style={{ background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)' }} onClick={() => void reverse()}>Reverse</button>
               </div>
             )}
           </div>
@@ -481,10 +481,10 @@ function ManualJournalForm({ accounts, onClose, onDone }: { accounts: AccountRow
           <button className="underline" style={muted} onClick={() => setRows([...rows, { code: '', debit: '', credit: '', memo: '' }])}>Add a line</button>
           <span className="tabular-nums">Debits {n2(dr)} · Credits {n2(cr)}</span>
         </div>
-        {problems.length > 0 && <ul className="text-xs list-disc pl-5" style={{ color: '#F59E0B' }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+        {problems.length > 0 && <ul className="text-xs list-disc pl-5" style={{ color: 'var(--warning)' }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
         <button disabled={busy || problems.length > 0} onClick={() => void save()}
                 className="w-full py-2 rounded-lg text-xs font-semibold disabled:opacity-50"
-                style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}>{busy ? 'Posting…' : 'Post the journal'}</button>
+                style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>{busy ? 'Posting…' : 'Post the journal'}</button>
       </div>
     </div>
   );

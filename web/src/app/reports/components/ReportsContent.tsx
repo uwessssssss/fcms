@@ -278,7 +278,7 @@ export default function ReportsContent() {
           <div key={m.label} className="card p-4 flex items-center gap-3">
             <div
               className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-              style={{ backgroundColor: `${m.color}18` }}
+              style={{ backgroundColor: `color-mix(in srgb, ${m.color} 9%, transparent)` }}
             >
               <Icon name={m.icon as Parameters<typeof Icon>[0]['name']} size={18} style={{ color: m.color } as React.CSSProperties} />
             </div>
@@ -363,7 +363,7 @@ export default function ReportsContent() {
                       {site.revenueTarget <= 0 ? <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>No target</span> : <span
                         className="inline-flex items-center gap-1 text-xs font-semibold font-mono-nums px-2 py-1 rounded-md"
                         style={{
-                          backgroundColor: vsTargetPositive ? 'rgba(0,200,150,0.12)' : 'rgba(239,68,68,0.12)',
+                          backgroundColor: vsTargetPositive ? 'color-mix(in srgb, var(--primary) 12%, transparent)' : 'color-mix(in srgb, var(--danger) 12%, transparent)',
                           color: vsTargetPositive ? 'var(--status-active)' : 'var(--status-offline)',
                         }}
                       >

@@ -44,10 +44,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   };
 
   const bgMap: Record<ToastMessage['type'], string> = {
-    success: 'rgba(0,212,160,0.08)',
-    error: 'rgba(244,63,94,0.08)',
-    warning: 'rgba(245,158,11,0.08)',
-    info: 'rgba(147,197,253,0.08)',
+    success: 'color-mix(in srgb, var(--primary) 8%, transparent)',
+    error: 'color-mix(in srgb, var(--status-offline) 8%, transparent)',
+    warning: 'color-mix(in srgb, var(--warning) 8%, transparent)',
+    info: 'color-mix(in srgb, var(--secondary-foreground) 8%, transparent)',
   };
 
   return (
@@ -69,7 +69,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             <div
               className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-              style={{ backgroundColor: `${colorMap[t.type]}15` }}
+              style={{ backgroundColor: `color-mix(in srgb, ${colorMap[t.type]} 8%, transparent)` }}
             >
               <Icon
                 name={iconMap[t.type] as Parameters<typeof Icon>[0]['name']}

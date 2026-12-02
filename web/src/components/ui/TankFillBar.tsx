@@ -20,27 +20,27 @@ interface TankFillBarProps {
 }
 
 function getTankColor(pct: number): string {
-  if (pct <= 15) return '#F43F5E';
-  if (pct <= 30) return '#F59E0B';
-  if (pct <= 50) return '#EAB308';
-  return '#00D4A0';
+  if (pct <= 15) return 'var(--status-offline)';
+  if (pct <= 30) return 'var(--warning)';
+  if (pct <= 50) return 'var(--caution)';
+  return 'var(--primary)';
 }
 
 function getTankGradient(pct: number): string {
-  if (pct <= 15) return '#E11D48';
-  if (pct <= 30) return '#D97706';
-  if (pct <= 50) return '#CA8A04';
-  return '#00B888';
+  if (pct <= 15) return 'var(--danger-strong)';
+  if (pct <= 30) return 'var(--warning-deep)';
+  if (pct <= 50) return 'var(--caution-deep)';
+  return 'var(--primary-deep)';
 }
 
 export default function TankFillBar({ percentage, fillPct, status, height = 8, showLabel = false, animated = true }: TankFillBarProps) {
   const raw = percentage ?? fillPct ?? 0;
   const clampedPct = Math.min(100, Math.max(0, Number.isFinite(raw) ? raw : 0));
   const color =
-    status === 'replenishing' ? '#60A5FA' : getTankColor(clampedPct);
+    status === 'replenishing' ? 'var(--info-light)' : getTankColor(clampedPct);
   const gradient =
     status === 'replenishing'
-      ? '#3B82F6'
+      ? 'var(--info)'
       : getTankGradient(clampedPct);
 
   return (
@@ -59,7 +59,7 @@ export default function TankFillBar({ percentage, fillPct, status, height = 8, s
             width: `${clampedPct}%`,
             height: '100%',
             background: gradient,
-            boxShadow: `0 0 10px ${color}50`,
+            boxShadow: `0 0 10px color-mix(in srgb, ${color} 31%, transparent)`,
           }}
         />
       </div>

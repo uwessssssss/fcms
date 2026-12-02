@@ -17,7 +17,7 @@ export function usePaged<T>(rows: T[], page = 50): { visible: T[]; more: React.R
          style={{ borderTop: '1px solid var(--border)', color: 'var(--muted-foreground)' }}>
       <span>Showing {visible.length} of {rows.length}</span>
       <button onClick={() => setShown((n) => n + page)} className="px-3 py-1.5 rounded-lg font-semibold"
-              style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}>
+              style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>
         Show {Math.min(page, left)} more
       </button>
     </div>

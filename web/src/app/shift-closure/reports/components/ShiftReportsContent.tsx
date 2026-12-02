@@ -102,9 +102,9 @@ function tenth(n: number) { const v = Math.round(n * 10) / 10; return v === 0 ? 
 function signedL(n: number) { const v = tenth(n); return `${v > 0 ? '+' : ''}${fmt(v, 1)} L`; }
 
 const statusConfig = {
-  closed: { label: 'Closed', color: '#22c55e', bg: 'rgba(34,197,94,0.1)', icon: 'CheckCircleIcon' },
-  pending: { label: 'Pending', color: 'var(--primary)', bg: 'rgba(0,200,150,0.1)', icon: 'ClockIcon' },
-  flagged: { label: 'Flagged', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', icon: 'FlagIcon' },
+  closed: { label: 'Closed', color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 10%, transparent)', icon: 'CheckCircleIcon' },
+  pending: { label: 'Pending', color: 'var(--primary)', bg: 'color-mix(in srgb, var(--primary) 10%, transparent)', icon: 'ClockIcon' },
+  flagged: { label: 'Flagged', color: 'var(--danger)', bg: 'color-mix(in srgb, var(--danger) 10%, transparent)', icon: 'FlagIcon' },
 } as const;
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -274,9 +274,7 @@ export default function ShiftReportsContent() {
         <button
           onClick={handleExport}
           disabled={exporting}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-60"
-          style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}
-        >
+          className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-60">
           {exporting ? (
             <><svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" /></svg>Exporting…</>
           ) : (
@@ -289,14 +287,14 @@ export default function ShiftReportsContent() {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[
           { label: 'Total shifts', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: 'var(--primary)' },
-          { label: 'Total sales', value: fmtUgx(totals.totalSales), icon: 'BanknotesIcon', color: '#22c55e' },
-          { label: 'Due after discounts', value: fmtUgx(totals.totalSales - totals.discounts - totals.agreed), icon: 'ReceiptPercentIcon', color: '#3b82f6' },
-          { label: 'Gain/loss, listed shifts', value: fmtL(Math.abs(totals.gainLoss)), icon: totals.gainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444', suffix: totals.gainLoss >= 0 ? 'gain' : 'loss' },
-          { label: 'Total shorts', value: fmtUgx(totals.short), icon: 'ExclamationTriangleIcon', color: totals.short > 0 ? '#ef4444' : '#22c55e' },
+          { label: 'Total sales', value: fmtUgx(totals.totalSales), icon: 'BanknotesIcon', color: 'var(--success)' },
+          { label: 'Due after discounts', value: fmtUgx(totals.totalSales - totals.discounts - totals.agreed), icon: 'ReceiptPercentIcon', color: 'var(--info)' },
+          { label: 'Gain/loss, listed shifts', value: fmtL(Math.abs(totals.gainLoss)), icon: totals.gainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: tenth(totals.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)', suffix: totals.gainLoss >= 0 ? 'gain' : 'loss' },
+          { label: 'Total shorts', value: fmtUgx(totals.short), icon: 'ExclamationTriangleIcon', color: totals.short > 0 ? 'var(--danger)' : 'var(--success)' },
         ].map((card) => (
           <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${card.color}20` }}>
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${card.color} 13%, transparent)` }}>
                 <Icon name={card.icon as Parameters<typeof Icon>[0]['name']} size={14} style={{ color: card.color } as React.CSSProperties} />
               </div>
               <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{card.label}</span>
@@ -383,7 +381,7 @@ export default function ShiftReportsContent() {
                     <td className="px-4 py-2 text-xs">{r.site}</td>
                     <td className="px-4 py-2 text-xs font-mono-nums">{fmtL(g.litres)}</td>
                     <td className="px-4 py-2 text-xs font-mono-nums">{fmt(g.value, moneyPlaces())}</td>
-                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: tenth(g.varianceLitres) < 0 ? '#ef4444' : undefined }}>
+                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: tenth(g.varianceLitres) < 0 ? 'var(--danger)' : undefined }}>
                       {signedL(g.varianceLitres)}
                     </td>
                   </tr>
@@ -400,7 +398,7 @@ export default function ShiftReportsContent() {
                     <td className="px-4 py-2 text-xs" colSpan={3}>Total, {gradeRows.length} shift{gradeRows.length === 1 ? '' : 's'}</td>
                     <td className="px-4 py-2 text-xs font-mono-nums">{fmtL(gradeTotal.litres)}</td>
                     <td className="px-4 py-2 text-xs font-mono-nums">{fmt(gradeTotal.value, moneyPlaces())}</td>
-                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: tenth(gradeTotal.variance) < 0 ? '#ef4444' : undefined }}>
+                    <td className="px-4 py-2 text-xs font-mono-nums" style={{ color: tenth(gradeTotal.variance) < 0 ? 'var(--danger)' : undefined }}>
                       {signedL(gradeTotal.variance)}
                     </td>
                   </tr>
@@ -446,16 +444,16 @@ export default function ShiftReportsContent() {
                       <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{fmtL(r.elecSales)}</td>
                       <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{fmtL(r.dipConsumed)}</td>
                       <td className="px-4 py-3">
-                        <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: tenth(r.gainLoss) >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: tenth(r.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                        <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: tenth(r.gainLoss) >= 0 ? 'color-mix(in srgb, var(--success) 10%, transparent)' : 'color-mix(in srgb, var(--danger) 10%, transparent)', color: tenth(r.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                           {signedL(r.gainLoss)}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono-nums text-xs font-semibold text-foreground">{fmtUgx(r.totalSales)}</td>
                       <td className="px-4 py-3">
                         {r.short > 0 ? (
-                          <span className="text-xs font-bold font-mono-nums" style={{ color: '#ef4444' }}>-{fmtUgx(r.short)}</span>
+                          <span className="text-xs font-bold font-mono-nums" style={{ color: 'var(--danger)' }}>-{fmtUgx(r.short)}</span>
                         ) : (
-                          <span className="text-xs" style={{ color: '#22c55e' }}>—</span>
+                          <span className="text-xs" style={{ color: 'var(--success)' }}>—</span>
                         )}
                       </td>
                     </tr>
@@ -468,12 +466,12 @@ export default function ShiftReportsContent() {
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold" style={{ color: 'var(--primary)' }}>{fmtL(totals.elecSales)}</td>
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold" style={{ color: 'var(--primary)' }}>{fmtL(totals.dipConsumed)}</td>
                   <td className="px-4 py-3">
-                    <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: tenth(totals.gainLoss) >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                    <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: tenth(totals.gainLoss) >= 0 ? 'color-mix(in srgb, var(--success) 10%, transparent)' : 'color-mix(in srgb, var(--danger) 10%, transparent)', color: tenth(totals.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                       {signedL(totals.gainLoss)}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#22c55e' }}>{fmtUgx(totals.totalSales)}</td>
-                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#ef4444' }}>{totals.short > 0 ? `-${fmtUgx(totals.short)}` : '—'}</td>
+                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: 'var(--success)' }}>{fmtUgx(totals.totalSales)}</td>
+                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: 'var(--danger)' }}>{totals.short > 0 ? `-${fmtUgx(totals.short)}` : '—'}</td>
                 </tr>
               </tfoot>
             </table>
@@ -501,18 +499,18 @@ export default function ShiftReportsContent() {
                       className="h-2 rounded-full"
                       style={{
                         width: `${Math.min(Math.abs(r.gainLoss) / 5 * 100, 100)}%`,
-                        backgroundColor: tenth(r.gainLoss) >= 0 ? '#22c55e' : '#ef4444',
+                        backgroundColor: tenth(r.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)',
                       }}
                     />
                   </div>
-                  <span className="text-xs font-bold font-mono-nums w-16 text-right" style={{ color: tenth(r.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                  <span className="text-xs font-bold font-mono-nums w-16 text-right" style={{ color: tenth(r.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                     {signedL(r.gainLoss)}
                   </span>
                 </div>
               ))}
               <div className="pt-3 border-t flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
                 <span className="text-xs font-bold text-foreground">Cumulative</span>
-                <span className="text-sm font-bold font-mono-nums" style={{ color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                <span className="text-sm font-bold font-mono-nums" style={{ color: tenth(totals.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                   {signedL(totals.gainLoss)}
                 </span>
               </div>
@@ -526,11 +524,11 @@ export default function ShiftReportsContent() {
             </div>
             <div className="p-5 space-y-4">
               {[
-                { label: 'Total Gain (L)', value: filtered.filter((r) => r.gainLoss > 0).reduce((s, r) => s + r.gainLoss, 0), unit: 'L', color: '#22c55e' },
-                { label: 'Total Loss (L)', value: Math.abs(filtered.filter((r) => r.gainLoss < 0).reduce((s, r) => s + r.gainLoss, 0)), unit: 'L', color: '#ef4444' },
-                { label: 'Net Gain/Loss (L)', value: totals.gainLoss, unit: 'L', color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
+                { label: 'Total Gain (L)', value: filtered.filter((r) => r.gainLoss > 0).reduce((s, r) => s + r.gainLoss, 0), unit: 'L', color: 'var(--success)' },
+                { label: 'Total Loss (L)', value: Math.abs(filtered.filter((r) => r.gainLoss < 0).reduce((s, r) => s + r.gainLoss, 0)), unit: 'L', color: 'var(--danger)' },
+                { label: 'Net Gain/Loss (L)', value: totals.gainLoss, unit: 'L', color: tenth(totals.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)' },
                 // At each tank's average cost -- this was litres x 1.589, a made-up price
-                { label: 'Net value at cost', value: totals.gainLossValue, unit: `${cur()} `, color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
+                { label: 'Net value at cost', value: totals.gainLossValue, unit: `${cur()} `, color: tenth(totals.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)' },
               ].map((item) => (
                 <div key={item.label} className="flex items-center justify-between p-3 rounded-lg" style={{ backgroundColor: 'var(--muted)' }}>
                   <span className="text-xs font-medium text-foreground">{item.label}</span>
@@ -569,10 +567,10 @@ export default function ShiftReportsContent() {
                     <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{fmtUgx(r.electronic)}</td>
                     <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{fmtUgx(r.credit)}</td>
                     <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{fmtUgx(r.discounts + r.agreed)}</td>
-                    <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: r.short > 0 ? '#ef4444' : r.over > 0 ? '#22c55e' : 'var(--muted-foreground)' }}>
+                    <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: r.short > 0 ? 'var(--danger)' : r.over > 0 ? 'var(--success)' : 'var(--muted-foreground)' }}>
                       {r.short > 0 ? `-${fmtUgx(r.short)}` : r.over > 0 ? `+${fmtUgx(r.over)}` : '—'}</td>
                     <td className="px-4 py-3 text-xs font-bold" data-balances={Math.abs(unexplained(r)) < 0.005 ? 'yes' : 'no'}
-                        style={{ color: Math.abs(unexplained(r)) < 0.005 ? '#22c55e' : '#ef4444' }}>
+                        style={{ color: Math.abs(unexplained(r)) < 0.005 ? 'var(--success)' : 'var(--danger)' }}>
                       {Math.abs(unexplained(r)) < 0.005 ? '✓' : `off ${fmtUgx(unexplained(r))}`}</td>
                   </tr>
                 ))}
@@ -585,8 +583,8 @@ export default function ShiftReportsContent() {
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold text-foreground">{fmtUgx(totals.electronic)}</td>
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold text-foreground">{fmtUgx(totals.credit)}</td>
                   <td className="px-4 py-3 font-mono-nums text-xs font-bold text-foreground">{fmtUgx(totals.discounts + totals.agreed)}</td>
-                  <td className="px-4 py-3 font-mono-nums text-xs font-bold" style={{ color: '#ef4444' }}>-{fmtUgx(totals.short)}{totals.over > 0 ? ` / +${fmtUgx(totals.over)}` : ''}</td>
-                  <td className="px-4 py-3 text-xs font-bold" style={{ color: Math.abs(unexplained(totals)) < 0.005 ? '#22c55e' : '#ef4444' }}>
+                  <td className="px-4 py-3 font-mono-nums text-xs font-bold" style={{ color: 'var(--danger)' }}>-{fmtUgx(totals.short)}{totals.over > 0 ? ` / +${fmtUgx(totals.over)}` : ''}</td>
+                  <td className="px-4 py-3 text-xs font-bold" style={{ color: Math.abs(unexplained(totals)) < 0.005 ? 'var(--success)' : 'var(--danger)' }}>
                     {Math.abs(unexplained(totals)) < 0.005 ? '✓' : `off ${fmtUgx(unexplained(totals))}`}</td>
                 </tr>
               </tfoot>
@@ -609,7 +607,7 @@ export default function ShiftReportsContent() {
                   <Icon name={v.icon as Parameters<typeof Icon>[0]['name']} size={16} style={{ color: 'var(--primary)' } as React.CSSProperties} />
                   <p className="text-xs font-semibold text-foreground">{v.label}</p>
                 </div>
-                <p className="text-2xl font-bold font-mono-nums" style={{ color: v.value >= 0 ? '#22c55e' : '#ef4444' }}>
+                <p className="text-2xl font-bold font-mono-nums" style={{ color: v.value >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                   {v.value >= 0 ? '+' : ''}{v.unit === `${cur()} ` ? fmtUgx(v.value) : fmt(v.value, 1) + ' L'}
                 </p>
                 <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>{v.desc}</p>
@@ -638,14 +636,14 @@ export default function ShiftReportsContent() {
                         <td className="px-4 py-3"><span className="text-xs font-medium px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--muted)', color: 'var(--foreground)' }}>{r.shift}</span></td>
                         <td className="px-4 py-3 text-xs text-foreground">{r.attendant}</td>
                         <td className="px-4 py-3">
-                          <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: tenth(r.gainLoss) >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: tenth(r.gainLoss) >= 0 ? '#22c55e' : '#ef4444' }}>
+                          <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: tenth(r.gainLoss) >= 0 ? 'color-mix(in srgb, var(--success) 10%, transparent)' : 'color-mix(in srgb, var(--danger) 10%, transparent)', color: tenth(r.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                             {signedL(r.gainLoss)}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: r.short > 0 ? '#ef4444' : '#22c55e' }}>
+                        <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: r.short > 0 ? 'var(--danger)' : 'var(--success)' }}>
                           {r.short > 0 ? `-${fmtUgx(r.short)}` : '—'}
                         </td>
-                        <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: '#ef4444' }}>-{fmtUgx(r.discounts)}</td>
+                        <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: 'var(--danger)' }}>-{fmtUgx(r.discounts)}</td>
                         <td className="px-4 py-3">
                           <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: sc.bg, color: sc.color }}>
                             <Icon name={sc.icon as Parameters<typeof Icon>[0]['name']} size={11} />
@@ -679,7 +677,7 @@ export default function ShiftReportsContent() {
               <div className="space-y-2">
                 {[
                   { label: 'Gross sales', value: totals.totalSales, bold: false },
-                  { label: 'Less: Discounts', value: -totals.discounts, bold: false, color: '#ef4444' },
+                  { label: 'Less: Discounts', value: -totals.discounts, bold: false, color: 'var(--danger)' },
                   { label: 'Net sales', value: totals.totalSales - totals.discounts, bold: true },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between py-1.5" style={{ borderBottom: '1px dashed var(--border)' }}>
@@ -705,9 +703,9 @@ export default function ShiftReportsContent() {
                   { label: 'Mobile money, card, vouchers', value: totals.electronic },
                   { label: 'Credit accounts', value: totals.credit },
                   { label: 'Discounts and agreed prices', value: totals.discounts + totals.agreed },
-                  { label: 'Shortages, owed by attendants', value: totals.short, color: '#ef4444' },
+                  { label: 'Shortages, owed by attendants', value: totals.short, color: 'var(--danger)' },
                   { label: 'Less: handed in over', value: -totals.over },
-                  { label: 'Unexplained', value: unexplained(totals), bold: true, color: Math.abs(unexplained(totals)) < 0.005 ? '#22c55e' : '#ef4444' },
+                  { label: 'Unexplained', value: unexplained(totals), bold: true, color: Math.abs(unexplained(totals)) < 0.005 ? 'var(--success)' : 'var(--danger)' },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between py-1.5" style={{ borderBottom: '1px dashed var(--border)' }}>
                     <span className={`text-sm ${row.bold ? 'font-bold' : ''} text-foreground`}>{row.label}</span>
@@ -726,8 +724,8 @@ export default function ShiftReportsContent() {
                 {[
                   { label: 'Metered sales', value: totals.elecSales, unit: 'L' },
                   { label: 'Dip consumed', value: totals.dipConsumed, unit: 'L' },
-                  { label: 'Net Gain / Loss', value: totals.gainLoss, unit: 'L', bold: true, color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
-                  { label: 'Value at average cost', value: totals.gainLossValue, unit: `${cur()} `, color: tenth(totals.gainLoss) >= 0 ? '#22c55e' : '#ef4444' },
+                  { label: 'Net Gain / Loss', value: totals.gainLoss, unit: 'L', bold: true, color: tenth(totals.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)' },
+                  { label: 'Value at average cost', value: totals.gainLossValue, unit: `${cur()} `, color: tenth(totals.gainLoss) >= 0 ? 'var(--success)' : 'var(--danger)' },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between py-1.5" style={{ borderBottom: '1px dashed var(--border)' }}>
                     <span className={`text-sm ${row.bold ? 'font-bold' : ''} text-foreground`}>{row.label}</span>
@@ -785,7 +783,7 @@ export default function ShiftReportsContent() {
                         <td className="p-2 font-mono-nums">{t.receivedLitres.toLocaleString()} L</td>
                         <td className="p-2 font-mono-nums">{t.actualLitres === null ? '\u2014' : `${t.actualLitres.toLocaleString()} L`}</td>
                         <td className="p-2 font-mono-nums">{t.bookLitres.toLocaleString()} L</td>
-                        <td className="p-2 font-mono-nums" style={{ color: (t.varianceLitres ?? 0) < 0 ? '#ef4444' : undefined }}>
+                        <td className="p-2 font-mono-nums" style={{ color: (t.varianceLitres ?? 0) < 0 ? 'var(--danger)' : undefined }}>
                           {t.varianceLitres === null ? '\u2014' : `${t.varianceLitres > 0 ? '+' : ''}${t.varianceLitres.toLocaleString()} L`}
                         </td>
                       </tr>

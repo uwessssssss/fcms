@@ -129,10 +129,10 @@ function fmtUGX(n: number) { return `${cur()} ` + fmt(n, moneyPlaces()); }
 // ─── Main Component ───────────────────────────────────────────────────────────
 /** The colour of a grade's pump handle -- the same everywhere in the app. */
 const GRADE_COLOUR: Record<string, string> = {
-  PMS: '#00D4A0',
-  AGO: '#F59E0B',
-  IK: '#60A5FA',
-  LPG: '#A78BFA',
+  PMS: 'var(--primary)',
+  AGO: 'var(--warning)',
+  IK: 'var(--info-light)',
+  LPG: 'var(--status-maintenance)',
 };
 
 /**
@@ -166,7 +166,7 @@ function toClosurePumps(asg: AssignmentView[], shiftTanks: TankView[]): Pump[] {
       attendantName: a.attendantName,
       nozzleNo: Number(a.nozzleCode.replace(/\D/g, '')) || j + 1,
       grade: a.productCode,
-      gradeColor: GRADE_COLOUR[a.productCode] ?? '#64748B',
+      gradeColor: GRADE_COLOUR[a.productCode] ?? 'var(--muted-foreground)',
       tankId: tankFor(a.productCode),
       openElec: a.openingElectronic ?? 0,
       closeElec: 0,
@@ -183,7 +183,7 @@ function toShiftTank(t: TankView): Tank {
     id: t.tankId,
     label: `${t.code} \u2013 ${t.productCode}`,
     grade: t.productCode,
-    gradeColor: GRADE_COLOUR[t.productCode] ?? '#64748B',
+    gradeColor: GRADE_COLOUR[t.productCode] ?? 'var(--muted-foreground)',
     capacity: t.nominalLitres,
     openingDip: t.openingLitres ?? t.bookLitres,
     closingDip: t.actualLitres ?? null,
@@ -759,8 +759,8 @@ export default function ShiftClosureContent() {
 
 
   const priceBreakBanner = pendingPrice && shiftStatus === 'open' && (
-    <div className="rounded-xl border p-4 mb-4 space-y-2" style={{ backgroundColor: 'var(--card)', borderColor: '#F59E0B' }}>
-      <h2 className="text-sm font-semibold" style={{ color: '#F59E0B' }}>
+    <div className="rounded-xl border p-4 mb-4 space-y-2" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--warning)' }}>
+      <h2 className="text-sm font-semibold" style={{ color: 'var(--warning)' }}>
         A price change is due
       </h2>
       <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
@@ -776,7 +776,7 @@ export default function ShiftClosureContent() {
         disabled={closing || !canCloseShift}
         className="w-full py-2 rounded-lg text-xs font-semibold"
         style={{
-          background: '#F59E0B', color: '#111',
+          background: 'var(--warning)', color: 'var(--accent-foreground)',
           opacity: closing || !canCloseShift ? 0.5 : 1,
         }}
       >
@@ -841,8 +841,8 @@ export default function ShiftClosureContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
           <div className="rounded-2xl border p-6 w-full max-w-md" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(34,197,94,0.15)' }}>
-                <Icon name="CheckCircleIcon" size={20} style={{ color: '#22c55e' } as React.CSSProperties} />
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'color-mix(in srgb, var(--success) 15%, transparent)' }}>
+                <Icon name="CheckCircleIcon" size={20} style={{ color: 'var(--success)' } as React.CSSProperties} />
               </div>
               <div>
                 <h3 className="text-base font-bold text-foreground">Close this shift?</h3>
@@ -853,7 +853,7 @@ export default function ShiftClosureContent() {
               {[
                 { label: 'Total sales', value: fmtUGX(totalSales) },
                 { label: 'Total expenses', value: fmtUGX(totalExpenses) },
-                { label: 'Cash short', value: fmtUGX(cashShort), color: cashShort > 0 ? '#ef4444' : '#22c55e' },
+                { label: 'Cash short', value: fmtUGX(cashShort), color: cashShort > 0 ? 'var(--danger)' : 'var(--success)' },
                 { label: 'Gain/Loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L` },
               ].map(row => (
                 <div key={row.label} className="flex justify-between text-xs py-1.5 border-b" style={{ borderColor: 'var(--border)' }}>
@@ -864,7 +864,7 @@ export default function ShiftClosureContent() {
             </div>
             <div className="flex gap-3">
               <button onClick={() => setShowCloseConfirm(false)} className="flex-1 py-2 rounded-xl text-sm font-medium border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
-              <button onClick={confirmClose} disabled={closing} className="flex-1 py-2 rounded-xl text-sm font-bold" style={{ backgroundColor: '#22c55e', color: '#fff', opacity: closing ? 0.6 : 1 }}>{closing ? 'Closing…' : 'Close shift'}</button>
+              <button onClick={confirmClose} disabled={closing} className="flex-1 py-2 rounded-xl text-sm font-bold" style={{ backgroundColor: 'var(--success)', color: '#fff', opacity: closing ? 0.6 : 1 }}>{closing ? 'Closing…' : 'Close shift'}</button>
             </div>
           </div>
         </div>
@@ -889,7 +889,7 @@ export default function ShiftClosureContent() {
                 <Icon name="LockClosedIcon" size={15} />Close shift
               </button>
             ) : (
-              <span className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.1)', color: '#22c55e' }}>
+              <span className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'color-mix(in srgb, var(--success) 10%, transparent)', color: 'var(--success)' }}>
                 <Icon name="CheckCircleIcon" size={15} />Shift closed
               </span>
             )}
@@ -911,7 +911,7 @@ export default function ShiftClosureContent() {
           <div className="flex items-center gap-2">
             <Icon name="BuildingStorefrontIcon" size={15} style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
             {isSiteManager && assignedSite ? (
-              <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'rgba(96,165,250,0.1)', color: 'rgb(96,165,250)', border: '1px solid rgba(96,165,250,0.2)' }}>
+              <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
                 📍 {assignedSite}
               </span>
             ) : (
@@ -921,26 +921,26 @@ export default function ShiftClosureContent() {
             )}
           </div>
           <div className="ml-auto">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: shiftStatus === 'open' ? 'rgba(245,158,11,0.15)' : 'rgba(34,197,94,0.15)', color: shiftStatus === 'open' ? '#f59e0b' : '#22c55e' }}>
-              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: shiftStatus === 'open' ? '#f59e0b' : '#22c55e' }} />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: shiftStatus === 'open' ? 'color-mix(in srgb, var(--warning) 15%, transparent)' : 'color-mix(in srgb, var(--success) 15%, transparent)', color: shiftStatus === 'open' ? 'var(--warning)' : 'var(--success)' }}>
+              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: shiftStatus === 'open' ? 'var(--warning)' : 'var(--success)' }} />
               {shiftStatus === 'open' ? 'In Progress' : 'Closed'}
             </span>
           </div>
         </div>
 
         {/* Accounting checklist */}
-        <div className="rounded-xl border p-4 no-print" style={{ backgroundColor: canCloseShift ? 'rgba(34,197,94,0.05)' : 'rgba(245,158,11,0.05)', borderColor: canCloseShift ? 'rgba(34,197,94,0.2)' : 'rgba(245,158,11,0.2)' }}>
+        <div className="rounded-xl border p-4 no-print" style={{ backgroundColor: canCloseShift ? 'color-mix(in srgb, var(--success) 5%, transparent)' : 'color-mix(in srgb, var(--warning) 5%, transparent)', borderColor: canCloseShift ? 'color-mix(in srgb, var(--success) 20%, transparent)' : 'color-mix(in srgb, var(--warning) 20%, transparent)' }}>
           <div className="flex items-center gap-2 mb-3">
-            <Icon name={canCloseShift ? 'CheckCircleIcon' : 'ClipboardDocumentCheckIcon'} size={16} style={{ color: canCloseShift ? '#22c55e' : '#f59e0b' } as React.CSSProperties} />
-            <span className="text-sm font-semibold" style={{ color: canCloseShift ? '#22c55e' : '#f59e0b' }}>
+            <Icon name={canCloseShift ? 'CheckCircleIcon' : 'ClipboardDocumentCheckIcon'} size={16} style={{ color: canCloseShift ? 'var(--success)' : 'var(--warning)' } as React.CSSProperties} />
+            <span className="text-sm font-semibold" style={{ color: canCloseShift ? 'var(--success)' : 'var(--warning)' }}>
               {canCloseShift ? 'All items balanced — ready to close shift' : 'Complete all items before closing shift'}
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {accountingItems.map(item => (
               <div key={item.label} className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: item.ok ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)' }}>
-                  <Icon name={item.ok ? 'CheckIcon' : 'XMarkIcon'} size={10} style={{ color: item.ok ? '#22c55e' : '#ef4444' } as React.CSSProperties} />
+                <div className="w-4 h-4 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: item.ok ? 'color-mix(in srgb, var(--success) 20%, transparent)' : 'color-mix(in srgb, var(--danger) 20%, transparent)' }}>
+                  <Icon name={item.ok ? 'CheckIcon' : 'XMarkIcon'} size={10} style={{ color: item.ok ? 'var(--success)' : 'var(--danger)' } as React.CSSProperties} />
                 </div>
                 <span className="text-xs" style={{ color: item.ok ? 'var(--foreground)' : 'var(--muted-foreground)' }}>{item.label}</span>
               </div>
@@ -952,14 +952,14 @@ export default function ShiftClosureContent() {
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 no-print">
           {[
             { label: 'Total Elec. Sales', value: `${fmt(totalElecSold, 1)} L`, icon: 'BoltIcon', color: 'var(--primary)' },
-            { label: 'Net sales', value: fmtUGX(netSales), icon: 'BanknotesIcon', color: '#22c55e' },
-            { label: 'Daily gain/loss', value: dipsPending ? '\u2014' : `${fmt(Math.abs(totalGainLoss), 1)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: dipsPending ? 'var(--muted-foreground)' : totalGainLoss >= 0 ? '#22c55e' : '#ef4444', suffix: dipsPending ? 'dip every tank' : totalGainLoss >= 0 ? 'GAIN' : 'LOSS' },
-            { label: 'Total expenses', value: fmtUGX(totalExpenses), icon: 'ReceiptRefundIcon', color: '#f59e0b' },
-            { label: 'Cash short', value: fmtUGX(Math.abs(cashShort)), icon: 'ExclamationTriangleIcon', color: isShort ? '#ef4444' : '#22c55e', suffix: isShort ? 'SHORT' : 'OK' },
+            { label: 'Net sales', value: fmtUGX(netSales), icon: 'BanknotesIcon', color: 'var(--success)' },
+            { label: 'Daily gain/loss', value: dipsPending ? '\u2014' : `${fmt(Math.abs(totalGainLoss), 1)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: dipsPending ? 'var(--muted-foreground)' : totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)', suffix: dipsPending ? 'dip every tank' : totalGainLoss >= 0 ? 'GAIN' : 'LOSS' },
+            { label: 'Total expenses', value: fmtUGX(totalExpenses), icon: 'ReceiptRefundIcon', color: 'var(--warning)' },
+            { label: 'Cash short', value: fmtUGX(Math.abs(cashShort)), icon: 'ExclamationTriangleIcon', color: isShort ? 'var(--danger)' : 'var(--success)', suffix: isShort ? 'SHORT' : 'OK' },
           ].map(card => (
             <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${card.color}20` }}>
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${card.color} 13%, transparent)` }}>
                   <Icon name={card.icon as Parameters<typeof Icon>[0]['name']} size={14} style={{ color: card.color } as React.CSSProperties} />
                 </div>
                 <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{card.label}</span>
@@ -993,7 +993,7 @@ export default function ShiftClosureContent() {
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="UserGroupIcon" size={16} style={{ color: 'var(--primary)' } as React.CSSProperties} />
                 <h2 className="text-sm font-semibold text-foreground">Who held each nozzle</h2>
-                <span className="ml-auto text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: 'rgba(0,212,160,0.1)', color: 'var(--primary)' }}>
+                <span className="ml-auto text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 10%, transparent)', color: 'var(--primary)' }}>
                   {pumps.filter(p => p.attendantId).length}/{pumps.length} allocated
                 </span>
               </div>
@@ -1021,7 +1021,7 @@ export default function ShiftClosureContent() {
                           </div>
                         </div>
                         {holders.length > 0 && (
-                          <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.1)', color: '#22c55e' }}>{holders.join(', ')}</span>
+                          <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: 'color-mix(in srgb, var(--success) 10%, transparent)', color: 'var(--success)' }}>{holders.join(', ')}</span>
                         )}
                       </div>
                       <div className="space-y-1">
@@ -1051,8 +1051,8 @@ export default function ShiftClosureContent() {
                 reading. Unticked, the server refuses the backwards meter by
                 name, which is the safe failure. */}
             {allNozzles.some((n) => n.closeManual > 0 && n.closeManual < n.openManual) && (
-              <div className="rounded-xl border p-4 space-y-2" style={{ backgroundColor: 'var(--card)', borderColor: '#ef4444' }}>
-                <h2 className="text-sm font-semibold" style={{ color: '#ef4444' }}>
+              <div className="rounded-xl border p-4 space-y-2" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--danger)' }}>
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--danger)' }}>
                   Meter reads lower than it opened
                 </h2>
                 {allNozzles
@@ -1124,9 +1124,7 @@ export default function ShiftClosureContent() {
                 />
                 <button
                   onClick={recordRtt}
-                  className="py-2 rounded-lg text-xs font-semibold"
-                  style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}
-                >
+                  className="btn-primary py-2 rounded-lg text-xs font-semibold">
                   Record RTT
                 </button>
               </div>
@@ -1137,7 +1135,7 @@ export default function ShiftClosureContent() {
                 <div className="px-5 py-3 border-b flex items-center gap-3" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--muted)' }}>
                   <div className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>P{pump.pumpNo}</div>
                   <span className="text-sm font-semibold text-foreground">{pump.label}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: 'rgba(0,212,160,0.1)', color: 'var(--primary)' }}>
+                  <span className="text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 10%, transparent)', color: 'var(--primary)' }}>
                     {pump.nozzles.length} nozzles
                   </span>
                   <span className="ml-auto text-xs" style={{ color: 'var(--muted-foreground)' }}>
@@ -1167,7 +1165,7 @@ export default function ShiftClosureContent() {
                           <tr style={{ borderBottom: i < pump.nozzles.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30">
                             <td className="px-3 py-2.5 text-xs font-medium text-foreground">Nozzle {n.nozzleNo}</td>
                             <td className="px-3 py-2.5">
-                              <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${n.gradeColor}20`, color: n.gradeColor }}>{n.grade}</span>
+                              <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${n.gradeColor} 13%, transparent)`, color: n.gradeColor }}>{n.grade}</span>
                             </td>
                             <td className="px-3 py-2.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>{tank?.label || n.tankId}</td>
                             <td className="px-3 py-2.5">
@@ -1186,7 +1184,7 @@ export default function ShiftClosureContent() {
                             </td>
                             <td className="px-3 py-2.5 font-mono-nums text-xs font-semibold text-foreground">{fmt(manualSold, 1)} L</td>
                             <td className="px-3 py-2.5">
-                              <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: Math.abs(variance) <= meterTol ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: Math.abs(variance) <= meterTol ? '#22c55e' : '#ef4444' }}>
+                              <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: Math.abs(variance) <= meterTol ? 'color-mix(in srgb, var(--success) 10%, transparent)' : 'color-mix(in srgb, var(--danger) 10%, transparent)', color: Math.abs(variance) <= meterTol ? 'var(--success)' : 'var(--danger)' }}>
                                 {variance >= 0 ? '+' : ''}{fmt(variance, 2)} L
                               </span>
                               {n.closeElec > 0 && n.closeManual > 0 && Math.abs(variance) > meterTol && (
@@ -1201,7 +1199,7 @@ export default function ShiftClosureContent() {
                             const live = liveIssue(`read:${n.id}`, n.closeManual > 0 || n.closeElec > 0);
                             return live && (
                               <tr data-live-issue={live.level}>
-                                <td colSpan={10} className="px-3 pb-2 text-xs" style={{ color: live.level === 'error' ? '#ef4444' : '#f59e0b' }}>{live.message}</td>
+                                <td colSpan={10} className="px-3 pb-2 text-xs" style={{ color: live.level === 'error' ? 'var(--danger)' : 'var(--warning)' }}>{live.message}</td>
                               </tr>
                             );
                           })()}
@@ -1218,7 +1216,7 @@ export default function ShiftClosureContent() {
               {[
                 { label: 'Total Elec. Sold', value: `${fmt(totalElecSold, 1)} L`, color: 'var(--primary)' },
                 { label: 'Total manual sold', value: `${fmt(totalManualSold, 1)} L`, color: 'var(--foreground)' },
-                { label: 'Total variance', value: `${totalMeterVariance >= 0 ? '+' : ''}${fmt(totalMeterVariance, 2)} L`, color: allNozzles.every((n) => Math.abs((n.closeElec - n.openElec) - (n.closeManual - n.openManual)) <= meterTol) ? '#22c55e' : '#ef4444' },
+                { label: 'Total variance', value: `${totalMeterVariance >= 0 ? '+' : ''}${fmt(totalMeterVariance, 2)} L`, color: allNozzles.every((n) => Math.abs((n.closeElec - n.openElec) - (n.closeManual - n.openManual)) <= meterTol) ? 'var(--success)' : 'var(--danger)' },
               ].map(row => (
                 <div key={row.label}>
                   <p className="text-xs mb-0.5" style={{ color: 'var(--muted-foreground)' }}>{row.label}</p>
@@ -1256,7 +1254,7 @@ export default function ShiftClosureContent() {
                       <tr style={{ borderBottom: i < tankTotals.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30">
                         <td className="px-4 py-3 text-xs font-medium text-foreground">{t.label}</td>
                         <td className="px-4 py-3">
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${t.gradeColor}20`, color: t.gradeColor }}>{t.grade}</span>
+                          <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${t.gradeColor} 13%, transparent)`, color: t.gradeColor }}>{t.grade}</span>
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex gap-1 flex-wrap">
@@ -1279,9 +1277,9 @@ export default function ShiftClosureContent() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <div className="w-16 h-2 rounded-full" style={{ backgroundColor: 'var(--muted)' }}>
-                              <div className="h-full rounded-full" style={{ width: `${Math.min(100, t.fillPct)}%`, backgroundColor: t.fillPct < 20 ? '#ef4444' : t.fillPct < 40 ? '#f59e0b' : '#22c55e' }} />
+                              <div className="h-full rounded-full" style={{ width: `${Math.min(100, t.fillPct)}%`, backgroundColor: t.fillPct < 20 ? 'var(--danger)' : t.fillPct < 40 ? 'var(--warning)' : 'var(--success)' }} />
                             </div>
-                            <span className="text-xs font-mono-nums" style={{ color: t.fillPct < 20 ? '#ef4444' : 'var(--muted-foreground)' }}>{fmt(t.fillPct, 1)}%</span>
+                            <span className="text-xs font-mono-nums" style={{ color: t.fillPct < 20 ? 'var(--danger)' : 'var(--muted-foreground)' }}>{fmt(t.fillPct, 1)}%</span>
                           </div>
                         </td>
                       </tr>
@@ -1289,7 +1287,7 @@ export default function ShiftClosureContent() {
                         const live = liveIssue(`dip:${t.id}`, t.closingDip !== null);
                         return live && (
                           <tr data-live-issue={live.level}>
-                            <td colSpan={9} className="px-4 pb-2 text-xs" style={{ color: live.level === 'error' ? '#ef4444' : '#f59e0b' }}>{live.message}</td>
+                            <td colSpan={9} className="px-4 pb-2 text-xs" style={{ color: live.level === 'error' ? 'var(--danger)' : 'var(--warning)' }}>{live.message}</td>
                           </tr>
                         );
                       })()}
@@ -1314,7 +1312,7 @@ export default function ShiftClosureContent() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
-                <Icon name="BanknotesIcon" size={16} style={{ color: '#22c55e' } as React.CSSProperties} />
+                <Icon name="BanknotesIcon" size={16} style={{ color: 'var(--success)' } as React.CSSProperties} />
                 <h2 className="text-sm font-semibold text-foreground">Cash and payments</h2>
               </div>
               <div className="p-5 space-y-3">
@@ -1334,7 +1332,7 @@ export default function ShiftClosureContent() {
                     <div
                       key={a.id}
                       className="rounded-lg border p-3 space-y-2"
-                      style={{ borderColor: pc && !pc.isBalanced ? '#ef4444' : 'var(--border)' }}
+                      style={{ borderColor: pc && !pc.isBalanced ? 'var(--danger)' : 'var(--border)' }}
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-semibold text-foreground">{a.name}</span>
@@ -1369,7 +1367,7 @@ export default function ShiftClosureContent() {
                           this cash -- over the cap is flagged at close. Said here, before
                           it happens, so the supervisor can record any drop not yet entered. */}
                       {dropList && dropList.cap > 0 && (d.cash || 0) > dropList.cap && (
-                        <p className="text-[11px]" style={{ color: '#F59E0B' }}>
+                        <p className="text-[11px]" style={{ color: 'var(--warning)' }}>
                           ⚠ {cur()} {fmt(d.cash || 0, moneyPlaces())} carried since the last drop is more than the {cur()} {fmt(dropList.cap, moneyPlaces())} cap
                           and will be flagged. If some of it went into the safe, record that drop first.
                         </p>
@@ -1418,7 +1416,7 @@ export default function ShiftClosureContent() {
                               <span>{k}</span><span className="font-mono-nums">{v}</span>
                             </div>
                           ))}
-                          <div className="flex justify-between font-bold pt-1" style={{ color: pc.isBalanced ? '#22c55e' : '#ef4444' }}>
+                          <div className="flex justify-between font-bold pt-1" style={{ color: pc.isBalanced ? 'var(--success)' : 'var(--danger)' }}>
                             <span>{pc.isBalanced ? 'Balances' : pc.unallocated > 0 ? 'Short' : 'Over'}</span>
                             <span className="font-mono-nums">{pc.isBalanced ? '—' : `${cur()} ${fmt(Math.abs(pc.unallocated), moneyPlaces())}`}</span>
                           </div>
@@ -1439,15 +1437,13 @@ export default function ShiftClosureContent() {
                 <button
                   onClick={runPreview}
                   disabled={previewing || !shiftId}
-                  className="w-full py-2 rounded-lg text-sm font-semibold"
-                  style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}
-                >
+                  className="btn-primary w-full py-2 rounded-lg text-sm font-semibold">
                   {previewing ? 'Checking against the server…' : 'Check the numbers with the server'}
                 </button>
                 <div className="pt-3 border-t space-y-2" style={{ borderColor: 'var(--border)' }}>
                   {[
-                    { label: 'Total mobile money', value: totalMobileMoney, color: '#f59e0b' },
-                    { label: 'Total Cash (incl. MM + Visa)', value: totalCash, color: '#22c55e' },
+                    { label: 'Total mobile money', value: totalMobileMoney, color: 'var(--warning)' },
+                    { label: 'Total Cash (incl. MM + Visa)', value: totalCash, color: 'var(--success)' },
                     { label: 'Total Sales (incl. Credit)', value: totalSales, color: 'var(--primary)' },
                   ].map(row => (
                     <div key={row.label} className="flex justify-between items-center">
@@ -1461,27 +1457,27 @@ export default function ShiftClosureContent() {
 
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
-                <Icon name="ExclamationTriangleIcon" size={16} style={{ color: '#ef4444' } as React.CSSProperties} />
+                <Icon name="ExclamationTriangleIcon" size={16} style={{ color: 'var(--danger)' } as React.CSSProperties} />
                 <h2 className="text-sm font-semibold text-foreground">Cash reconciliation and shorts</h2>
               </div>
               <div className="p-5 space-y-3">
                 {[
                   { label: preview ? 'Expected (meters, net of RTT)' : 'Expected so far (check with the server)', term: 'expected' as const, value: expectedShown, color: 'var(--foreground)' },
                   { label: 'Actual cash counted', value: actualCashCounted, color: 'var(--foreground)' },
-                  { label: cashShort >= 0 ? 'Cash short' : 'Cash over', term: 'short' as const, value: Math.abs(cashShort), color: cashShort > 0 ? '#ef4444' : '#22c55e' },
-                  { label: 'Total discounts given', value: totalDiscounts, color: '#f59e0b' },
-                  { label: 'Total expenses', value: totalExpenses, color: '#f59e0b' },
-                  { label: 'Net sales (after discounts)', value: netSales, color: '#22c55e' },
+                  { label: cashShort >= 0 ? 'Cash short' : 'Cash over', term: 'short' as const, value: Math.abs(cashShort), color: cashShort > 0 ? 'var(--danger)' : 'var(--success)' },
+                  { label: 'Total discounts given', value: totalDiscounts, color: 'var(--warning)' },
+                  { label: 'Total expenses', value: totalExpenses, color: 'var(--warning)' },
+                  { label: 'Net sales (after discounts)', value: netSales, color: 'var(--success)' },
                 ].map((row: { label: string; term?: 'expected' | 'short'; value: number; color: string }) => (
                   <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}>
                     <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.term ? <Term k={row.term}>{row.label}</Term> : row.label}</span>
                     <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>{cur()} {fmt(row.value, moneyPlaces())}</span>
                   </div>
                 ))}
-                <div className="p-3 rounded-lg mt-2" style={{ backgroundColor: isShort ? 'rgba(239,68,68,0.08)' : 'rgba(34,197,94,0.08)', border: `1px solid ${isShort ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)'}` }}>
+                <div className="p-3 rounded-lg mt-2" style={{ backgroundColor: isShort ? 'color-mix(in srgb, var(--danger) 8%, transparent)' : 'color-mix(in srgb, var(--success) 8%, transparent)', border: `1px solid ${isShort ? 'color-mix(in srgb, var(--danger) 20%, transparent)' : 'color-mix(in srgb, var(--success) 20%, transparent)'}` }}>
                   <div className="flex items-center gap-2">
-                    <Icon name={isShort ? 'ExclamationTriangleIcon' : 'CheckCircleIcon'} size={14} style={{ color: isShort ? '#ef4444' : '#22c55e' } as React.CSSProperties} />
-                    <span className="text-xs font-semibold" style={{ color: isShort ? '#ef4444' : '#22c55e' }}>
+                    <Icon name={isShort ? 'ExclamationTriangleIcon' : 'CheckCircleIcon'} size={14} style={{ color: isShort ? 'var(--danger)' : 'var(--success)' } as React.CSSProperties} />
+                    <span className="text-xs font-semibold" style={{ color: isShort ? 'var(--danger)' : 'var(--success)' }}>
                       {isShort ? `SHORT: ${cur()} ${fmt(cashShort, moneyPlaces())} — Requires investigation` : 'Cash balanced — No short'}
                     </span>
                   </div>
@@ -1497,10 +1493,10 @@ export default function ShiftClosureContent() {
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-2">
-                  <Icon name="ReceiptRefundIcon" size={16} style={{ color: '#f59e0b' } as React.CSSProperties} />
+                  <Icon name="ReceiptRefundIcon" size={16} style={{ color: 'var(--warning)' } as React.CSSProperties} />
                   <h2 className="text-sm font-semibold text-foreground">Shift expenses</h2>
                 </div>
-                <button onClick={addExpense} className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+                <button onClick={addExpense} className="btn-primary flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium">
                   <Icon name="PlusIcon" size={12} />Add
                 </button>
               </div>
@@ -1513,14 +1509,14 @@ export default function ShiftClosureContent() {
                     </select>
                     <input type="number" value={e.amount || ''} onChange={ev => updateExpense(e.id, 'amount', Number(ev.target.value))} className="input-field py-1.5 px-2 text-xs w-28 font-mono-nums rounded-lg" placeholder="Amount" min="0" />
                     <button onClick={() => removeExpense(e.id)} className="p-1 rounded hover:bg-muted" aria-label="Close" title="Close">
-                      <Icon name="XMarkIcon" size={13} style={{ color: '#ef4444' } as React.CSSProperties} />
+                      <Icon name="XMarkIcon" size={13} style={{ color: 'var(--danger)' } as React.CSSProperties} />
                     </button>
                   </div>
                 ))}
                 {expenses.length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No expenses recorded</p>}
                 <div className="flex justify-between items-center pt-2 border-t font-semibold" style={{ borderColor: 'var(--border)' }}>
                   <span className="text-xs text-foreground">Total expenses</span>
-                  <span className="text-sm font-bold font-mono-nums" style={{ color: '#f59e0b' }}>{cur()} {fmt(totalExpenses, moneyPlaces())}</span>
+                  <span className="text-sm font-bold font-mono-nums" style={{ color: 'var(--warning)' }}>{cur()} {fmt(totalExpenses, moneyPlaces())}</span>
                 </div>
               </div>
             </div>
@@ -1528,10 +1524,10 @@ export default function ShiftClosureContent() {
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-2">
-                  <Icon name="ReceiptPercentIcon" size={16} style={{ color: '#8b5cf6' } as React.CSSProperties} />
+                  <Icon name="ReceiptPercentIcon" size={16} style={{ color: 'var(--violet)' } as React.CSSProperties} />
                   <h2 className="text-sm font-semibold text-foreground">Discounts given</h2>
                 </div>
-                <button onClick={addDiscount} className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+                <button onClick={addDiscount} className="btn-primary flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium">
                   <Icon name="PlusIcon" size={12} />Add
                 </button>
               </div>
@@ -1542,14 +1538,14 @@ export default function ShiftClosureContent() {
                     <input type="number" value={d.amount || ''} onChange={ev => updateDiscount(d.id, 'amount', Number(ev.target.value))} className="input-field py-1.5 px-2 text-xs w-24 font-mono-nums rounded-lg" placeholder="Amount" min="0" />
                     <input type="text" value={d.authorisedBy} onChange={ev => updateDiscount(d.id, 'authorisedBy', ev.target.value)} className="input-field py-1.5 px-2 text-xs w-24 rounded-lg" placeholder="Auth by" />
                     <button onClick={() => removeDiscount(d.id)} className="p-1 rounded hover:bg-muted" aria-label="Close" title="Close">
-                      <Icon name="XMarkIcon" size={13} style={{ color: '#ef4444' } as React.CSSProperties} />
+                      <Icon name="XMarkIcon" size={13} style={{ color: 'var(--danger)' } as React.CSSProperties} />
                     </button>
                   </div>
                 ))}
                 {discounts.length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No discounts recorded</p>}
                 <div className="flex justify-between items-center pt-2 border-t font-semibold" style={{ borderColor: 'var(--border)' }}>
                   <span className="text-xs text-foreground">Total discounts</span>
-                  <span className="text-sm font-bold font-mono-nums" style={{ color: '#8b5cf6' }}>{cur()} {fmt(totalDiscounts, moneyPlaces())}</span>
+                  <span className="text-sm font-bold font-mono-nums" style={{ color: 'var(--violet)' }}>{cur()} {fmt(totalDiscounts, moneyPlaces())}</span>
                 </div>
               </div>
             </div>
@@ -1568,8 +1564,8 @@ export default function ShiftClosureContent() {
                 {[
                   { label: 'Electronic meter total', to: 'meters', value: `${fmt(totalElecSold, 1)} L`, color: 'var(--primary)' },
                   { label: 'Dipping consumed total', to: 'dippings', value: dipsPending ? '\u2014' : `${fmt(totalDipConsumed, 1)} L`, color: 'var(--foreground)' },
-                  { label: 'Gain or loss (litres)', to: 'dippings', term: 'variance' as const, value: dipsPending ? '\u2014 (dip every tank)' : `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L`, color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' },
-                  { label: 'Gain or loss (value)', to: 'dippings', value: dipsPending ? '\u2014' : `${totalGainLossValue < 0 ? '-' : '+'}${cur()} ${fmt(Math.abs(totalGainLossValue), moneyPlaces())}`, color: totalGainLossValue >= 0 ? '#22c55e' : '#ef4444' },
+                  { label: 'Gain or loss (litres)', to: 'dippings', term: 'variance' as const, value: dipsPending ? '\u2014 (dip every tank)' : `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L`, color: totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)' },
+                  { label: 'Gain or loss (value)', to: 'dippings', value: dipsPending ? '\u2014' : `${totalGainLossValue < 0 ? '-' : '+'}${cur()} ${fmt(Math.abs(totalGainLossValue), moneyPlaces())}`, color: totalGainLossValue >= 0 ? 'var(--success)' : 'var(--danger)' },
                 ].map((row: { label: string; to?: string; term?: 'variance'; value: string; color: string }) => (
                   <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}
                        {...(row.to ? rowOpen(() => setActiveTab(row.to as typeof activeTab), `${row.label}: open the ${row.to === 'meters' ? 'meter readings' : 'dips'} behind it`) : {})}>
@@ -1587,16 +1583,16 @@ export default function ShiftClosureContent() {
               </div>
               <div className="p-5 space-y-4">
                 {gradeGainLoss.map(g => {
-                  const gradeColor = tanks.find(t => t.grade === g.grade)?.gradeColor || '#22c55e';
+                  const gradeColor = tanks.find(t => t.grade === g.grade)?.gradeColor || 'var(--success)';
                   return (
                     <div key={g.grade} className="space-y-1.5 rounded-lg p-1 -m-1" {...rowOpen(() => setActiveTab('dippings'), `${g.grade}: open the tank dips behind it`)}>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${gradeColor}20`, color: gradeColor }}>{g.grade}</span>
-                        <span className="text-sm font-bold font-mono-nums" style={{ color: g.gl >= 0 ? '#22c55e' : '#ef4444' }}>{g.gl >= 0 ? '+' : ''}{fmt(g.gl, 2)} L</span>
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${gradeColor} 13%, transparent)`, color: gradeColor }}>{g.grade}</span>
+                        <span className="text-sm font-bold font-mono-nums" style={{ color: g.gl >= 0 ? 'var(--success)' : 'var(--danger)' }}>{g.gl >= 0 ? '+' : ''}{fmt(g.gl, 2)} L</span>
                       </div>
                       <div className="flex justify-between text-xs" style={{ color: 'var(--muted-foreground)' }}>
                         <span>Elec: {fmt(g.elecTotal, 1)} L | Dip: {fmt(g.dipConsumed, 1)} L</span>
-                        <span style={{ color: g.glValue >= 0 ? '#22c55e' : '#ef4444' }}>{g.glValue >= 0 ? '+' : '-'}{cur()} {fmt(Math.abs(g.glValue), moneyPlaces())}</span>
+                        <span style={{ color: g.glValue >= 0 ? 'var(--success)' : 'var(--danger)' }}>{g.glValue >= 0 ? '+' : '-'}{cur()} {fmt(Math.abs(g.glValue), moneyPlaces())}</span>
                       </div>
                       <div className="w-full h-2 rounded-full" style={{ backgroundColor: 'var(--muted)' }}>
                         <div className="h-full rounded-full" style={{ width: `${Math.min(100, (g.dipConsumed / (g.elecTotal || 1)) * 100)}%`, backgroundColor: gradeColor }} />

@@ -33,14 +33,14 @@ export default function MetricCard({
   href,
 }: MetricCardProps) {
   const color = alert
-    ? '#F43F5E'
+    ? 'var(--status-offline)'
     : warning
-    ? '#F59E0B' : accentColor ??'var(--primary)';
+    ? 'var(--warning)' : accentColor ??'var(--primary)';
 
   const borderColor = alert
-    ? 'rgba(244,63,94,0.25)'
+    ? 'color-mix(in srgb, var(--status-offline) 25%, transparent)'
     : warning
-    ? 'rgba(245,158,11,0.25)'
+    ? 'color-mix(in srgb, var(--warning) 25%, transparent)'
     : 'rgba(255,255,255,0.06)';
 
   const glowClass = alert ? 'glow-danger' : warning ? 'glow-warning' : '';
@@ -64,8 +64,8 @@ export default function MetricCard({
           <div
             className="p-2 rounded-xl shrink-0"
             style={{
-              backgroundColor: `${color}15`,
-              border: `1px solid ${color}25`,
+              backgroundColor: `color-mix(in srgb, ${color} 8%, transparent)`,
+              border: `1px solid color-mix(in srgb, ${color} 15%, transparent)`,
             }}
           >
             <Icon
@@ -80,7 +80,7 @@ export default function MetricCard({
       <div className="flex items-end gap-2 relative">
         <span
           className={`font-mono-nums font-bold leading-none tracking-tight ${featured ? 'text-2xl sm:text-hero-xl' : 'text-2xl'}`}
-          style={{ color: alert ? '#F43F5E' : warning ? '#F59E0B' : 'var(--foreground)' }}
+          style={{ color: alert ? 'var(--status-offline)' : warning ? 'var(--warning)' : 'var(--foreground)' }}
         >
           {value}
         </span>
@@ -101,8 +101,8 @@ export default function MetricCard({
         <div
           className="flex items-center gap-1.5 px-2 py-1 rounded-lg w-fit relative"
           style={{
-            backgroundColor: trend.positive ? 'rgba(0,212,160,0.08)' : 'rgba(244,63,94,0.08)',
-            border: `1px solid ${trend.positive ? 'rgba(0,212,160,0.15)' : 'rgba(244,63,94,0.15)'}`,
+            backgroundColor: trend.positive ? 'color-mix(in srgb, var(--primary) 8%, transparent)' : 'color-mix(in srgb, var(--status-offline) 8%, transparent)',
+            border: `1px solid ${trend.positive ? 'color-mix(in srgb, var(--primary) 15%, transparent)' : 'color-mix(in srgb, var(--status-offline) 15%, transparent)'}`,
           }}
         >
           <Icon

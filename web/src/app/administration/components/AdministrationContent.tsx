@@ -163,7 +163,7 @@ export default function AdministrationContent() {
   const rising = points.every((p, i) => i === 0 || (p.dipMm > points[i - 1].dipMm && p.litres >= points[i - 1].litres));
 
   const box = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
-  const btn = { background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' };
+  const btn = { background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' };
 
   if (loading) {
     return (
@@ -236,8 +236,8 @@ export default function AdministrationContent() {
             Also held in the policy, but not yet enforced by anything, so not offered here: {NOT_ENFORCED.join(' · ')}.
           </p>
           <IssueSummary issues={policyIssues} tried={policyTried} />
-          <button disabled={busy} className="w-full py-2 rounded-lg text-xs font-semibold"
-                  style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
+          <button disabled={busy} className="btn-primary w-full py-2 rounded-lg text-xs font-semibold"
+                  
                   onClick={() => { setPolicyTried(true); if (hasErrors(policyIssues)) return; void run('Trading policy saved', () => api.put<unknown>('/api/admin/policy', policy)); }}>
             Save the policy
           </button>
@@ -307,7 +307,7 @@ export default function AdministrationContent() {
                   </p>
                 ))}
                 {tanks.filter((t) => t.site === d.name).length === 0 && (
-                  <p className="text-xs" style={{ color: '#F59E0B' }}>No tanks yet - add one below before it can trade.</p>
+                  <p className="text-xs" style={{ color: 'var(--warning)' }}>No tanks yet - add one below before it can trade.</p>
                 )}
               </div>
             ))}
@@ -413,7 +413,7 @@ export default function AdministrationContent() {
           </select>
           <textarea rows={8} className="input-field w-full text-xs font-mono" placeholder={'0 0\n100 412\n200 1180\n...'}
                     value={calText} onChange={(e) => setCalText(e.target.value)} />
-          <p className="text-xs" style={{ color: points.length && !rising ? '#ef4444' : 'var(--muted-foreground)' }}>
+          <p className="text-xs" style={{ color: points.length && !rising ? 'var(--danger)' : 'var(--muted-foreground)' }}>
             {points.length} reading(s) read.
             {points.length > 0 && !rising && ' They must rise: each depth deeper, and never fewer litres, than the one before.'}
           </p>

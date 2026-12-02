@@ -111,7 +111,7 @@ export default function TruckStatement() {
             <h3 className="text-sm font-semibold text-foreground">{t.name}</h3>
             <p className="text-xs" style={muted}>
               {t.count} deliver{t.count === 1 ? 'y' : 'ies'}, gain {L(t.gain)} L, loss {L(t.loss)} L,{' '}
-              <span className="font-semibold" style={{ color: t.owed > 0 ? '#ef4444' : 'var(--foreground)' }}>owes {money(t.owed)}</span>
+              <span className="font-semibold" style={{ color: t.owed > 0 ? 'var(--danger)' : 'var(--foreground)' }}>owes {money(t.owed)}</span>
             </p>
           </div>
           {t.trucks.map((k) => (
@@ -122,8 +122,8 @@ export default function TruckStatement() {
                 <span className="text-sm font-medium text-foreground">{k.reg}</span>
                 <span className="text-xs font-mono-nums" style={muted}>
                   {k.count} load{k.count === 1 ? '' : 's'}, {L(k.at20)} L at 20°C, {L(k.received)} L in;{' '}
-                  {k.gain > 0 && <span style={{ color: '#22c55e' }}>+{L(k.gain)} L </span>}
-                  {k.loss > 0 && <span style={{ color: '#ef4444' }}>-{L(k.loss)} L, owes {money(k.owed)}</span>}
+                  {k.gain > 0 && <span style={{ color: 'var(--success)' }}>+{L(k.gain)} L </span>}
+                  {k.loss > 0 && <span style={{ color: 'var(--danger)' }}>-{L(k.loss)} L, owes {money(k.owed)}</span>}
                   {k.gain === 0 && k.loss === 0 && 'even'}
                 </span>
               </button>
@@ -148,7 +148,7 @@ export default function TruckStatement() {
                           <td className="p-2 text-right font-mono-nums">{L(r.dipAfterLitres)}</td>
                           <td className="p-2 text-right font-mono-nums">{L(r.soldDuringLitres)}</td>
                           <td className="p-2 text-right font-mono-nums font-semibold">{L(r.receivedLitres)}</td>
-                          <td className="p-2 text-right font-mono-nums" style={{ color: r.lossLitres > 0 ? '#ef4444' : r.gainLitres > 0 ? '#22c55e' : undefined }}>
+                          <td className="p-2 text-right font-mono-nums" style={{ color: r.lossLitres > 0 ? 'var(--danger)' : r.gainLitres > 0 ? 'var(--success)' : undefined }}>
                             {r.gainLitres > 0 ? `+${L(r.gainLitres)} L` : r.lossLitres > 0 ? `-${L(r.lossLitres)} L` : '0 L'}
                           </td>
                           <td className="p-2 text-right font-mono-nums">{r.lossValue > 0 ? money(r.lossValue) : '—'}</td>

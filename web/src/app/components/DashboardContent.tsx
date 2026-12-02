@@ -112,10 +112,10 @@ function toAlert(r: AlertRow): AlertItem {
 }
 
 const alertTypeConfig = {
-  critical: { bg: 'rgba(239,68,68,0.08)', border: 'rgba(239,68,68,0.3)', dot: 'var(--status-offline)', textColor: 'var(--status-offline)' },
-  fault:    { bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.3)', dot: 'var(--status-fault)',   textColor: 'var(--status-fault)' },
-  warning:  { bg: 'rgba(234,179,8,0.06)',  border: 'rgba(234,179,8,0.25)',  dot: '#EAB308',              textColor: '#EAB308' },
-  info:     { bg: 'rgba(59,130,246,0.06)', border: 'rgba(59,130,246,0.2)', dot: 'var(--tank-replenishing)', textColor: 'var(--tank-replenishing)' },
+  critical: { bg: 'color-mix(in srgb, var(--danger) 8%, transparent)', border: 'color-mix(in srgb, var(--danger) 30%, transparent)', dot: 'var(--status-offline)', textColor: 'var(--status-offline)' },
+  fault:    { bg: 'color-mix(in srgb, var(--warning) 8%, transparent)', border: 'color-mix(in srgb, var(--warning) 30%, transparent)', dot: 'var(--status-fault)',   textColor: 'var(--status-fault)' },
+  warning:  { bg: 'color-mix(in srgb, var(--caution) 6%, transparent)',  border: 'color-mix(in srgb, var(--caution) 25%, transparent)',  dot: 'var(--caution)',              textColor: 'var(--caution)' },
+  info:     { bg: 'color-mix(in srgb, var(--info) 6%, transparent)', border: 'color-mix(in srgb, var(--info) 20%, transparent)', dot: 'var(--tank-replenishing)', textColor: 'var(--tank-replenishing)' },
 };
 
 function formatCurrency(v: number) {
@@ -359,9 +359,9 @@ export default function DashboardContent() {
                 className="card p-4 flex flex-col gap-3 hover:border-primary/40 transition-all duration-200 cursor-pointer group"
                 style={{
                   borderColor: isOffline
-                    ? 'rgba(239,68,68,0.35)'
+                    ? 'color-mix(in srgb, var(--danger) 35%, transparent)'
                     : hasFault
-                    ? 'rgba(245,158,11,0.35)'
+                    ? 'color-mix(in srgb, var(--warning) 35%, transparent)'
                     : 'var(--border)',
                 }}
               >
@@ -515,7 +515,7 @@ export default function DashboardContent() {
             {openAlerts > 0 && (
               <span
                 className="px-2 py-0.5 rounded-full text-xs font-semibold"
-                style={{ backgroundColor: 'rgba(239,68,68,0.15)', color: 'var(--status-offline)' }}
+                style={{ backgroundColor: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--status-offline)' }}
               >
                 {openAlerts} open
               </span>

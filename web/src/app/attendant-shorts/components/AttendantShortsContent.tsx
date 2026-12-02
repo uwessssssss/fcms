@@ -93,9 +93,9 @@ const EMPTY_FORM = {
 function fmt(n: number) { return `${cur()} ` + n.toLocaleString('en-UG'); }
 
 const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
-  pending: { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
-  resolved: { bg: 'rgba(34,197,94,0.15)', color: '#22c55e' },
-  'written-off': { bg: 'rgba(148,163,184,0.15)', color: '#94a3b8' },
+  pending: { bg: 'color-mix(in srgb, var(--warning) 15%, transparent)', color: 'var(--warning)' },
+  resolved: { bg: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)' },
+  'written-off': { bg: 'color-mix(in srgb, var(--text-secondary) 15%, transparent)', color: 'var(--text-secondary)' },
 };
 
 export default function AttendantShortsContent() {
@@ -273,13 +273,13 @@ export default function AttendantShortsContent() {
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Total shorts', value: fmt(totalShorts), icon: 'ExclamationTriangleIcon', color: '#ef4444' },
-          { label: 'Pending recovery', value: fmt(pendingShorts), icon: 'ClockIcon', color: '#f59e0b' },
-          { label: 'Recovered', value: fmt(resolvedShorts), icon: 'CheckCircleIcon', color: '#22c55e' },
+          { label: 'Total shorts', value: fmt(totalShorts), icon: 'ExclamationTriangleIcon', color: 'var(--danger)' },
+          { label: 'Pending recovery', value: fmt(pendingShorts), icon: 'ClockIcon', color: 'var(--warning)' },
+          { label: 'Recovered', value: fmt(resolvedShorts), icon: 'CheckCircleIcon', color: 'var(--success)' },
         ].map(card => (
           <div key={card.label} className="rounded-2xl p-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${card.color}18` }}>
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `color-mix(in srgb, ${card.color} 9%, transparent)` }}>
                 <Icon name={card.icon} size={20} style={{ color: card.color }} />
               </div>
               <div>
@@ -301,7 +301,7 @@ export default function AttendantShortsContent() {
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
         {isSiteManager && assignedSite ? (
-          <span className="px-3 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgba(96,165,250,0.1)', color: 'rgb(96,165,250)', border: '1px solid rgba(96,165,250,0.2)' }}>
+          <span className="px-3 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
             📍 {assignedSite}
           </span>
         ) : (
@@ -343,7 +343,7 @@ export default function AttendantShortsContent() {
                   <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{s.nozzle}</td>
                   <td className="px-4 py-3 text-foreground">{s.expectedAmount.toLocaleString('en-UG')}</td>
                   <td className="px-4 py-3 text-foreground">{s.actualAmount.toLocaleString('en-UG')}</td>
-                  <td className="px-4 py-3 font-bold" style={{ color: '#ef4444' }}>{s.shortAmount.toLocaleString('en-UG')}</td>
+                  <td className="px-4 py-3 font-bold" style={{ color: 'var(--danger)' }}>{s.shortAmount.toLocaleString('en-UG')}</td>
                   <td className="px-4 py-3">
                     <select value={s.status} onChange={e => updateStatus(s.id, e.target.value as Short['status'])} className="px-2 py-1 rounded-full text-xs font-semibold outline-none cursor-pointer" style={{ ...STATUS_STYLES[s.status], border: 'none' }}>
                       <option value="pending">Pending</option>
@@ -357,7 +357,7 @@ export default function AttendantShortsContent() {
                         <button
                           onClick={() => openRecovery(s)}
                           className="px-2 py-1 rounded-lg text-xs font-semibold"
-                          style={{ background: 'rgba(34,197,94,0.12)', color: '#22c55e' }}
+                          style={{ background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)' }}
                         >
                           Recover
                         </button>
@@ -365,8 +365,8 @@ export default function AttendantShortsContent() {
                       {can('shortage.approve') && (<button onClick={() => openEdit(s)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
                         <Icon name="PencilIcon" size={14} className="text-foreground" />
                       </button>)}
-                      {can('shortage.approve') && (<button onClick={() => handleDelete(s.id)} className="p-1.5 rounded-lg" style={{ background: 'rgba(239,68,68,0.1)' }} aria-label="Delete" title="Delete">
-                        <Icon name="TrashIcon" size={14} style={{ color: '#ef4444' }} />
+                      {can('shortage.approve') && (<button onClick={() => handleDelete(s.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
+                        <Icon name="TrashIcon" size={14} style={{ color: 'var(--danger)' }} />
                       </button>)}
                     </div>
                   </td>
@@ -376,7 +376,7 @@ export default function AttendantShortsContent() {
           </table>
           {filtered.length === 0 && (
             <div className="text-center py-12">
-              <Icon name="CheckCircleIcon" size={36} className="mx-auto mb-2" style={{ color: '#22c55e' }} />
+              <Icon name="CheckCircleIcon" size={36} className="mx-auto mb-2" style={{ color: 'var(--success)' }} />
               <p className="text-foreground font-semibold">No shorts recorded</p>
             </div>
           )}
@@ -422,7 +422,7 @@ export default function AttendantShortsContent() {
                       style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Cancel</button>
               <FormProblem msg={problems.p0} />
               <button onClick={submitRecovery} className="flex-1 py-2 rounded-xl text-sm font-semibold"
-                      style={{ background: '#22c55e', color: '#fff' }}>Record recovery</button>
+                      style={{ background: 'var(--success)', color: '#fff' }}>Record recovery</button>
             </div>
           </div>
         </div>
@@ -474,15 +474,15 @@ export default function AttendantShortsContent() {
                   <input type="number" className={inputCls} style={inputStyle} value={form.actualAmount} onChange={e => setForm(p => ({ ...p, actualAmount: Number(e.target.value) }))} min={0} />
                 </div>
               </div>
-              <div className="p-3 rounded-xl" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
+              <div className="p-3 rounded-xl" style={{ background: 'color-mix(in srgb, var(--danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 20%, transparent)' }}>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Calculated short</p>
-                <p className="text-xl font-bold" style={{ color: '#ef4444' }}>{cur()} {Math.max(0, form.expectedAmount - form.actualAmount).toLocaleString('en-UG')}</p>
+                <p className="text-xl font-bold" style={{ color: 'var(--danger)' }}>{cur()} {Math.max(0, form.expectedAmount - form.actualAmount).toLocaleString('en-UG')}</p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Site</label>
                   {isSiteManager && assignedSite ? (
-                    <div className={inputCls} style={{ ...inputStyle, color: 'rgb(96,165,250)', fontWeight: 600 }}>
+                    <div className={inputCls} style={{ ...inputStyle, color: 'var(--info-light)', fontWeight: 600 }}>
                       {assignedSite}
                     </div>
                   ) : (

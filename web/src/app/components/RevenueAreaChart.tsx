@@ -16,7 +16,7 @@ import type { RevenuePoint } from '@/types/api';
  * now pivoted from the server's rows: one series per site that actually
  * traded, whatever they are called.
  */
-const PALETTE = ['#00D4A0', '#3B82F6', '#F59E0B', '#8B5CF6', '#EF4444', '#14B8A6'];
+const PALETTE = ['var(--primary)', 'var(--info)', 'var(--warning)', 'var(--violet)', 'var(--danger)', 'var(--teal)'];
 
 export default function RevenueAreaChart({ days = 7 }: { days?: number }) {
   const router = useRouter();

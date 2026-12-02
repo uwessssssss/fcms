@@ -314,14 +314,14 @@ export default function CompaniesContent() {
                   {c.registrationNo ? ` · ${c.registrationNo}` : ''}
                 </p>
                 {c.siteCount === 0 && (
-                  <p className="text-xs mt-2 font-semibold" style={{ color: '#F59E0B' }}>
+                  <p className="text-xs mt-2 font-semibold" style={{ color: 'var(--warning)' }}>
                     No trading site yet — this company cannot sell anything.
                   </p>
                 )}
                 <button
                   onClick={() => setSiteFor(c)}
                   className="mt-3 w-full py-2 rounded-lg text-xs font-semibold"
-                  style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}
+                  style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                 >
                   Add a station or depot
                 </button>

@@ -25,10 +25,10 @@ interface AppUser {
 
 const ROLES = [
   { value: 'head_office', label: 'Head office', color: 'var(--primary)' },
-  { value: 'site_manager', label: 'Site manager', color: '#3b82f6' },
-  { value: 'shift_supervisor', label: 'Shift supervisor', color: '#8b5cf6' },
-  { value: 'accountant', label: 'Accountant', color: '#f59e0b' },
-  { value: 'attendant', label: 'Attendant', color: '#22c55e' },
+  { value: 'site_manager', label: 'Site manager', color: 'var(--info)' },
+  { value: 'shift_supervisor', label: 'Shift supervisor', color: 'var(--violet)' },
+  { value: 'accountant', label: 'Accountant', color: 'var(--warning)' },
+  { value: 'attendant', label: 'Attendant', color: 'var(--success)' },
 ] as const;
 
 
@@ -86,9 +86,9 @@ const emptyForm: Omit<AppUser, 'id' | 'createdAt' | 'lastLogin' | 'initials'> = 
 };
 
 const statusConfig = {
-  active: { label: 'Active', color: '#22c55e', bg: 'rgba(34,197,94,0.1)' },
-  inactive: { label: 'Inactive', color: '#6b7280', bg: 'rgba(107,114,128,0.1)' },
-  suspended: { label: 'Suspended', color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
+  active: { label: 'Active', color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 10%, transparent)' },
+  inactive: { label: 'Inactive', color: 'var(--muted-foreground)', bg: 'color-mix(in srgb, var(--muted-foreground) 10%, transparent)' },
+  suspended: { label: 'Suspended', color: 'var(--danger)', bg: 'color-mix(in srgb, var(--danger) 10%, transparent)' },
 } as const;
 
 function getInitials(name: string) {
@@ -281,7 +281,7 @@ export default function UsersContent() {
     }
   };
 
-  const getRoleConfig = (role: string) => ROLES.find(r => r.value === role) ?? { label: role, color: '#6b7280' };
+  const getRoleConfig = (role: string) => ROLES.find(r => r.value === role) ?? { label: role, color: 'var(--muted-foreground)' };
 
   if (loading) {
     return (
@@ -318,11 +318,11 @@ export default function UsersContent() {
       <div
         className="mb-4 rounded-xl px-4 py-3"
         style={{
-          background: 'var(--watch-bg)',
-          border: '1px solid var(--watch-edge)',
+          background: 'color-mix(in srgb, var(--warning) 8%, transparent)',
+          border: '1px solid color-mix(in srgb, var(--warning) 25%, transparent)',
         }}
       >
-        <p className="text-sm font-semibold" style={{ color: 'var(--watch)' }}>
+        <p className="text-sm font-semibold" style={{ color: 'var(--warning)' }}>
           {readiness.length} site{readiness.length === 1 ? '' : 's'} cannot approve their own shifts
         </p>
         {readiness.map((r) => (
@@ -342,7 +342,7 @@ export default function UsersContent() {
           </p>
         </div>
         {can('staff.manage') && (
-          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+          <button onClick={openAdd} className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium">
             <Icon name="UserPlusIcon" size={15} />Create user
           </button>
         )}
@@ -352,13 +352,13 @@ export default function UsersContent() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total users', value: String(users.length), icon: 'UsersIcon', color: 'var(--primary)' },
-          { label: 'Active', value: String(users.filter(u => u.status === 'active').length), icon: 'CheckCircleIcon', color: '#22c55e' },
-          { label: 'Suspended', value: String(users.filter(u => u.status === 'suspended').length), icon: 'NoSymbolIcon', color: '#ef4444' },
-          { label: 'Sites covered', value: String(new Set(users.map(u => u.site)).size), icon: 'BuildingStorefrontIcon', color: '#3b82f6' },
+          { label: 'Active', value: String(users.filter(u => u.status === 'active').length), icon: 'CheckCircleIcon', color: 'var(--success)' },
+          { label: 'Suspended', value: String(users.filter(u => u.status === 'suspended').length), icon: 'NoSymbolIcon', color: 'var(--danger)' },
+          { label: 'Sites covered', value: String(new Set(users.map(u => u.site)).size), icon: 'BuildingStorefrontIcon', color: 'var(--info)' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${c.color}20` }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${c.color} 13%, transparent)` }}>
                 <Icon name={c.icon as Parameters<typeof Icon>[0]['name']} size={16} style={{ color: c.color } as React.CSSProperties} />
               </div>
               <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{c.label}</span>
@@ -400,7 +400,7 @@ export default function UsersContent() {
             <div key={u.id} className="rounded-xl border p-4 space-y-3 hover:shadow-md transition-shadow" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style={{ backgroundColor: `${rc.color}20`, color: rc.color }}>
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold" style={{ backgroundColor: `color-mix(in srgb, ${rc.color} 13%, transparent)`, color: rc.color }}>
                     {u.initials}
                   </div>
                   <div>
@@ -411,7 +411,7 @@ export default function UsersContent() {
                 <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: sc.bg, color: sc.color }}>{sc.label}</span>
               </div>
               <div className="flex flex-wrap gap-2">
-                <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: `${rc.color}15`, color: rc.color }}>{rc.label}</span>
+                <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: `color-mix(in srgb, ${rc.color} 8%, transparent)`, color: rc.color }}>{rc.label}</span>
                 <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }}>
                   <Icon name="BuildingStorefrontIcon" size={10} className="inline mr-1" />
                   {u.site}
@@ -436,14 +436,14 @@ export default function UsersContent() {
                     <button onClick={() => void accessAction(u, 'unlock')} title="Clear a lockout"
                             className="px-2 py-1 mr-1 rounded-lg text-xs" style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Unlock</button>
                     <button onClick={() => void accessAction(u, 'revoke-access')} title="Stop them signing in"
-                            className="px-2 py-1 mr-1 rounded-lg text-xs" style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}>Revoke</button>
+                            className="px-2 py-1 mr-1 rounded-lg text-xs" style={{ background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)' }}>Revoke</button>
                   </>
                 )}
-                {can('staff.manage') && (<button onClick={() => toggleStatus(u)} className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-muted" style={{ borderColor: 'var(--border)', color: u.status === 'active' ? '#f59e0b' : '#22c55e' }}>
+                {can('staff.manage') && (<button onClick={() => toggleStatus(u)} className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-muted" style={{ borderColor: 'var(--border)', color: u.status === 'active' ? 'var(--warning)' : 'var(--success)' }}>
                   <Icon name={u.status === 'active' ? 'PauseCircleIcon' : 'PlayCircleIcon'} size={13} />
                   {u.status === 'active' ? 'Suspend' : 'Activate'}
                 </button>)}
-                {can('staff.manage') && (<button onClick={() => setDeleteTarget(u.id)} className="p-1.5 rounded-lg border transition-colors hover:bg-muted" style={{ borderColor: 'var(--border)', color: '#ef4444' }} title="Delete user">
+                {can('staff.manage') && (<button onClick={() => setDeleteTarget(u.id)} className="p-1.5 rounded-lg border transition-colors hover:bg-muted" style={{ borderColor: 'var(--border)', color: 'var(--danger)' }} title="Delete user">
                   <Icon name="TrashIcon" size={14} />
                 </button>)}
               </div>
@@ -506,7 +506,7 @@ export default function UsersContent() {
             </div>
           </div>
           {!editing && (
-            <div className="p-3 rounded-lg text-xs" style={{ backgroundColor: 'rgba(var(--primary-rgb),0.08)', color: 'var(--muted-foreground)' }}>
+            <div className="p-3 rounded-lg text-xs" style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 8%, transparent)', color: 'var(--muted-foreground)' }}>
               <Icon name="InformationCircleIcon" size={13} className="inline mr-1" />
               A temporary password will be sent to the user&apos;s email upon creation.
             </div>
@@ -514,7 +514,7 @@ export default function UsersContent() {
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
             <FormProblem msg={problems.p0} />
-            <button onClick={handleSave} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+            <button onClick={handleSave} className="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
               {editing ? 'Update user' : 'Create user'}
             </button>
           </div>
@@ -526,7 +526,7 @@ export default function UsersContent() {
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Permanently delete this user? They will lose all access immediately.</p>
         <div className="flex justify-end gap-3">
           <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
-          <button onClick={handleDelete} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: '#ef4444', color: '#fff' }}>Delete user</button>
+          <button onClick={handleDelete} className="btn-danger px-4 py-2 rounded-lg text-sm font-medium">Delete user</button>
         </div>
       </Modal>
     </div>

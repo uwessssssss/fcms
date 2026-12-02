@@ -246,14 +246,14 @@ export default function PumpAttendantsContent() {
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total attendants', value: attendants.length, icon: 'UsersIcon', color: '#3b82f6' },
-          { label: 'Active', value: attendants.filter(a => a.status === 'active').length, icon: 'CheckCircleIcon', color: '#22c55e' },
-          { label: 'Inactive', value: attendants.filter(a => a.status === 'inactive').length, icon: 'XCircleIcon', color: '#ef4444' },
-          { label: 'Unassigned', value: attendants.filter(a => a.assignedNozzles.length === 0).length, icon: 'ExclamationCircleIcon', color: '#f59e0b' },
+          { label: 'Total attendants', value: attendants.length, icon: 'UsersIcon', color: 'var(--info)' },
+          { label: 'Active', value: attendants.filter(a => a.status === 'active').length, icon: 'CheckCircleIcon', color: 'var(--success)' },
+          { label: 'Inactive', value: attendants.filter(a => a.status === 'inactive').length, icon: 'XCircleIcon', color: 'var(--danger)' },
+          { label: 'Unassigned', value: attendants.filter(a => a.assignedNozzles.length === 0).length, icon: 'ExclamationCircleIcon', color: 'var(--warning)' },
         ].map(card => (
           <div key={card.label} className="rounded-2xl p-4" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `${card.color}18` }}>
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `color-mix(in srgb, ${card.color} 9%, transparent)` }}>
                 <Icon name={card.icon} size={18} style={{ color: card.color }} />
               </div>
               <div>
@@ -272,7 +272,7 @@ export default function PumpAttendantsContent() {
           <input className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} placeholder="Search by name or badge..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         {isSiteManager && assignedSite ? (
-          <span className="px-3 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgba(96,165,250,0.1)', color: 'rgb(96,165,250)', border: '1px solid rgba(96,165,250,0.2)' }}>
+          <span className="px-3 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
             📍 {assignedSite}
           </span>
         ) : (
@@ -302,7 +302,7 @@ export default function PumpAttendantsContent() {
                 <tr key={a.id} {...rowOpen(() => setOpenRow(a), `Open ${a.name}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: 'rgba(0,212,160,0.15)', color: 'var(--primary)' }}>
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: 'color-mix(in srgb, var(--primary) 15%, transparent)', color: 'var(--primary)' }}>
                         {a.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
                       <span className="font-semibold text-foreground">{a.name}</span>
@@ -314,14 +314,14 @@ export default function PumpAttendantsContent() {
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
                       {a.assignedNozzles.length === 0 ? (
-                        <span className="text-xs" style={{ color: '#f59e0b' }}>Unassigned</span>
+                        <span className="text-xs" style={{ color: 'var(--warning)' }}>Unassigned</span>
                       ) : a.assignedNozzles.map(n => (
-                        <span key={n} className="px-1.5 py-0.5 rounded text-xs" style={{ background: 'rgba(0,212,160,0.1)', color: 'var(--primary)' }}>{n}</span>
+                        <span key={n} className="px-1.5 py-0.5 rounded text-xs" style={{ background: 'color-mix(in srgb, var(--primary) 10%, transparent)', color: 'var(--primary)' }}>{n}</span>
                       ))}
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <button onClick={() => toggleStatus(a.id)} className="px-2.5 py-1 rounded-full text-xs font-semibold" style={a.status === 'active' ? { background: 'rgba(34,197,94,0.15)', color: '#22c55e' } : { background: 'rgba(239,68,68,0.15)', color: '#ef4444' }}>
+                    <button onClick={() => toggleStatus(a.id)} className="px-2.5 py-1 rounded-full text-xs font-semibold" style={a.status === 'active' ? { background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)' } : { background: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--danger)' }}>
                       {a.status === 'active' ? 'Active' : 'Inactive'}
                     </button>
                   </td>
@@ -330,8 +330,8 @@ export default function PumpAttendantsContent() {
                       <button onClick={() => openEdit(a)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
                         <Icon name="PencilIcon" size={14} className="text-foreground" />
                       </button>
-                      <button onClick={() => handleDelete(a.id)} className="p-1.5 rounded-lg" style={{ background: 'rgba(239,68,68,0.1)' }} aria-label="Delete" title="Delete">
-                        <Icon name="TrashIcon" size={14} style={{ color: '#ef4444' }} />
+                      <button onClick={() => handleDelete(a.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
+                        <Icon name="TrashIcon" size={14} style={{ color: 'var(--danger)' }} />
                       </button>
                     </div>
                   </td>
@@ -372,7 +372,7 @@ export default function PumpAttendantsContent() {
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Site</label>
                   {isSiteManager && assignedSite ? (
-                    <div className={inputCls} style={{ ...inputStyle, color: 'rgb(96,165,250)', fontWeight: 600 }}>
+                    <div className={inputCls} style={{ ...inputStyle, color: 'var(--info-light)', fontWeight: 600 }}>
                       {assignedSite}
                     </div>
                   ) : (
@@ -399,7 +399,7 @@ export default function PumpAttendantsContent() {
                 <label className="block text-xs font-semibold mb-2" style={{ color: 'var(--muted-foreground)' }}>Assigned Nozzles (select all that apply)</label>
                 <div className="grid grid-cols-2 gap-2">
                   {NOZZLE_OPTIONS.map(nozzle => (
-                    <label key={nozzle} className="flex items-center gap-2 p-2 rounded-lg cursor-pointer" style={{ background: form.assignedNozzles.includes(nozzle) ? 'rgba(0,212,160,0.1)' : 'rgba(255,255,255,0.03)', border: `1px solid ${form.assignedNozzles.includes(nozzle) ? 'rgba(0,212,160,0.3)' : 'rgba(255,255,255,0.07)'}` }}>
+                    <label key={nozzle} className="flex items-center gap-2 p-2 rounded-lg cursor-pointer" style={{ background: form.assignedNozzles.includes(nozzle) ? 'color-mix(in srgb, var(--primary) 10%, transparent)' : 'rgba(255,255,255,0.03)', border: `1px solid ${form.assignedNozzles.includes(nozzle) ? 'color-mix(in srgb, var(--primary) 30%, transparent)' : 'rgba(255,255,255,0.07)'}` }}>
                       <input type="checkbox" checked={form.assignedNozzles.includes(nozzle)} onChange={() => toggleNozzle(nozzle)} className="accent-[var(--primary)]" />
                       <span className="text-xs text-foreground">{nozzle}</span>
                     </label>

@@ -54,11 +54,11 @@ function toFeatureToggle(r: SettingRow): FeatureToggle {
 
 /** Fuel grades with their pump prices, from GET /api/v1/products. */
 function toFuelGrade(r: ProductRow): FuelGrade {
-  const colours: Record<string, string> = { PMS: '#00D4A0', AGO: '#F59E0B', IK: '#60A5FA', LPG: '#A78BFA' };
+  const colours: Record<string, string> = { PMS: 'var(--primary)', AGO: 'var(--warning)', IK: 'var(--info-light)', LPG: 'var(--status-maintenance)' };
   return {
     id: r.id,
     name: `${r.name} (${r.code})`,
-    color: colours[r.code] ?? '#64748B',
+    color: colours[r.code] ?? 'var(--muted-foreground)',
     pricePerLitre: r.pumpPrice ?? 0,
     active: r.isActive,
   } satisfies FuelGrade;
@@ -76,7 +76,7 @@ function toProvider(r: ChannelRef): MobileMoneyProvider {
     name: r.tillNumber ? `${r.name} · till ${r.tillNumber}` : r.name,
     country: r.kind,
     active: true,
-    color: /mtn/i.test(r.name) ? '#FFCC00' : /airtel/i.test(r.name) ? '#E40000' : '#60A5FA',
+    color: /mtn/i.test(r.name) ? '#FFCC00' : /airtel/i.test(r.name) ? '#E40000' : 'var(--info-light)',
   } satisfies MobileMoneyProvider;
 }
 
@@ -175,7 +175,7 @@ export default function SystemCustomisationContent() {
                 </span>
               </span>
               <button onClick={() => revoke(x.id, x.fullName)} className="px-2 py-1 rounded-lg font-semibold"
-                      style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}>Sign out</button>
+                      style={{ background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)' }}>Sign out</button>
             </div>
           ))}
         </div>

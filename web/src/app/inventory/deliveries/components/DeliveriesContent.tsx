@@ -53,10 +53,10 @@ interface Delivery {
 }
 
 const GRADES = [
-  { label: 'AGO (Diesel)', color: '#f59e0b' },
-  { label: 'PMS (Petrol)', color: '#22c55e' },
-  { label: 'Super PMS', color: '#8b5cf6' },
-  { label: 'Kerosene', color: '#3b82f6' },
+  { label: 'AGO (Diesel)', color: 'var(--warning)' },
+  { label: 'PMS (Petrol)', color: 'var(--success)' },
+  { label: 'Super PMS', color: 'var(--violet)' },
+  { label: 'Kerosene', color: 'var(--info)' },
 ];
 
 // Served by the statements registry: GET /api/statements/deliveries
@@ -66,7 +66,7 @@ const GRADES = [
 // schema. Wiring it here rather than adding a fifth endpoint that would
 // drift from the statement showing the same figures.
 const GRADE_COLOUR: Record<string, string> = {
-  PMS: '#00D4A0', AGO: '#F59E0B', IK: '#60A5FA', LPG: '#A78BFA',
+  PMS: 'var(--primary)', AGO: 'var(--warning)', IK: 'var(--info-light)', LPG: 'var(--status-maintenance)',
 };
 
 /**
@@ -85,7 +85,7 @@ function toDelivery(r: Record<string, unknown>): Delivery {
     site: field(r, 'site'),
     supplier: field(r, 'supplier'),
     grade,
-    gradeColor: GRADE_COLOUR[grade] ?? '#64748B',
+    gradeColor: GRADE_COLOUR[grade] ?? 'var(--muted-foreground)',
     // The cost the load was received at, and the two dips that prove it --
     // all on record; they were shown as 0.
     costPricePerLitre: num(r, 'cost_per_litre'),
@@ -107,7 +107,7 @@ function toDelivery(r: Record<string, unknown>): Delivery {
 }
 
 const EMPTY_DELIVERY: Omit<Delivery, 'id' | 'deliveryId'> = {
-  site: '', supplier: '', grade: 'AGO (Diesel)', gradeColor: '#f59e0b',
+  site: '', supplier: '', grade: 'AGO (Diesel)', gradeColor: 'var(--warning)',
   costPricePerLitre: 0, driverName: '', vehicleReg: '', deliveryDate: businessToday(),
   dipsBefore: 0, dipsAfter: 0, intoTank: 0, invoiceQty: 0, soldDuring: 0, transporter: '', transporterId: '', gainLoss: 0, notes: '',
   // Seals start UNTICKED. Defaulting to intact would assert an inspection
@@ -338,7 +338,7 @@ export default function DeliveriesContent() {
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Site</label>
                   {isSiteManager && assignedSite ? (
-                    <div className="input-field py-2 px-3 text-sm w-full rounded-lg font-semibold" style={{ color: 'rgb(96,165,250)', background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.2)' }}>
+                    <div className="input-field py-2 px-3 text-sm w-full rounded-lg font-semibold" style={{ color: 'var(--info-light)', background: 'color-mix(in srgb, var(--info-light) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
                       {assignedSite}
                     </div>
                   ) : (
@@ -440,7 +440,7 @@ export default function DeliveriesContent() {
                 const into = form.dipsAfter - form.dipsBefore + (form.soldDuring || 0);
                 const gap = Math.round((into - form.invoiceQty) * 100) / 100;
                 const gain = gap > 0, loss = gap < 0;
-                const tone = loss ? '#ef4444' : gain ? '#22c55e' : 'var(--foreground)';
+                const tone = loss ? 'var(--danger)' : gain ? 'var(--success)' : 'var(--foreground)';
                 return (
                   <div className="p-3 rounded-lg border space-y-1" data-truck-result={loss ? 'loss' : gain ? 'gain' : 'even'}
                        style={{ borderColor: 'var(--border)', background: 'var(--muted)' }}>
@@ -465,7 +465,7 @@ export default function DeliveriesContent() {
               <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
               <IssueSummary issues={deliveryIssues} tried={!!problems.p0} />
               <FormProblem msg={problems.p0} />
-              <button onClick={handleSave} className="px-4 py-2 rounded-xl text-sm font-bold" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+              <button onClick={handleSave} className="btn-primary px-4 py-2 rounded-xl text-sm font-bold">
                 {editId ? 'Save changes' : 'Record delivery'}
               </button>
             </div>
@@ -480,7 +480,7 @@ export default function DeliveriesContent() {
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Each truck: its quantity at 20°C, the dips either side, and its gain or loss</p>
         </div>
         {can('delivery.receive') && (
-          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+          <button onClick={openAdd} className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
             <Icon name="PlusIcon" size={16} />Record delivery
           </button>
         )}
@@ -503,13 +503,13 @@ export default function DeliveriesContent() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total deliveries', value: String(filtered.length), icon: 'TruckIcon', color: 'var(--primary)' },
-          { label: 'Volume received', value: `${fmt(totalVolume / 1000, 1)}k L`, icon: 'BeakerIcon', color: '#3b82f6' },
-          { label: 'Total cost', value: `${cur()} ${fmt(totalCost / 1000000, 1)}M`, icon: 'BanknotesIcon', color: '#f59e0b' },
-          { label: 'Net gain/loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' },
+          { label: 'Volume received', value: `${fmt(totalVolume / 1000, 1)}k L`, icon: 'BeakerIcon', color: 'var(--info)' },
+          { label: 'Total cost', value: `${cur()} ${fmt(totalCost / 1000000, 1)}M`, icon: 'BanknotesIcon', color: 'var(--warning)' },
+          { label: 'Net gain/loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)' },
         ].map(card => (
           <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${card.color}20` }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${card.color} 13%, transparent)` }}>
                 <Icon name={card.icon as Parameters<typeof Icon>[0]['name']} size={16} style={{ color: card.color } as React.CSSProperties} />
               </div>
               <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{card.label}</span>
@@ -530,7 +530,7 @@ export default function DeliveriesContent() {
           </select>
         )}
         {isSiteManager && assignedSite && (
-          <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'rgba(96,165,250,0.1)', color: 'rgb(96,165,250)', border: '1px solid rgba(96,165,250,0.2)' }}>
+          <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
             📍 {assignedSite}
           </span>
         )}
@@ -547,7 +547,7 @@ export default function DeliveriesContent() {
           <input type="date" aria-label="To" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg" />
         </div>
         {(siteFilter !== 'all' || gradeFilter !== 'all' || dateFrom || dateTo) && (
-          <button onClick={() => { setSiteFilter('all'); setGradeFilter('all'); setDateFrom(''); setDateTo(''); }} className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs" style={{ color: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)' }}>
+          <button onClick={() => { setSiteFilter('all'); setGradeFilter('all'); setDateFrom(''); setDateTo(''); }} className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs" style={{ color: 'var(--danger)', backgroundColor: 'color-mix(in srgb, var(--danger) 10%, transparent)' }}>
             <Icon name="XMarkIcon" size={12} />Clear
           </button>
         )}
@@ -585,7 +585,7 @@ export default function DeliveriesContent() {
                   <td className="px-4 py-3 text-xs font-mono-nums font-semibold" style={{ color: 'var(--primary)' }}>{fmt(d.intoTank)} L</td>
                   <td className="px-4 py-3 text-xs font-mono-nums text-foreground">{fmt(d.invoiceQty)} L</td>
                   <td className="px-4 py-3">
-                    <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: d.gainLoss >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: d.gainLoss >= 0 ? '#22c55e' : '#ef4444' }}>
+                    <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: d.gainLoss >= 0 ? 'color-mix(in srgb, var(--success) 10%, transparent)' : 'color-mix(in srgb, var(--danger) 10%, transparent)', color: d.gainLoss >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                       {d.gainLoss >= 0 ? '+' : ''}{fmt(d.gainLoss)} L
                     </span>
                   </td>
@@ -595,7 +595,7 @@ export default function DeliveriesContent() {
                         <Icon name="PencilSquareIcon" size={13} style={{ color: 'var(--primary)' } as React.CSSProperties} />
                       </button>)}
                       {can('delivery.receive') && (<button onClick={() => handleDelete(d.id)} className="p-1.5 rounded-lg hover:bg-muted transition-colors" aria-label="Delete" title="Delete">
-                        <Icon name="TrashIcon" size={13} style={{ color: '#ef4444' } as React.CSSProperties} />
+                        <Icon name="TrashIcon" size={13} style={{ color: 'var(--danger)' } as React.CSSProperties} />
                       </button>)}
                     </div>
                   </td>
@@ -612,7 +612,7 @@ export default function DeliveriesContent() {
                   <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: 'var(--primary)' }}>{fmt(totalVolume)} L</td>
                   <td />
                   <td className="px-4 py-3">
-                    <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: totalGainLoss >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', color: totalGainLoss >= 0 ? '#22c55e' : '#ef4444' }}>
+                    <span className="text-xs font-bold font-mono-nums px-2 py-0.5 rounded-full" style={{ backgroundColor: totalGainLoss >= 0 ? 'color-mix(in srgb, var(--success) 10%, transparent)' : 'color-mix(in srgb, var(--danger) 10%, transparent)', color: totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                       {totalGainLoss >= 0 ? '+' : ''}{fmt(totalGainLoss)} L
                     </span>
                   </td>
@@ -644,7 +644,7 @@ export default function DeliveriesContent() {
           ]}
         >
           {opened.gainLoss < 0 && (
-            <p className="text-xs" style={{ color: '#ef4444' }}>
+            <p className="text-xs" style={{ color: 'var(--danger)' }}>
               The tank received {fmt(Math.abs(opened.gainLoss))} L less than the note at 20°C. The transporter owes it at cost; it is on the truck statement. Re-dip if the dips are in doubt.
             </p>
           )}

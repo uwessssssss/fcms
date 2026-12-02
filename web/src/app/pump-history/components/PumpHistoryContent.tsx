@@ -127,7 +127,7 @@ export default function PumpHistoryContent() {
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
                   <Term k="manual">Manual</Term> {L(n.manual)} L, <Term k="electronic">electronic</Term> {L(n.electronic)} L
                 </p>
-                <p className="text-xs" style={{ color: n.beyond > 0 ? '#ef4444' : 'var(--muted-foreground)' }}>
+                <p className="text-xs" style={{ color: n.beyond > 0 ? 'var(--danger)' : 'var(--muted-foreground)' }}>
                   {n.beyond > 0
                     ? `${n.beyond} of ${n.holdings} holdings beyond ${tol} L`
                     : `All ${n.holdings} holdings within ${tol} L`}; net gap {signed(n.gap)}
@@ -168,7 +168,7 @@ export default function PumpHistoryContent() {
                         <td className="p-2 text-right font-mono-nums">{L(r.openingManual, 2)} to {L(r.closingManual, 2)}</td>
                         <td className="p-2 text-right font-mono-nums">{L(r.openingElectronic, 2)} to {L(r.closingElectronic, 2)}</td>
                         <td className="p-2 text-right font-mono-nums">{L(r.manualLitres, 2)}{r.rolledOver ? ' (meter rolled over)' : ''}</td>
-                        <td className="p-2 text-right font-mono-nums" style={{ color: over(r) ? '#ef4444' : undefined }}
+                        <td className="p-2 text-right font-mono-nums" style={{ color: over(r) ? 'var(--danger)' : undefined }}
                             title={r.reason ? `Reason given: ${r.reason}` : undefined}>
                           {signed(r.divergenceLitres)}{over(r) && r.reason ? ' (explained)' : ''}
                         </td>

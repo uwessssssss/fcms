@@ -38,6 +38,31 @@
   --tank-critical: #F43F5E;
   --tank-replenishing: #60A5FA;
 
+  /* What a colour MEANS, once. Screens use these, never a hex value
+     (tools/check_colours.py keeps it that way). Tints are
+     color-mix(in srgb, var(--token) N%, transparent). */
+  --danger: #EF4444;          /* a loss, a refusal, money missing */
+  --danger-strong: #E11D48;
+  --destructive: var(--danger);
+  --warning: #F59E0B;         /* needs attention */
+  --warning-strong: #F97316;  /* worse than a warning, not yet a loss (61-90 days) */
+  --warning-deep: #D97706;
+  --caution: #EAB308;         /* the first step of a scale (half-empty tank) */
+  --caution-deep: #CA8A04;
+  --success: #22C55E;         /* agrees, paid, within tolerance */
+  --info: #3B82F6;            /* neutral information, a link-like accent */
+  --info-light: #60A5FA;
+  --violet: #8B5CF6;          /* a second series, a role */
+  --teal: #14B8A6;
+  --primary-deep: #00B888;
+  --text-secondary: #94A3B8;
+  --chart-1: var(--primary);
+  --chart-2: var(--info);
+  --chart-3: var(--warning);
+  --chart-4: var(--violet);
+  --chart-5: var(--danger);
+  --chart-6: var(--teal);
+
   /* Premium shadows */
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
   --shadow-md: 0 4px 16px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.3);
@@ -98,15 +123,15 @@
   }
 
   .gradient-primary {
-    background: linear-gradient(135deg, var(--primary) 0%, #007A5C 100%);
+    background: var(--primary);
   }
 
   .gradient-card {
-    background: linear-gradient(145deg, #0F1C2E 0%, #0A1220 100%);
+    background: var(--card);
   }
 
   .gradient-surface {
-    background: linear-gradient(160deg, #0D1525 0%, #0A1020 50%, #0D1525 100%);
+    background: var(--card);
   }
 
   .glow-primary {
@@ -219,63 +244,28 @@
 }
 
 @layer components {
-  .btn-primary {
-    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 active:scale-95 select-none;
-    background: linear-gradient(135deg, var(--primary) 0%, #00B888 100%);
-    color: var(--primary-foreground);
-    box-shadow: 0 2px 12px rgba(0,212,160,0.25), 0 1px 3px rgba(0,0,0,0.3);
-    letter-spacing: -0.01em;
+  /* Buttons: one look everywhere. Flat colour, a visible focus ring, no glow
+     and no lift (CLAUDE.md). A button's own size utilities (px-3 py-1.5
+     text-xs) win over these, so a small button is still a btn-primary. */
+  .btn-primary, .btn-secondary, .btn-danger, .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors duration-150 select-none;
   }
-
-  .btn-primary:hover {
-    background: linear-gradient(135deg, #00E0B0 0%, #00C896 100%);
-    box-shadow: 0 4px 20px rgba(0,212,160,0.35), 0 2px 6px rgba(0,0,0,0.3);
-    transform: translateY(-1px);
+  .btn-primary:focus-visible, .btn-secondary:focus-visible, .btn-danger:focus-visible, .btn-ghost:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
-
-  .btn-primary:active {
-    transform: translateY(0) scale(0.97);
-    box-shadow: 0 1px 6px rgba(0,212,160,0.2);
+  .btn-primary:disabled, .btn-secondary:disabled, .btn-danger:disabled, .btn-ghost:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
-
-  .btn-secondary {
-    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 active:scale-95 select-none;
-    background-color: var(--card-elevated);
-    color: var(--foreground);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
-    letter-spacing: -0.01em;
-  }
-
-  .btn-secondary:hover {
-    background-color: var(--secondary);
-    border-color: #2A3D58;
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-md);
-  }
-
-  .btn-ghost {
-    @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 active:scale-95 select-none;
-    color: var(--muted-foreground);
-  }
-
-  .btn-ghost:hover {
-    background-color: var(--muted);
-    color: var(--foreground);
-  }
-
-  .btn-danger {
-    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 active:scale-95 select-none;
-    background: linear-gradient(135deg, #F43F5E 0%, #E11D48 100%);
-    color: #fff;
-    box-shadow: 0 2px 12px rgba(244,63,94,0.25);
-    letter-spacing: -0.01em;
-  }
-
-  .btn-danger:hover {
-    box-shadow: 0 4px 20px rgba(244,63,94,0.35);
-    transform: translateY(-1px);
-  }
+  .btn-primary { background-color: var(--primary); color: var(--primary-foreground); }
+  .btn-primary:hover:not(:disabled) { background-color: var(--primary-deep); }
+  .btn-secondary { background-color: var(--card-elevated); color: var(--foreground); border: 1px solid var(--border); }
+  .btn-secondary:hover:not(:disabled) { background-color: var(--muted); }
+  .btn-danger { background-color: var(--danger); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background-color: var(--danger-strong); }
+  .btn-ghost { color: var(--muted-foreground); font-weight: 500; }
+  .btn-ghost:hover:not(:disabled) { background-color: var(--muted); color: var(--foreground); }
 
   .card {
     background: var(--card);
@@ -306,19 +296,16 @@
     border: 1px solid var(--border);
     color: var(--foreground);
     font-family: var(--font-sans);
-    box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
-    letter-spacing: -0.01em;
   }
 
   .input-field:hover {
     background-color: var(--input-hover);
-    border-color: #2A3D58;
+    border-color: var(--text-secondary);
   }
 
   .input-field:focus {
     border-color: var(--primary);
-    background-color: rgba(0,212,160,0.04);
-    box-shadow: 0 0 0 3px rgba(0,212,160,0.12), inset 0 1px 3px rgba(0,0,0,0.2);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 35%, transparent);
   }
 
   .input-field::placeholder {
@@ -380,7 +367,7 @@
   }
 
   .table-premium thead tr {
-    background: linear-gradient(180deg, #111E30 0%, #0D1828 100%);
+    background: var(--card-elevated);
   }
 
   .table-premium thead th {
@@ -410,7 +397,7 @@
   }
 
   .table-premium tfoot tr {
-    background: linear-gradient(180deg, #111E30 0%, #0D1828 100%);
+    background: var(--card-elevated);
     border-top: 1px solid var(--border);
   }
 
@@ -422,6 +409,6 @@
   /* Section divider */
   .section-divider {
     height: 1px;
-    background: linear-gradient(90deg, transparent 0%, var(--border) 20%, var(--border) 80%, transparent 100%);
+    background: var(--border);
   }
 }

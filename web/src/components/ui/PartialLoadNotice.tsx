@@ -12,8 +12,8 @@ export default function PartialLoadNotice({ missing }: { missing: string[] }) {
   if (missing.length === 0) return null;
   return (
     <div role="alert" className="fixed bottom-4 left-4 right-4 md:left-auto md:max-w-md z-50 rounded-xl border p-3 text-xs"
-         style={{ background: 'var(--card)', borderColor: '#F59E0B', color: 'var(--foreground)' }}>
-      <span className="font-semibold" style={{ color: '#F59E0B' }}>Some of this screen could not be loaded: </span>
+         style={{ background: 'var(--card)', borderColor: 'var(--warning)', color: 'var(--foreground)' }}>
+      <span className="font-semibold" style={{ color: 'var(--warning)' }}>Some of this screen could not be loaded: </span>
       {missing.join(', ')}. What you see may be incomplete - refresh before acting on it.
     </div>
   );

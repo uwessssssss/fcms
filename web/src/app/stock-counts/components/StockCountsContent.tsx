@@ -53,11 +53,11 @@ function recall(key: string): string | null {
 function CountNote({ raw, book, reason, unit, tol }: { raw?: string; book: number; reason?: string; unit: string; tol: number }) {
   if (raw === undefined || raw.trim() === '') return null;
   const v = Number(raw);
-  if (!Number.isFinite(v) || v < 0) return <p className="text-[11px] mt-0.5" style={{ color: '#ef4444' }}>✕ Not a count</p>;
+  if (!Number.isFinite(v) || v < 0) return <p className="text-[11px] mt-0.5" style={{ color: 'var(--danger)' }}>✕ Not a count</p>;
   const d = v - book;
   if (Math.abs(d) <= tol) return null;
   return (
-    <p className="text-[11px] mt-0.5" style={{ color: '#F59E0B' }}>
+    <p className="text-[11px] mt-0.5" style={{ color: 'var(--warning)' }}>
       ⚠ {d > 0 ? '+' : ''}{Math.round(d * 100) / 100} {unit} against the book{(reason ?? '').trim() ? '' : ' - say why in the reason box'}
     </p>
   );
@@ -147,8 +147,8 @@ export default function StockCountsContent() {
 
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
   const card = { backgroundColor: 'var(--card)', borderColor: 'var(--border)' };
-  const btn = { background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' };
-  const varColour = (v: number) => (Math.abs(v) < 0.5 ? 'var(--foreground)' : v < 0 ? '#ef4444' : '#F59E0B');
+  const btn = { background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' };
+  const varColour = (v: number) => (Math.abs(v) < 0.5 ? 'var(--foreground)' : v < 0 ? 'var(--danger)' : 'var(--warning)');
 
   if (loading) {
     return (
@@ -286,7 +286,7 @@ export default function StockCountsContent() {
           </table>
           <div className="flex gap-2 p-3">
             <button disabled={busy} className="flex-1 py-2 rounded-lg text-xs font-semibold"
-                    style={{ background: '#22c55e', color: '#fff' }}
+                    style={{ background: 'var(--success)', color: '#fff' }}
                     onClick={() => void run('Count posted to the ledger', async () => {
                       await api.post<unknown>(`/api/ops/stock-counts/${wetId}/post`, {});
                       setWetId(null); remember(WET_KEY, null); setWetLines([]); setWetInput({});
@@ -388,7 +388,7 @@ export default function StockCountsContent() {
           </table>
           <div className="flex gap-2 p-3">
             <button disabled={busy} className="flex-1 py-2 rounded-lg text-xs font-semibold"
-                    style={{ background: '#22c55e', color: '#fff' }}
+                    style={{ background: 'var(--success)', color: '#fff' }}
                     onClick={() => void run('Count posted to the ledger', async () => {
                       await api.post<unknown>(`/api/dry-counts/${dryId}/post`, {});
                       setDryId(null); remember(DRY_KEY, null); setDryLines([]); setDryInput({});

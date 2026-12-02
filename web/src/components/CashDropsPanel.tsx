@@ -126,7 +126,7 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
         </p>
       </div>
 
-      {loadError && <p className="text-xs" style={{ color: '#ef4444' }}>Could not load the drops: {loadError}</p>}
+      {loadError && <p className="text-xs" style={{ color: 'var(--danger)' }}>Could not load the drops: {loadError}</p>}
 
       {people.length > 0 && data && (
         <div className="flex flex-wrap gap-2">
@@ -174,7 +174,7 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
       <IssueSummary issues={issues} tried={tried} />
       <button disabled={busy} onClick={() => void save()}
               className="w-full py-2 rounded-lg text-xs font-semibold"
-              style={{ background: 'rgba(0,212,160,0.12)', color: 'var(--primary)' }}>
+              style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>
         {busy ? 'Saving…' : 'Record drop'}
       </button>
 
@@ -199,7 +199,7 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
                   <td>{d.bookRef ?? '—'}</td>
                   <td className="text-right">
                     {d.voidedAt
-                      ? <span title={d.voidReason ?? ''} style={{ color: '#ef4444' }}>void</span>
+                      ? <span title={d.voidReason ?? ''} style={{ color: 'var(--danger)' }}>void</span>
                       : <button className="underline" style={muted} onClick={() => setVoiding({ id: d.id, reason: '' })}>void</button>}
                   </td>
                 </tr>
@@ -210,13 +210,13 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
       )}
 
       {voiding && (
-        <div className="rounded-lg border p-2 space-y-2" style={{ borderColor: '#ef4444' }}>
+        <div className="rounded-lg border p-2 space-y-2" style={{ borderColor: 'var(--danger)' }}>
           <p className="text-xs">A drop is never edited. Void it, say why, and record it again.</p>
           <input autoFocus placeholder="Why is it void? e.g. typed 50,000 for 500,000" className="input-field w-full text-xs"
                  value={voiding.reason} onChange={(e) => setVoiding({ ...voiding, reason: e.target.value })} />
           <div className="flex gap-2">
             <button disabled={busy} onClick={() => void voidDrop()} className="flex-1 py-1.5 rounded-lg text-xs font-semibold"
-                    style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}>Void the drop</button>
+                    style={{ background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)' }}>Void the drop</button>
             <button onClick={() => setVoiding(null)} className="flex-1 py-1.5 rounded-lg text-xs" style={muted}>Keep it</button>
           </div>
         </div>

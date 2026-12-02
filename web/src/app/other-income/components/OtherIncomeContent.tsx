@@ -230,7 +230,7 @@ export default function OtherIncomeContent() {
     });
   };
 
-  const categoryColors: Record<string, string> = { Carwash: '#3b82f6', 'Tyre Services': '#f59e0b', Mechanical: '#8b5cf6', Other: '#22c55e' };
+  const categoryColors: Record<string, string> = { Carwash: 'var(--info)', 'Tyre Services': 'var(--warning)', Mechanical: 'var(--violet)', Other: 'var(--success)' };
 
   if (loading) {
     return (
@@ -272,7 +272,7 @@ export default function OtherIncomeContent() {
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Site</label>
                   {isSiteManager && assignedSite ? (
-                    <div className="input-field py-2 px-3 text-sm w-full rounded-lg font-semibold" style={{ color: 'rgb(96,165,250)', background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.2)' }}>
+                    <div className="input-field py-2 px-3 text-sm w-full rounded-lg font-semibold" style={{ color: 'var(--info-light)', background: 'color-mix(in srgb, var(--info-light) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
                       {assignedSite}
                     </div>
                   ) : (
@@ -310,14 +310,14 @@ export default function OtherIncomeContent() {
                   <input type="text" value={form.notes || ''} onChange={e => updateForm('notes', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" placeholder="Optional notes" />
                 </div>
               </div>
-              <div className="p-3 rounded-lg" style={{ backgroundColor: 'rgba(0,212,160,0.08)', border: '1px solid rgba(0,212,160,0.15)' }}>
+              <div className="p-3 rounded-lg" style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--primary) 15%, transparent)' }}>
                 <p className="text-sm font-bold" style={{ color: 'var(--primary)' }}>Total: {cur()} {fmt(form.quantity * form.unitPrice, moneyPlaces())}</p>
               </div>
             </div>
             <div className="px-6 py-4 border-t flex gap-3 justify-end" style={{ borderColor: 'var(--border)' }}>
               <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
               <FormProblem msg={problems.p0} />
-              <button onClick={handleSave} className="px-4 py-2 rounded-xl text-sm font-bold" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+              <button onClick={handleSave} className="btn-primary px-4 py-2 rounded-xl text-sm font-bold">
                 {editId ? 'Save changes' : 'Record income'}
               </button>
             </div>
@@ -332,7 +332,7 @@ export default function OtherIncomeContent() {
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Carwash, tyre services, mechanical work and other non-fuel revenue</p>
         </div>
         {can('dry_sale.record') && (
-          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+          <button onClick={openAdd} className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium">
             <Icon name="PlusIcon" size={16} />Record income
           </button>
         )}
@@ -343,7 +343,7 @@ export default function OtherIncomeContent() {
         {byCategory.map(c => (
           <div key={c.cat} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${categoryColors[c.cat]}20` }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${categoryColors[c.cat]} 13%, transparent)` }}>
                 <Icon name={c.cat === 'Carwash' ? 'SparklesIcon' : c.cat === 'Tyre Services' ? 'WrenchScrewdriverIcon' : c.cat === 'Mechanical' ? 'WrenchIcon' : 'CurrencyDollarIcon'} size={16} style={{ color: categoryColors[c.cat] } as React.CSSProperties} />
               </div>
               <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{c.cat}</span>
@@ -363,7 +363,7 @@ export default function OtherIncomeContent() {
           ))}
         </div>
         {isSiteManager && assignedSite ? (
-          <span className="px-3 py-1.5 rounded-lg text-sm font-semibold" style={{ background: 'rgba(96,165,250,0.1)', color: 'rgb(96,165,250)', border: '1px solid rgba(96,165,250,0.2)' }}>
+          <span className="px-3 py-1.5 rounded-lg text-sm font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
             📍 {assignedSite}
           </span>
         ) : (
@@ -401,11 +401,11 @@ export default function OtherIncomeContent() {
                   <td className="px-4 py-3 text-xs text-foreground whitespace-nowrap">{item.site}</td>
                   <td className="px-4 py-3 text-xs font-medium text-foreground">{item.service}</td>
                   <td className="px-4 py-3">
-                    <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: `${categoryColors[item.category]}20`, color: categoryColors[item.category] }}>{item.category}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: `color-mix(in srgb, ${categoryColors[item.category]} 13%, transparent)`, color: categoryColors[item.category] }}>{item.category}</span>
                   </td>
                   <td className="px-4 py-3 text-xs font-mono-nums text-foreground">{item.quantity}</td>
                   <td className="px-4 py-3 text-xs font-mono-nums text-foreground">{fmt(item.unitPrice)}</td>
-                  <td className="px-4 py-3 text-xs font-mono-nums font-bold" style={{ color: '#22c55e' }}>{cur()} {fmt(item.total, moneyPlaces())}</td>
+                  <td className="px-4 py-3 text-xs font-mono-nums font-bold" style={{ color: 'var(--success)' }}>{cur()} {fmt(item.total, moneyPlaces())}</td>
                   <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.paymentMethod}</td>
                   <td className="px-4 py-3 text-xs text-foreground">{item.attendant}</td>
                   <td className="px-4 py-3">
@@ -414,7 +414,7 @@ export default function OtherIncomeContent() {
                         <Icon name="PencilSquareIcon" size={13} style={{ color: 'var(--primary)' } as React.CSSProperties} />
                       </button>)}
                       {can('dry_sale.record') && (<button onClick={() => handleDelete(item.id)} className="p-1.5 rounded-lg hover:bg-muted" aria-label="Delete" title="Delete">
-                        <Icon name="TrashIcon" size={13} style={{ color: '#ef4444' } as React.CSSProperties} />
+                        <Icon name="TrashIcon" size={13} style={{ color: 'var(--danger)' } as React.CSSProperties} />
                       </button>)}
                     </div>
                   </td>
@@ -428,7 +428,7 @@ export default function OtherIncomeContent() {
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
                   <td colSpan={6} className="px-4 py-3 text-xs font-bold text-foreground">Total revenue</td>
-                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#22c55e' }}>{cur()} {fmt(totalRevenue, moneyPlaces())}</td>
+                  <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: 'var(--success)' }}>{cur()} {fmt(totalRevenue, moneyPlaces())}</td>
                   <td colSpan={3} />
                 </tr>
               </tfoot>
