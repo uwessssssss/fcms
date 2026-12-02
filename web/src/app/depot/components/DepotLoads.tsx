@@ -154,6 +154,13 @@ export default function DepotLoads({ depotId, refresh, focus }: {
         </p>
       )}
 
+      {/* Outside the table: centred across eleven columns, it sat off-screen on a phone. */}
+      {loaded && shown.length === 0 ? (
+        <p className="px-3 pb-4 text-xs" style={{ color: 'var(--muted-foreground)' }} data-loads-empty="">
+          No loads {shift ? 'in that shift' : from === today && to === today ? 'today yet' : 'in this period'}.
+          {from === today && to === today && !shift ? ' Pick 7 or 30 days to see recent ones.' : ''}
+        </p>
+      ) : (
       <table className="w-full text-xs">
         <thead>
           <tr style={{ color: 'var(--muted-foreground)' }}>
@@ -180,11 +187,6 @@ export default function DepotLoads({ depotId, refresh, focus }: {
               </tr>
             );
           })}
-          {loaded && shown.length === 0 && (
-            <tr><td colSpan={HEADERS.length} className="p-6 text-center" style={{ color: 'var(--muted-foreground)' }}>
-              No loads {shift ? 'in that shift' : from === today && to === today ? 'today yet' : 'in this period'}.
-            </td></tr>
-          )}
           {shown.length > 1 && (
             <tr className="border-t font-semibold" style={{ borderColor: 'var(--border)' }} data-load-totals="">
               <td className="p-3" colSpan={5}>
@@ -202,6 +204,7 @@ export default function DepotLoads({ depotId, refresh, focus }: {
           )}
         </tbody>
       </table>
+      )}
       {more}
 
       {open && (
