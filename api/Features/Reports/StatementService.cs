@@ -251,7 +251,7 @@ public sealed class StatementService
               LEFT JOIN shift sh ON sh.id = d.shift_id
               LEFT JOIN staff st ON st.id = d.recorded_by
              WHERE (@site::uuid IS NULL OR d.site_id = @site)
-               AND COALESCE(sh.business_date, fn_business_date(t.site_id, d.captured_at)) BETWEEN @from AND @to
+               AND d.captured_at >= @from::date - 3 AND d.captured_at < @to::date + 4 AND COALESCE(sh.business_date, fn_business_date(t.site_id, d.captured_at)) BETWEEN @from AND @to
              ORDER BY d.captured_at DESC
             """,
             [C("date", "Date", "date"), C("tank", "Tank"), C("product", "Product"),
@@ -369,7 +369,7 @@ public sealed class StatementService
               LEFT JOIN dip_reading db ON db.id = dl.dip_before_id
               LEFT JOIN dip_reading da ON da.id = dl.dip_after_id
              WHERE (@site::uuid IS NULL OR d.site_id = @site)
-               AND fn_business_date(d.site_id, COALESCE(d.decant_ended_at, d.arrived_at)) BETWEEN @from AND @to
+               AND COALESCE(d.decant_ended_at, d.arrived_at) >= @from::date - 3 AND COALESCE(d.decant_ended_at, d.arrived_at) < @to::date + 4 AND fn_business_date(d.site_id, COALESCE(d.decant_ended_at, d.arrived_at)) BETWEEN @from AND @to
              ORDER BY COALESCE(d.decant_ended_at, d.arrived_at) DESC
             """,
             [C("date", "Date", "date"), C("note", "Note", "figure"), C("supplier", "Supplier"),
@@ -455,7 +455,7 @@ public sealed class StatementService
               JOIN credit_customer c ON c.id = cs.customer_id
               JOIN product p ON p.id = cs.product_id
               LEFT JOIN credit_vehicle v ON v.id = cs.vehicle_id
-             WHERE (@site::uuid IS NULL OR cs.site_id = @site) AND fn_business_date(cs.site_id, cs.recorded_at) BETWEEN @from AND @to
+             WHERE (@site::uuid IS NULL OR cs.site_id = @site) AND cs.recorded_at >= @from::date - 3 AND cs.recorded_at < @to::date + 4 AND fn_business_date(cs.site_id, cs.recorded_at) BETWEEN @from AND @to
              ORDER BY cs.recorded_at DESC
             """,
             [C("date", "Date", "date"), C("customer", "Customer"),
@@ -480,7 +480,7 @@ public sealed class StatementService
               FROM credit_payment cp
               JOIN credit_customer c ON c.id = cp.customer_id
               LEFT JOIN staff st ON st.id = cp.received_by
-             WHERE fn_business_date(COALESCE(c.site_id, (SELECT h.id FROM site h WHERE h.tenant_id = c.tenant_id ORDER BY (h.kind = 'HEAD_OFFICE') DESC, h.created_at LIMIT 1)), cp.received_at) BETWEEN @from AND @to
+             WHERE cp.received_at >= @from::date - 3 AND cp.received_at < @to::date + 4 AND fn_business_date(COALESCE(c.site_id, (SELECT h.id FROM site h WHERE h.tenant_id = c.tenant_id ORDER BY (h.kind = 'HEAD_OFFICE') DESC, h.created_at LIMIT 1)), cp.received_at) BETWEEN @from AND @to
              ORDER BY cp.received_at DESC
             """,
             [C("date", "Date", "date"), C("customer", "Customer"),
@@ -587,7 +587,7 @@ public sealed class StatementService
                    pc.status::text AS "status"
               FROM price_change pc
               JOIN product p ON p.id = pc.product_id
-             WHERE (@site::uuid IS NULL OR pc.site_id = @site) AND fn_business_date(pc.site_id, pc.effective_from) BETWEEN @from AND @to
+             WHERE (@site::uuid IS NULL OR pc.site_id = @site) AND pc.effective_from >= @from::date - 3 AND pc.effective_from < @to::date + 4 AND fn_business_date(pc.site_id, pc.effective_from) BETWEEN @from AND @to
              ORDER BY pc.effective_from DESC
             """,
             [C("date", "Date", "date"), C("product", "Product"),
@@ -643,7 +643,7 @@ public sealed class StatementService
               FROM bulk_sale bs
               JOIN product p ON p.id = bs.product_id
               LEFT JOIN credit_customer c ON c.id = bs.customer_id
-             WHERE (@site::uuid IS NULL OR bs.site_id = @site) AND fn_business_date(bs.site_id, bs.loaded_at) BETWEEN @from AND @to
+             WHERE (@site::uuid IS NULL OR bs.site_id = @site) AND bs.loaded_at >= @from::date - 3 AND bs.loaded_at < @to::date + 4 AND fn_business_date(bs.site_id, bs.loaded_at) BETWEEN @from AND @to
              ORDER BY bs.loaded_at DESC
             """,
             [C("date", "Date", "date"), C("invoice", "Invoice", "figure"),
@@ -685,7 +685,7 @@ public sealed class StatementService
               SELECT fn_business_date(cs.site_id, cs.recorded_at) AS d, SUM(cs.amount) AS amount
                 FROM credit_sale cs
                WHERE (@site::uuid IS NULL OR cs.site_id = @site)
-                 AND fn_business_date(cs.site_id, cs.recorded_at) BETWEEN @from AND @to
+                 AND cs.recorded_at >= @from::date - 3 AND cs.recorded_at < @to::date + 4 AND fn_business_date(cs.site_id, cs.recorded_at) BETWEEN @from AND @to
                GROUP BY fn_business_date(cs.site_id, cs.recorded_at)
             ),
             disc AS (
@@ -763,7 +763,7 @@ public sealed class StatementService
                    e.resolution AS "resolution"
               FROM exception_flag e
               LEFT JOIN staff st ON st.id = e.resolved_by
-             WHERE (@site::uuid IS NULL OR e.site_id = @site) AND fn_business_date(e.site_id, e.raised_at) BETWEEN @from AND @to
+             WHERE (@site::uuid IS NULL OR e.site_id = @site) AND e.raised_at >= @from::date - 3 AND e.raised_at < @to::date + 4 AND fn_business_date(e.site_id, e.raised_at) BETWEEN @from AND @to
              ORDER BY e.raised_at DESC
             """,
             [C("date", "Date", "date"), C("kind", "Kind"), C("level", "Level", "pill"),

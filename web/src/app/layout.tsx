@@ -4,6 +4,7 @@ import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import '../styles/tailwind.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { headers } from 'next/headers';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -19,9 +20,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // Reading the request makes every page render per request, so each carries
+  // the nonce of its own content security policy (src/middleware.ts). A page
+  // built ahead of time would carry none, and its scripts would be refused.
+  await headers();
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className={GeistSans.className}>

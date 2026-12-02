@@ -17,6 +17,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const BASE = (process.env.BASE || 'http://localhost:3000').replace(/\/$/, '');
 const PASSWORD = process.env.PASSWORD || 'Demo-2026!';
 const OUT = process.env.OUT || 'out-interact';
+const API = (process.env.API || 'http://localhost:5000').replace(/\/$/, '');
 fs.mkdirSync(OUT, { recursive: true });
 const sql = (q) => execFileSync('psql', ['-d', process.env.PGDATABASE || 'fcms', '-X', '-At', '-c', q],
   { encoding: 'utf8', env: { ...process.env, PGTZ: 'Africa/Kampala' } }).trim();
@@ -606,6 +607,34 @@ try {
         check('a depot load on a customer statement opens the load', page.url().includes('/depot?load='), page.url().replace(BASE, ''));
       } else check('a depot load on a customer statement opens the load', false, `no depot line from ${from}`);
     }
+    await ctx.close();
+  }
+
+  // ---- the session: script cannot read it, another site cannot use it ------------
+  {
+    const { ctx, page } = await signIn('HO01', '10.70.0.11');
+    const res = await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await settle(page);
+    const cookie = (await ctx.cookies()).find((c) => c.name === 'fcms_session');
+    check('the session is a cookie script cannot read (HttpOnly, SameSite Strict)',
+      !!cookie && cookie.httpOnly && cookie.sameSite === 'Strict', cookie ? `httpOnly ${cookie.httpOnly}, sameSite ${cookie.sameSite}` : 'no cookie');
+    const stored = await page.evaluate(() => [...Object.keys(sessionStorage), ...Object.keys(localStorage)]
+      .filter((k) => /token|session/i.test(k) || /^ey[A-Za-z0-9_-]+\./.test(sessionStorage.getItem(k) ?? localStorage.getItem(k) ?? '')));
+    check('the page keeps no token in storage', stored.length === 0, stored.join(', '));
+    const csp = res?.headers()['content-security-policy'] ?? '';
+    check('pages carry a content security policy with a fresh nonce for scripts',
+      /script-src [^;]*'nonce-[^']+'/.test(csp) && /'strict-dynamic'/.test(csp) && !/script-src[^;]*'unsafe-inline'/.test(csp), csp.slice(0, 140));
+    const res2 = await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    const n1 = /'nonce-([^']+)'/.exec(csp)?.[1], n2 = /'nonce-([^']+)'/.exec(res2?.headers()['content-security-policy'] ?? '')?.[1];
+    check('the nonce changes on every page', !!n1 && !!n2 && n1 !== n2);
+    // A forged change: the cookie (as a page on another site could make the browser
+    // send it) without the app's own header. Refused before it reaches anything.
+    const forged = await fetch(`${API}/api/auth/logout`, { method: 'POST', headers: { Cookie: `fcms_session=${cookie?.value}`, 'X-Forwarded-For': '10.70.0.11' } });
+    const fj = await forged.json().catch(() => ({}));
+    check('a change sent with the cookie but not from the app is refused (CSRF)', forged.status === 403 && fj.code === 'CROSS_SITE_REQUEST', `${forged.status} ${fj.code ?? ''}`);
+    // ...and the app itself still works: the session is still good after the forgery.
+    await go(page, '/credit-customers');
+    check('the app\'s own requests still go through', await page.locator('main').getByText(/credit/i).first().count() > 0 && !/sign-up-login-screen/.test(page.url()), page.url().replace(BASE, ''));
     await ctx.close();
   }
 

@@ -1,7 +1,7 @@
 'use client';
 import { setWorkingSite } from '@/lib/workingSite';
 import { setCurrency } from '@/lib/currency';
-import { api, ApiError, setToken, SESSION_ENDED_EVENT } from '@/lib/api';
+import { api, ApiError, setSignedIn, SESSION_ENDED_EVENT } from '@/lib/api';
 import { isCompanyWide } from '@/lib/roles';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
@@ -123,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // have -- a forecourt with patchy signal must not sign people out.
         if (e instanceof ApiError && e.status === 401) {
           setUser(null);
-          setToken(null);
+          setSignedIn(false);
           try {
             localStorage.removeItem(STORAGE_KEY);
           } catch {
@@ -205,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCurrency(null);      // and comes with their own company's currency
     void api.post<unknown>('/api/auth/logout', {}).catch(() => undefined);
     setUser(null);
-    setToken(null);
+    setSignedIn(false);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {

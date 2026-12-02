@@ -46,7 +46,11 @@ if (typeof window !== "undefined") {
   );
 }
 
-const TOKEN_KEY = "fcms_token";
+// The session itself is an HttpOnly cookie the API sets at sign-in: script on
+// this page cannot read it, so a cross-site-scripting bug cannot carry it off.
+// All the page keeps is this flag, which grants nothing -- it only says whether
+// to show the app or the sign-in screen. The server decides on every request.
+const SIGNED_IN_KEY = "fcms_signed_in";
 
 export class ApiError extends Error {
   constructor(
@@ -69,15 +73,15 @@ export class ApiError extends Error {
 /** Raised on window when the API says the session is gone (401). */
 export const SESSION_ENDED_EVENT = "fcms:session-ended";
 
-export function setToken(token: string | null): void {
+export function setSignedIn(on: boolean): void {
   if (typeof window === "undefined") return;
-  if (token) sessionStorage.setItem(TOKEN_KEY, token);
-  else sessionStorage.removeItem(TOKEN_KEY);
+  if (on) sessionStorage.setItem(SIGNED_IN_KEY, "1");
+  else sessionStorage.removeItem(SIGNED_IN_KEY);
 }
 
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return sessionStorage.getItem(TOKEN_KEY);
+export function isSignedIn(): boolean {
+  if (typeof window === "undefined") return false;
+  return sessionStorage.getItem(SIGNED_IN_KEY) === "1";
 }
 
 interface RequestOptions {
@@ -130,14 +134,15 @@ async function request<T>(
   body?: unknown,
   opts: RequestOptions = {},
 ): Promise<T> {
-  const token = getToken();
+  const signedIn = isSignedIn();
 
-  const headers: Record<string, string> = { Accept: "application/json" };
+  // The web app's own header: the API refuses a cookie-signed change without
+  // it, which is what stops another site forging one (CSRF).
+  const headers: Record<string, string> = { Accept: "application/json", "X-FCMS-Client": "web" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (token) headers["Authorization"] = `Bearer ${token}`;
   // Head office's working site (lib/workingSite). Ignored for station staff.
   const site = getWorkingSite();
-  if (token && site) headers["X-Site-Id"] = site;
+  if (signedIn && site) headers["X-Site-Id"] = site;
   const key = opts.idempotencyKey ?? (opts.submission ? submissionKey(opts.submission) : undefined);
   if (key) headers["Idempotency-Key"] = key;
 
@@ -147,6 +152,8 @@ async function request<T>(
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      // Send and accept the session cookie (the API may be on another port).
+      credentials: "include",
       signal: opts.signal,
     });
   } catch {
@@ -193,7 +200,7 @@ async function request<T>(
     }
 
     if (res.status === 401) {
-      setToken(null);
+      setSignedIn(false);
       // Tell the app, once, so it can sign the person out and take them to
       // sign-in. Without it every screen just showed this message and stayed.
       // (Audit Nov 2026, W4.)

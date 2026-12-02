@@ -235,9 +235,15 @@ public static class AuthEndpoints
 
         g.MapPost("/login", async (LoginRequest req, AuthService svc, HttpContext ctx,
                                    CancellationToken ct) =>
-            Results.Ok(await svc.LoginAsync(req,
+        {
+            var res = await svc.LoginAsync(req,
                 ctx.Connection.RemoteIpAddress?.ToString(),
-                ctx.Request.Headers.UserAgent.ToString(), ct)))
+                ctx.Request.Headers.UserAgent.ToString(), ct);
+            AuthCookie.Set(ctx, res.Token, res.ExpiresAt);
+            // The web app keeps no token: its session is the HttpOnly cookie.
+            // Other callers (scripts, integrations, tests) still get one.
+            return Results.Ok(AuthCookie.IsWebApp(ctx) ? res with { Token = "" } : res);
+        })
          .AllowAnonymous()          // the one way in without a token (fallback policy, A2)
          .RequireRateLimiting("login");
 
@@ -251,9 +257,10 @@ public static class AuthEndpoints
           // password: limited like sign-in.
           .RequireRateLimiting("login");
 
-        g.MapPost("/logout", async (AuthService svc, CancellationToken ct) =>
+        g.MapPost("/logout", async (AuthService svc, HttpContext ctx, CancellationToken ct) =>
         {
             await svc.LogoutAsync(ct);
+            AuthCookie.Clear(ctx);
             return Results.Ok(new { signedOut = true });
         }).RequireAuthorization();
 
@@ -275,4 +282,37 @@ public static class AuthEndpoints
             });
         }).RequireAuthorization();
     }
+}
+
+
+/// <summary>
+/// The web app's session cookie: HttpOnly (script cannot read it), SameSite
+/// Strict (another site's page cannot make the browser send it on a link or a
+/// form), Secure over HTTPS, and gone when the token expires.
+/// </summary>
+public static class AuthCookie
+{
+    public const string Name = "fcms_session";
+    public const string ItemKey = "fcms.auth.cookie";
+    /// <summary>The header only the FCMS web app sends; required on a cookie-signed change (CSRF).</summary>
+    public const string ClientHeader = "X-FCMS-Client";
+    public const string ClientValue = "web";
+
+    public static bool IsWebApp(HttpContext ctx) => ctx.Request.Headers[ClientHeader] == ClientValue;
+
+    public static void Set(HttpContext ctx, string token, DateTime expiresAt) =>
+        ctx.Response.Cookies.Append(Name, token, Options(ctx, expiresAt));
+
+    public static void Clear(HttpContext ctx) =>
+        ctx.Response.Cookies.Append(Name, "", Options(ctx, DateTime.UnixEpoch));
+
+    private static CookieOptions Options(HttpContext ctx, DateTime expiresAt) => new()
+    {
+        HttpOnly = true,
+        SameSite = SameSiteMode.Strict,
+        Secure = ctx.Request.IsHttps,
+        Path = "/",
+        Expires = DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc),   // converts implicitly
+        IsEssential = true,
+    };
 }

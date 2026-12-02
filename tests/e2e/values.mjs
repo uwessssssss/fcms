@@ -112,7 +112,7 @@ await settle();
   const db14 = Number(sql(`SELECT count(*) FROM shift WHERE state <> 'OPEN' AND business_date > (now() AT TIME ZONE 'Africa/Kampala')::date - 14`));
   check('truth', 'Shift reports', 'head office sees every station\'s and depot\'s shifts', rows.length === Math.min(db14, 500), `${rows.length} on screen, ${db14} in the database`);
   // The demo ages: for the arithmetic, every shift it has.
-  const token = await page.evaluate(() => sessionStorage.getItem('fcms_token'));
+  const token = (await page.context().cookies()).find((c) => c.name === 'fcms_session')?.value;
   const all = rows.length ? rows : await (await fetch(`${API}/api/shifts/report?days=400`, { headers: { Authorization: 'Bearer ' + token, 'X-Forwarded-For': '10.30.0.1' } })).json();
   check('logic', 'Shift reports', 'rows to check', all.length > 0, `${all.length}`);
   const unbalanced = all.filter((r) => !near(Number(r.salesValue) + Number(r.shopValue),
@@ -159,7 +159,7 @@ await settle();
 // ---- A shift, opened: each attendant's statement --------------------------------
 // From the meters to the cash in hand, as the close screen shows it (730).
 {
-  const token = await page.evaluate(() => sessionStorage.getItem('fcms_token'));
+  const token = (await page.context().cookies()).find((c) => c.name === 'fcms_session')?.value;
   const get = async (u) => { const r = await fetch(`${API}${u}`, { headers: { Authorization: 'Bearer ' + token, 'X-Forwarded-For': '10.30.0.1' } }); return r.ok ? r.json() : { status: r.status }; };
   // Every shift with a shortage, and ten more.
   const ids = sql(`(SELECT DISTINCT shift_id FROM staff_shortage) UNION ALL (SELECT id FROM shift WHERE state <> 'OPEN' ORDER BY closed_at DESC LIMIT 10)`).split('\n').filter(Boolean);
@@ -266,7 +266,7 @@ await settle();
   check('logic', 'Books', 'every journal: debits = credits (database)', unbalanced === '0', `${unbalanced} unbalanced`);
 
   {
-    const token = await page.evaluate(() => sessionStorage.getItem('fcms_token'));
+    const token = (await page.context().cookies()).find((c) => c.name === 'fcms_session')?.value;
     for (const url of ['/api/books/trial-balance', '/api/books/balance-sheet', '/api/books/years/2025/close']) {
       const r = await fetch(`${API}${url}`, { method: url.endsWith('close') ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token, 'X-Forwarded-For': '10.30.0.2' } });
       check('logic', 'Books', `${url} is gone`, r.status === 404 || r.status === 405, `${r.status}`);

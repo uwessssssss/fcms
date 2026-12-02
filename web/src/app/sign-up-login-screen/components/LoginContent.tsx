@@ -1,6 +1,6 @@
 'use client';
 import { setCurrency, cur } from '@/lib/currency';
-import { api, ApiError, setToken } from '@/lib/api';
+import { api, ApiError, setSignedIn } from '@/lib/api';
 import { isCompanyWide } from '@/lib/roles';
 import type { LoginResponse } from '@/types/api';
 import React, { useState, useEffect } from 'react';
@@ -66,7 +66,8 @@ export default function LoginContent() {
         password: data.password,
       });
 
-      setToken(res.token);
+      // The session is the HttpOnly cookie the API just set; nothing to keep.
+      setSignedIn(true);
       // The company's currency, before any screen draws money.
       try {
         const me = await api.get<{ currency?: string }>('/api/auth/me');

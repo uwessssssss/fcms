@@ -131,6 +131,8 @@ MIGRATIONS=(
   920_site_clock.sql                # a time is read on the clock of the site where it happened
   930_payment_links.sql             # a customer payment opens its own page
   940_depot_tolerance.sql           # a depot has stock limits of its own, set by head office
+  950_stock_check_locks_tank.sql    # two loads from one tank at once cannot take it below zero
+  960_time_indexes.sql              # the lists narrow by time through an index, then test the day
 )
 
 ensure_ledger() {

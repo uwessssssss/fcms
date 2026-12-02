@@ -342,7 +342,7 @@ public sealed class AccountsService
               SELECT bs.amount, bs.litres, bs.unit_cost
                 FROM bulk_sale bs
                WHERE (@site::uuid IS NULL OR bs.site_id = @site)
-                 AND fn_business_date(bs.site_id, bs.loaded_at) BETWEEN @from AND @to
+                 AND bs.loaded_at >= @from::date - 3 AND bs.loaded_at < @to::date + 4 AND fn_business_date(bs.site_id, bs.loaded_at) BETWEEN @from AND @to
             )
             -- Each tank-day at its moving average as that day ended (380), the
             -- same basis as the depot-against-station report. This costed the
@@ -432,7 +432,7 @@ public sealed class AccountsService
                  JOIN staff st ON st.id = sr.staff_id
                 WHERE (@site::uuid IS NULL OR st.site_id = @site)
                   AND sr.method <> 'WRITE_OFF'
-                  AND fn_business_date(st.site_id, sr.recovered_at) BETWEEN @from AND @to)
+                  AND sr.recovered_at >= @from::date - 3 AND sr.recovered_at < @to::date + 4 AND fn_business_date(st.site_id, sr.recovered_at) BETWEEN @from AND @to)
                                                                        AS ShortagesRecovered,
               (SELECT COALESCE(SUM(dg.amount), 0) FROM discount_grant dg
                  JOIN shift s ON s.id = dg.shift_id

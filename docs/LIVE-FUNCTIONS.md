@@ -50,6 +50,7 @@ copies it -- never an older copy.
 | `fn_transfer_stock` | function | `540_cost_includes_opening_stock.sql` | 2 |
 | `trg_credential_revoke_rule` | function | `510_app_can_delete.sql` | 2 |
 | `trg_credit_allowed` | function | `480_credit_trigger_per_table.sql` | 2 |
+| `trg_fuel_stock_not_negative` | function | `950_stock_check_locks_tank.sql` | 2 |
 | `trg_gl_shift` | function | `650_security_hardening.sql` | 2 |
 | `trg_staff_appointment_rule` | function | `290_platform_and_grants.sql` | 2 |
 | `v_cash_position` | view | `360_cash_accountability.sql` | 2 |
@@ -138,7 +139,6 @@ copies it -- never an older copy.
 | `trg_disposition_balances` | function | `050_fuel_ledger.sql` | 1 |
 | `trg_dry_no_negative_stock` | function | `045_dry_stock.sql` | 1 |
 | `trg_dry_sale_totals` | function | `045_dry_stock.sql` | 1 |
-| `trg_fuel_stock_not_negative` | function | `130_depot_and_transfers.sql` | 1 |
 | `trg_gl_account_keeps_meaning` | function | `650_security_hardening.sql` | 1 |
 | `trg_gl_balanced` | function | `610_general_ledger.sql` | 1 |
 | `trg_gl_immutable` | function | `610_general_ledger.sql` | 1 |

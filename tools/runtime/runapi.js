@@ -111,16 +111,25 @@ const attempt = async (fn) => { try { return { ok: await fn() }; } catch (e) { r
   await api.get('/r'); global.fetch = f0;
   check('a read sends no idempotency key', !('Idempotency-Key' in hdr));
 
+  // The session is an HttpOnly cookie: every request sends it, carries the web
+  // app's own header (the API's CSRF check), and no request carries a token.
+  let init0; const f1 = global.fetch; global.fetch = async (u, i) => { init0 = i; return new Response('[]', { status: 200 }); };
+  await api.post('/w', { a: 1 }); global.fetch = f1;
+  check('a request sends the session cookie', init0.credentials === 'include', `(credentials ${init0.credentials})`);
+  check('a request carries the web app header the API checks against forgery', init0.headers['X-FCMS-Client'] === 'web');
+  check('no request carries a token script could read', !('Authorization' in init0.headers));
+  check('the page stores no token', !Object.keys(store).some((k) => /token/i.test(k)), `(stored: ${Object.keys(store).join(',')})`);
+
   // A wrong password is a 401 but not the end of a session.
-  const { setToken, getToken } = m.exports;
-  setToken('tok-1');
+  const { setSignedIn, isSignedIn } = m.exports;
+  setSignedIn(true);
   script = ['bad-password'];
   const bp = await api.post('/api/auth/login', { u: 1 }).catch((err) => ({ err }));
   check('a wrong password says so - not "your session has ended"', bp.err?.code === 'INVALID_CREDENTIALS', `(code ${bp.err?.code})`);
-  check('...and does not throw away a session', getToken() === 'tok-1');
+  check('...and does not throw away a session', isSignedIn() === true);
   script = ['expired'];
   const ex = await api.get('/api/anything').catch((err) => ({ err }));
-  check('a real 401 still ends the session', ex.err?.code === 'SESSION_ENDED' && getToken() === null, `(code ${ex.err?.code})`);
+  check('a real 401 still ends the session', ex.err?.code === 'SESSION_ENDED' && isSignedIn() === false, `(code ${ex.err?.code})`);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

@@ -298,6 +298,25 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         // same codebase.
         o.MapInboundClaims = false;
 
+        // The web app's session is an HttpOnly cookie (AuthCookie): script on
+        // the page cannot read it, so one cross-site-scripting bug no longer
+        // hands over the session. A bearer header still works for the API's
+        // other callers; it wins when both are present.
+        o.Events = new Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerEvents
+        {
+            OnMessageReceived = ctx =>
+            {
+                if (string.IsNullOrEmpty(ctx.Request.Headers.Authorization)
+                    && ctx.Request.Cookies.TryGetValue(AuthCookie.Name, out var fromCookie)
+                    && !string.IsNullOrEmpty(fromCookie))
+                {
+                    ctx.Token = fromCookie;
+                    ctx.HttpContext.Items[AuthCookie.ItemKey] = true;
+                }
+                return Task.CompletedTask;
+            },
+        };
+
         o.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -481,6 +500,27 @@ app.UseMiddleware<ErrorMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
+// A request signed in by the cookie that changes something must carry the web
+// app's own header. A page on another site can make the browser send the
+// cookie, but cannot add a custom header without a CORS preflight this API
+// refuses: so a forged "Approve" or "Record payment" goes nowhere (CSRF).
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Items.ContainsKey(AuthCookie.ItemKey)
+        && !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method)
+        && !HttpMethods.IsOptions(ctx.Request.Method)
+        && ctx.Request.Headers[AuthCookie.ClientHeader] != AuthCookie.ClientValue)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await ctx.Response.WriteAsJsonAsync(new
+        {
+            code = "CROSS_SITE_REQUEST",
+            message = "This request did not come from the FCMS web app. Sign in on the app's own page and try again.",
+        });
+        return;
+    }
+    await next();
+});
 app.UseAuthorization();
 app.UseMiddleware<SessionCheckMiddleware>();
 // TRANSACTION OUTSIDE IDEMPOTENCY, and the order matters.

@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
-import { getToken } from '@/lib/api';
+import { isSignedIn } from '@/lib/api';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -17,7 +17,7 @@ export default function AppLayout({ children, currentPath }: AppLayoutProps) {
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
-    if (!getToken()) router.replace('/sign-up-login-screen');
+    if (!isSignedIn()) router.replace('/sign-up-login-screen');
     else setReady(true);
   }, [router]);
   if (!ready) return <div className="h-screen" style={{ backgroundColor: 'var(--background)' }} />;

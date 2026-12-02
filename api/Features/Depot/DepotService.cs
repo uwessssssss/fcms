@@ -328,7 +328,7 @@ public sealed class DepotService
               JOIN staff s   ON s.id = bs.recorded_by
              -- The depot's day, not the calendar's: a load at 02:00 belongs to
              -- the night shift that began the evening before.
-             WHERE fn_business_date(bs.site_id, bs.loaded_at) BETWEEN @from AND @to
+             WHERE bs.loaded_at >= @from::date - 3 AND bs.loaded_at < @to::date + 4 AND fn_business_date(bs.site_id, bs.loaded_at) BETWEEN @from AND @to
                AND (@site::uuid IS NULL OR bs.site_id = @site)
              ORDER BY bs.loaded_at DESC
             """,
