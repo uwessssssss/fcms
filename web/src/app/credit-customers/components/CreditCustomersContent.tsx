@@ -7,7 +7,7 @@ import { useCan } from '@/lib/useCan';
 import { ApiError, api } from '@/lib/api';
 import type { AgeingRow, CustomerLedgerRow, CustomerView, StatementLineRow } from '@/types/api';
 import { useSites } from '@/lib/useSites';
-import { businessToday, monthStartOf } from '@/lib/dates';
+import { businessToday, monthStartOf, daysBefore, previousMonthOf } from '@/lib/dates';
 import { FormProblem, IssueSummary } from '@/components/ui/Issues';
 import { Checker } from '@/lib/checks';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
@@ -239,7 +239,9 @@ export default function CreditCustomersContent() {
     if (c) { linkDone.current = true; setStmtFor(c); }
   }, [askedFor, customers]);
   const [stmt, setStmt] = useState<StatementLineRow[]>([]);
-  const [stmtFrom, setStmtFrom] = useState(monthStartOf(businessToday()));
+  // The last 30 days: "this month" was a day or two long at the start of a
+  // month. A month, for the statement that goes to the customer, is one tap.
+  const [stmtFrom, setStmtFrom] = useState(daysBefore(businessToday(), 30));
   const [stmtTo, setStmtTo] = useState(businessToday());
 
   useEffect(() => {
@@ -633,9 +635,13 @@ export default function CreditCustomersContent() {
                   Every sale and payment in the period, with the running balance.
                 </p>
               </div>
-              <div className="flex gap-2">
-                <input type="date" className="input-field text-xs" value={stmtFrom} onChange={(e) => setStmtFrom(e.target.value)} />
-                <input type="date" className="input-field text-xs" value={stmtTo} onChange={(e) => setStmtTo(e.target.value)} />
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" data-stmt-period="this-month" className="px-2 py-1 rounded-lg text-xs" style={{ border: '1px solid var(--border)' }}
+                        onClick={() => { const t = businessToday(); setStmtFrom(monthStartOf(t)); setStmtTo(t); }}>This month</button>
+                <button type="button" data-stmt-period="last-month" className="px-2 py-1 rounded-lg text-xs" style={{ border: '1px solid var(--border)' }}
+                        onClick={() => { const m = previousMonthOf(businessToday()); setStmtFrom(m.from); setStmtTo(m.to); }}>Last month</button>
+                <input type="date" aria-label="Statement from" className="input-field text-xs" value={stmtFrom} onChange={(e) => setStmtFrom(e.target.value)} />
+                <input type="date" aria-label="Statement to" className="input-field text-xs" value={stmtTo} onChange={(e) => setStmtTo(e.target.value)} />
               </div>
             </div>
             <div className="overflow-x-auto">

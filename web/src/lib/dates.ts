@@ -33,3 +33,16 @@ export function localDate(now: Date = new Date()): string {
 export function monthStartOf(date: string): string {
   return date.slice(0, 8) + '01';
 }
+
+/** A date some days before another (both yyyy-mm-dd, read as calendar dates). */
+export function daysBefore(date: string, days: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** The first and last day of the month before the one a date falls in. */
+export function previousMonthOf(date: string): { from: string; to: string } {
+  const last = daysBefore(monthStartOf(date), 1);
+  return { from: monthStartOf(last), to: last };
+}

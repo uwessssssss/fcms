@@ -99,6 +99,11 @@ try {
     {
       const line = page.locator('tr[data-opens][title="Open the shift this was sold in"]').first();
       await line.waitFor({ timeout: 6000 }).catch(() => undefined);
+      if (!(await line.count())) {
+        // Nothing bought in the last 30 days: last month is one tap.
+        await page.locator('[data-stmt-period="last-month"]').click().catch(() => undefined);
+        await line.waitFor({ timeout: 6000 }).catch(() => undefined);
+      }
       if (await line.count()) {
         await line.locator('td').first().click();
         await settle(page);
