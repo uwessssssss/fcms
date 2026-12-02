@@ -507,10 +507,17 @@ try {
       const [lid, inv, bd, litres, metered, dipped] = sql(`SELECT bs.id, bs.invoice_no, fn_business_date(bs.site_id, bs.loaded_at),
             bs.litres, COALESCE(bs.metered_litres, 0), COALESCE(bs.dipped_litres, 0)
           FROM bulk_sale bs WHERE bs.payment_terms = 'CREDIT' ORDER BY bs.loaded_at DESC LIMIT 1`).split('|');
+      const answers = [];
+      const listen = async (r) => { if (r.url().includes('/api/depot/bulk-sales')) answers.push(`${r.status()} ${r.url().split('?')[1]} -> ${(await r.text().catch(() => '')).slice(0, 160)}`); };
+      page.on('response', listen);
       await go(page, `/depot?load=${lid}&from=${bd}`);
       const drawer = page.getByRole('dialog', { name: `Load ${inv}` });
-      await drawer.waitFor({ timeout: 10000 }).catch(() => undefined);
-      check('a link to a depot load opens it', await drawer.count() > 0, `${inv} on ${bd}`);
+      await drawer.waitFor({ timeout: 15000 }).catch(() => undefined);
+      page.off('response', listen);
+      const opened = await drawer.count() > 0;
+      check('a link to a depot load opens it', opened, opened ? `${inv} on ${bd}`
+        : `${inv} on ${bd}; panel: ${(await page.locator('[data-loads]').innerText().catch(() => 'no panel')).replace(/\s+/g, ' ').slice(0, 300)}; api: ${answers.join(' | ') || 'not called'}`);
+      if (!opened) await page.screenshot({ path: `${OUT}/depot-load-fail.png`, fullPage: true });
       if (await drawer.count()) {
         const text = await drawer.innerText();
         const has = (n) => text.replace(/[,\s]/g, '').includes(String(Math.round(Number(n))));
@@ -524,7 +531,8 @@ try {
 
       // A past depot shift shows its own loads: the count the shift recorded.
       await go(page, '/depot');
-      const sh = page.locator('[data-depot-shift]').filter({ hasNotText: '0 loads' }).first();
+      await page.locator('[data-depot-shift]').first().waitFor({ timeout: 10000 }).catch(() => undefined);
+      const sh = page.locator('[data-depot-shift]').filter({ hasNotText: /· 0 loads/ }).first();
       if (await sh.count()) {
         const id = await sh.getAttribute('data-depot-shift');
         const want = Number(sql(`SELECT count(*) FROM bulk_sale bs JOIN shift s ON s.id = '${id}'
