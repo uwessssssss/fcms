@@ -276,7 +276,7 @@ public sealed class StatementService
                    l.actual_litres  AS "dipped",
                    l.loss_litres    AS "difference",
                    l.loss_value     AS "at_cost"
-              FROM v_daily_stock_loss l
+              FROM fn_daily_stock_loss(@from, @to) l
              WHERE (@site::uuid IS NULL OR l.site_id = @site) AND l.business_date BETWEEN @from AND @to
              ORDER BY l.business_date DESC, l.tank_code
             """,
@@ -703,7 +703,7 @@ public sealed class StatementService
             ),
             variance AS (
               SELECT l.business_date AS d, SUM(l.loss_litres) AS litres
-                FROM v_daily_stock_loss l
+                FROM fn_daily_stock_loss(@from, @to) l
                WHERE (@site::uuid IS NULL OR l.site_id = @site) AND l.business_date BETWEEN @from AND @to
                GROUP BY l.business_date
             ),

@@ -133,6 +133,7 @@ MIGRATIONS=(
   940_depot_tolerance.sql           # a depot has stock limits of its own, set by head office
   950_stock_check_locks_tank.sql    # two loads from one tank at once cannot take it below zero
   960_time_indexes.sql              # the lists narrow by time through an index, then test the day
+  970_daily_loss_for_a_range.sql    # daily stock loss built for the days asked for, not all history
 )
 
 ensure_ledger() {

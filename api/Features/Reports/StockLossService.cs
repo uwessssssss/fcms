@@ -108,7 +108,7 @@ public sealed class StockLossService
                    received_litres AS ReceivedLitres, book_litres AS BookLitres,
                    actual_litres AS ActualLitres, loss_litres AS LossLitres,
                    loss_pct AS LossPct, loss_value AS LossValue
-              FROM v_daily_stock_loss
+              FROM fn_daily_stock_loss(@from, @to) v_daily_stock_loss
              WHERE (@site::uuid IS NULL OR site_id = @site) AND business_date BETWEEN @from AND @to
              ORDER BY business_date DESC, product_code, tank_code
             """,
@@ -165,7 +165,7 @@ public sealed class StockLossService
                      SUM(sold_litres) AS sold,
                      SUM(loss_litres) AS loss,
                      SUM(loss_value)  AS value
-                FROM v_daily_stock_loss
+                FROM fn_daily_stock_loss(@from, @to) v_daily_stock_loss
                WHERE (@site::uuid IS NULL OR site_id = @site) AND business_date BETWEEN @from AND @to
                GROUP BY product_code, business_date
             ), worst AS (

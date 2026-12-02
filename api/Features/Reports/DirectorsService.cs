@@ -123,7 +123,7 @@ public sealed class DirectorsService
             SELECT COALESCE(SUM(loss_litres), 0) AS Litres,
                    COALESCE(SUM(loss_value), 0)  AS Value,
                    COALESCE(SUM(sold_litres), 0) AS Sold
-              FROM v_daily_stock_loss
+              FROM fn_daily_stock_loss(@from, @to) v_daily_stock_loss
              WHERE business_date BETWEEN @from AND @to
                AND (@site::uuid IS NULL OR site_id = @site)
             """,

@@ -341,7 +341,10 @@ public sealed class IdempotencyHit
                 }
 
                 await conn.ExecuteAsync(new CommandDefinition(
-                    "UPDATE staff_session SET last_seen_at = now() WHERE id = @id",
+                    // At most once a minute: written on every request, inside the
+                    // request's transaction, it held the session row until the request
+                    // ended -- so one person's requests queued behind each other.
+                    "UPDATE staff_session SET last_seen_at = now() WHERE id = @id AND last_seen_at < now() - interval '1 minute'",
                     new { id = user.SessionId },
                     transaction: uow.Transaction, cancellationToken: ctx.RequestAborted));
 

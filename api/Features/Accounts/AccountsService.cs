@@ -418,7 +418,7 @@ public sealed class AccountsService
         var other = await conn.QuerySingleAsync<OtherPeriod>(new CommandDefinition(
             """
             SELECT
-              (SELECT COALESCE(SUM(loss_value), 0) FROM v_daily_stock_loss
+              (SELECT COALESCE(SUM(loss_value), 0) FROM fn_daily_stock_loss(@from, @to) v_daily_stock_loss
                 WHERE (@site::uuid IS NULL OR site_id = @site) AND business_date BETWEEN @from AND @to) AS StockLossValue,
               (SELECT COALESCE(SUM(ss.amount), 0) FROM staff_shortage ss
                  JOIN shift s ON s.id = ss.shift_id

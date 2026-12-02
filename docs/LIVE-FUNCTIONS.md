@@ -11,10 +11,10 @@ copies it -- never an older copy.
 | `fn_close_shift` | function | `790_rounding_is_not_a_shortage.sql` | 15 |
 | `v_credit_statement` | view | `930_payment_links.sql` | 8 |
 | `fn_close_depot_day` | function | `940_depot_tolerance.sql` | 6 |
+| `v_daily_stock_loss` | view | `970_daily_loss_for_a_range.sql` | 5 |
 | `fn_gl_controls` | function | `890_depot_cash_control.sql` | 4 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
 | `v_credit_sale_settlement` | view | `910_ageing_business_date.sql` | 4 |
-| `v_daily_stock_loss` | view | `780_loss_value_from_books.sql` | 4 |
 | `v_site_performance` | view | `720_depot_day_local_date.sql` | 4 |
 | `fn_ar_reconciliation` | function | `910_ageing_business_date.sql` | 3 |
 | `fn_customer_headroom` | function | `880_depot_load_billed_once.sql` | 3 |
@@ -76,6 +76,7 @@ copies it -- never an older copy.
 | `fn_customer_business_date` | function | `900_statement_business_date.sql` | 1 |
 | `fn_customer_price` | function | `600_customer_price.sql` | 1 |
 | `fn_customer_site` | function | `920_site_clock.sql` | 1 |
+| `fn_daily_stock_loss` | function | `970_daily_loss_for_a_range.sql` | 1 |
 | `fn_dip_litres` | function | `190_dips_in_litres.sql` | 1 |
 | `fn_dip_to_litres` | function | `050_fuel_ledger.sql` | 1 |
 | `fn_dry_on_hand` | function | `045_dry_stock.sql` | 1 |

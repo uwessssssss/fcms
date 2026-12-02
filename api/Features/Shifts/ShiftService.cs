@@ -784,7 +784,7 @@ public sealed class ShiftService
                       SELECT p.code,
                              COALESCE(gs.litres, 0) AS litres,
                              COALESCE(gs.value, 0)  AS value,
-                             COALESCE(gv.var, 0)    AS "varianceLitres"
+                             COALESCE((v.by_code ->> p.code)::numeric, 0) AS "varianceLitres"
                         FROM product p
                         LEFT JOIN (SELECT t.product_id, SUM(md.litres) AS litres,
                                           SUM(round(md.litres * md.unit_price, 2)) AS value
@@ -792,12 +792,7 @@ public sealed class ShiftService
                                      JOIN metered_disposition md ON md.meter_event_id = me.id AND md.kind = 'SALE'
                                      JOIN tank t ON t.id = me.tank_id
                                     WHERE me.shift_id = s.id GROUP BY t.product_id) gs ON gs.product_id = p.id
-                        LEFT JOIN (SELECT t.product_id,
-                                          SUM(fn_close_variance(d.tank_id, d.product_litres, s.closed_at, s.id)) AS var
-                                     FROM dip_reading d JOIN tank t ON t.id = d.tank_id
-                                    WHERE d.shift_id = s.id AND d.context = 'SHIFT_CLOSE' GROUP BY t.product_id) gv
-                               ON gv.product_id = p.id
-                       WHERE gs.product_id IS NOT NULL OR gv.product_id IS NOT NULL) g) AS GradesJson
+                       WHERE gs.product_id IS NOT NULL OR v.by_code ? p.code) g) AS GradesJson
               FROM shift s
               JOIN staff op ON op.id = s.opened_by
               JOIN site si ON si.id = s.site_id
@@ -829,12 +824,21 @@ public sealed class ShiftService
                   FROM money_movement m WHERE m.shift_id = s.id) cu ON true
               LEFT JOIN LATERAL (
                 -- What THIS shift lost: the change since the tank's previous close
-                -- (430), and what it is worth at the tank's average cost.
-                SELECT SUM(x.var) AS variance,
-                       SUM(round(x.var * COALESCE(fn_weighted_avg_cost(x.tank_id, s.closed_at), 0), 2)) AS value
-                  FROM (SELECT d.tank_id, fn_close_variance(d.tank_id, d.product_litres, s.closed_at, s.id) AS var
-                          FROM dip_reading d
-                         WHERE d.shift_id = s.id AND d.context = 'SHIFT_CLOSE') x) v ON true
+                -- (430), and what it is worth at the tank's average cost. Each
+                -- tank once: the totals and the per-fuel figures (by_code) come
+                -- from the same rows. Each fuel recomputed them, which was most
+                -- of the time this report took.
+                SELECT SUM(pp.var) AS variance, SUM(pp.val) AS value,
+                       COALESCE(jsonb_object_agg(pp.code, pp.var), '{}'::jsonb) AS by_code
+                  FROM (SELECT pr.code, SUM(x.var) AS var, SUM(round(x.var * x.cost, 2)) AS val
+                          FROM (SELECT d.tank_id,
+                                       fn_close_variance(d.tank_id, d.product_litres, s.closed_at, s.id) AS var,
+                                       COALESCE(fn_weighted_avg_cost(d.tank_id, s.closed_at), 0) AS cost
+                                  FROM dip_reading d
+                                 WHERE d.shift_id = s.id AND d.context = 'SHIFT_CLOSE') x
+                          JOIN tank t ON t.id = x.tank_id
+                          JOIN product pr ON pr.id = t.product_id
+                         GROUP BY pr.code) pp) v ON true
              -- A station sees its own shifts; head office and auditors every
              -- station's and depot's (or one, when asked). This read only the
              -- signed-in user's site, so head office -- whose site is the head
