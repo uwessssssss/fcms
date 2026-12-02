@@ -36,6 +36,70 @@ public sealed class CustomerView
     public string SiteName { get; set; } = "";
 }
 
+/// <summary>One customer payment, with what it paid off and where it sits in the books.</summary>
+public sealed class PaymentDetail
+{
+    public Guid Id { get; set; }
+    public Guid CustomerId { get; set; }
+    public string CustomerName { get; set; } = "";
+    public decimal Amount { get; set; }
+    public string Method { get; set; } = "";
+    public string? Reference { get; set; }
+    public string? EvidenceUrl { get; set; }
+    public string ReceivedByName { get; set; } = "";
+    public DateTime ReceivedAt { get; set; }
+    /// <summary>The station's day it belongs to (fn_customer_business_date).</summary>
+    public DateOnly BusinessDate { get; set; }
+    /// <summary>The time on the clock of the customer's site (fn_site_clock).</summary>
+    public string? Clock { get; set; }
+    /// <summary>What the customer owed just before it, and just after (the statement's running balance).</summary>
+    public decimal BalanceBefore { get; set; }
+    public decimal BalanceAfter { get; set; }
+    /// <summary>The sales it paid off, oldest first; filled from a second query.</summary>
+    public IReadOnlyList<PaymentApplied> Applied => _applied;
+    private IReadOnlyList<PaymentApplied> _applied = Array.Empty<PaymentApplied>();
+    internal void SetApplied(IReadOnlyList<PaymentApplied> rows) => _applied = rows;
+    /// <summary>Its journal lines; filled from a third query.</summary>
+    public IReadOnlyList<PaymentJournalLine> Journal => _journal;
+    private IReadOnlyList<PaymentJournalLine> _journal = Array.Empty<PaymentJournalLine>();
+    internal void SetJournal(IReadOnlyList<PaymentJournalLine> rows) => _journal = rows;
+    /// <summary>The bank statement line it was matched to; null when it is not matched.</summary>
+    public PaymentBankLine? Bank => _bank;
+    private PaymentBankLine? _bank;
+    internal void SetBank(PaymentBankLine? line) => _bank = line;
+}
+
+public sealed class PaymentApplied
+{
+    public Guid ChargeId { get; set; }
+    /// <summary>FORECOURT or DEPOT.</summary>
+    public string Source { get; set; } = "";
+    public DateOnly BusinessDate { get; set; }
+    public string? Reference { get; set; }
+    public decimal ChargeAmount { get; set; }
+    /// <summary>How much of this payment went to the charge.</summary>
+    public decimal AppliedAmount { get; set; }
+    /// <summary>The charge's own screen: its shift, or the depot load.</summary>
+    public string? Link { get; set; }
+}
+
+public sealed class PaymentJournalLine
+{
+    public string AccountCode { get; set; } = "";
+    public string AccountName { get; set; } = "";
+    public decimal Amount { get; set; }
+    public DateOnly PostingDate { get; set; }
+}
+
+public sealed class PaymentBankLine
+{
+    public DateOnly TxnDate { get; set; }
+    public string Description { get; set; } = "";
+    public string Reference { get; set; } = "";
+    public decimal Amount { get; set; }
+    public string AccountName { get; set; } = "";
+}
+
 /// <summary>Dapper target: class with settable properties. See docs/DAPPER.md.</summary>
 public sealed class CustomerLedgerRow
 {
@@ -137,6 +201,8 @@ public sealed class StatementLineRow
     public DateOnly BusinessDate { get; set; }
     /// <summary>The time of day on the clock of the site where it happened (920).</summary>
     public string? Clock { get; set; }
+    /// <summary>The sale, load or payment behind the line (930).</summary>
+    public Guid RecordId { get; set; }
 }
 
 public sealed class CreditService
@@ -482,6 +548,98 @@ public sealed class CreditService
     }
 
     /// <summary>
+    /// One payment: who paid what, how and when; the sales it paid off, oldest
+    /// first, as the account settles them (v_credit_sale_settlement pools every
+    /// receipt against the charges in order; a payment takes its place in that
+    /// queue by when it was received); its journal; and its bank line.
+    /// </summary>
+    public async Task<PaymentDetail> PaymentAsync(Guid paymentId, CancellationToken ct)
+    {
+        if (!_user.Can("report.view") && !_user.Can("credit_customer.manage"))
+            throw new DomainException("FORBIDDEN", "This needs report.view or credit_customer.manage.", 403);
+
+        var conn = await _uow.ConnectionAsync(ct);
+        var head = await conn.QuerySingleOrDefaultAsync<PaymentDetail>(new CommandDefinition(
+            """
+            SELECT cp.id AS Id, cp.customer_id AS CustomerId, c.name AS CustomerName,
+                   cp.amount AS Amount, cp.method AS Method, cp.reference AS Reference,
+                   cp.evidence_url AS EvidenceUrl, st.full_name AS ReceivedByName,
+                   cp.received_at AS ReceivedAt,
+                   fn_customer_business_date(cp.customer_id, cp.received_at) AS BusinessDate,
+                   fn_site_clock(fn_customer_site(cp.customer_id), cp.received_at) AS Clock,
+                   v.running_balance + cp.amount AS BalanceBefore,
+                   v.running_balance AS BalanceAfter
+              FROM credit_payment cp
+              JOIN credit_customer c ON c.id = cp.customer_id
+              JOIN staff st ON st.id = cp.received_by
+              JOIN v_credit_statement v ON v.record_id = cp.id
+             WHERE cp.id = @id
+            """,
+            new { id = paymentId }, transaction: _uow.Transaction, cancellationToken: ct));
+        if (head is null)
+            throw new DomainException("PAYMENT_NOT_FOUND", "There is no such payment, or it is not one this account can see.", 404);
+
+        head.SetApplied((await conn.QueryAsync<PaymentApplied>(new CommandDefinition(
+            """
+            WITH charges AS (
+              SELECT s.credit_sale_id AS id, s.source, s.voucher_no, s.amount, s.site_id, s.recorded_at,
+                     SUM(s.amount) OVER (ORDER BY s.recorded_at, s.credit_sale_id) AS billed_through
+                FROM v_credit_sale_settlement s WHERE s.customer_id = @customer
+            ), receipts AS (
+              SELECT p.id, p.amount,
+                     SUM(p.amount) OVER (ORDER BY p.received_at, p.id) AS paid_through
+                FROM credit_payment p WHERE p.customer_id = @customer
+            ), mine AS (
+              SELECT paid_through - amount AS lo, paid_through AS hi FROM receipts WHERE id = @id
+            )
+            SELECT c.id AS ChargeId, c.source AS Source,
+                   fn_business_date(c.site_id, c.recorded_at) AS BusinessDate,
+                   c.voucher_no AS Reference, c.amount AS ChargeAmount,
+                   LEAST(m.hi, c.billed_through) - GREATEST(m.lo, c.billed_through - c.amount) AS AppliedAmount,
+                   CASE c.source
+                     WHEN 'DEPOT' THEN '/depot?load=' || c.id || '&from=' || fn_business_date(c.site_id, c.recorded_at)
+                     ELSE (SELECT '/shift-closure/reports?shift=' || cs.shift_id FROM credit_sale cs WHERE cs.id = c.id)
+                   END AS Link
+              FROM charges c CROSS JOIN mine m
+             WHERE LEAST(m.hi, c.billed_through) > GREATEST(m.lo, c.billed_through - c.amount)
+             ORDER BY c.recorded_at, c.id
+            """,
+            new { id = paymentId, customer = head.CustomerId },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList());
+
+        head.SetJournal((await conn.QueryAsync<PaymentJournalLine>(new CommandDefinition(
+            """
+            SELECT a.code AS AccountCode, a.name AS AccountName, l.amount AS Amount,
+                   j.posting_date AS PostingDate
+              FROM gl_journal j
+              JOIN gl_line l    ON l.journal_id = j.id
+              JOIN gl_account a ON a.id = l.account_id
+             WHERE j.source = 'credit_payment' AND j.source_id = @id::text
+             ORDER BY l.amount DESC, a.code
+            """,
+            new { id = paymentId }, transaction: _uow.Transaction, cancellationToken: ct))).ToList());
+
+        head.SetBank(await conn.QueryFirstOrDefaultAsync<PaymentBankLine>(new CommandDefinition(
+            """
+            SELECT bl.txn_date AS TxnDate, bl.description AS Description, bl.reference AS Reference,
+                   bl.amount AS Amount, ma.name AS AccountName
+              FROM gl_journal j
+              JOIN gl_line l               ON l.journal_id = j.id
+              JOIN bank_match_book mb      ON mb.gl_line_id = l.id
+              JOIN bank_match m            ON m.id = mb.match_id AND m.undone_at IS NULL
+              JOIN bank_match_statement ms ON ms.match_id = m.id
+              JOIN bank_statement_line bl  ON bl.id = ms.line_id
+              JOIN money_account ma        ON ma.id = bl.money_account_id
+             WHERE j.source = 'credit_payment' AND j.source_id = @id::text
+             ORDER BY bl.txn_date
+             LIMIT 1
+            """,
+            new { id = paymentId }, transaction: _uow.Transaction, cancellationToken: ct)));
+
+        return head;
+    }
+
+    /// <summary>
     /// A full statement with a running balance -- the document that goes to a
     /// transporter who disputes their bill. Every line carries the voucher or
     /// payment reference that backs it, because a statement somebody cannot
@@ -502,7 +660,8 @@ public sealed class CreditService
                    vehicle AS Vehicle, litres AS Litres,
                    debit AS Debit, credit AS Credit,
                    running_balance AS RunningBalance, link AS Link,
-                   business_date AS BusinessDate, site_clock AS Clock
+                   business_date AS BusinessDate, site_clock AS Clock,
+                   record_id AS RecordId
               FROM v_credit_statement
              WHERE customer_id = @customer
                -- The station's day, as the shifts count it: a sale at 02:00 is
@@ -562,6 +721,8 @@ public static class CreditEndpoints
         g.MapGet("/ageing", async (CreditService s, CancellationToken ct) =>
             Results.Ok(await s.AgeingAsync(ct)));
 
+        g.MapGet("/payments/{id:guid}", async (Guid id, CreditService s, CancellationToken ct) =>
+            Results.Ok(await s.PaymentAsync(id, ct)));
         g.MapGet("/customers/{id:guid}/full-statement",
             async (Guid id, DateOnly? from, DateOnly? to, CreditService s,
                    CancellationToken ct) =>

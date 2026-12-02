@@ -453,7 +453,7 @@ export default function ExpensesContent() {
       </Modal>
 
       {/* Delete confirm */}
-      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Expense" size="sm">
+      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete expense" size="sm">
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Are you sure you want to delete this expense? This action cannot be undone.</p>
         <div className="flex justify-end gap-3">
           <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>

@@ -869,6 +869,54 @@ export interface StatementLineRow {
   businessDate: string;
   /** The time of day on the clock of the site where it happened. */
   clock: string | null;
+  /** The sale, load or payment behind the line. */
+  recordId: string;
+}
+
+/** One customer payment, with what it paid off and where it sits in the books. */
+export interface PaymentDetail {
+  id: string;
+  customerId: string;
+  customerName: string;
+  amount: number;
+  method: string;
+  reference: string | null;
+  evidenceUrl: string | null;
+  receivedByName: string;
+  receivedAt: string;
+  businessDate: string;
+  clock: string | null;
+  balanceBefore: number;
+  balanceAfter: number;
+  applied: PaymentApplied[];
+  journal: PaymentJournalLine[];
+  bank: PaymentBankLine | null;
+}
+
+export interface PaymentApplied {
+  chargeId: string;
+  /** FORECOURT or DEPOT */
+  source: string;
+  businessDate: string;
+  reference: string | null;
+  chargeAmount: number;
+  appliedAmount: number;
+  link: string | null;
+}
+
+export interface PaymentJournalLine {
+  accountCode: string;
+  accountName: string;
+  amount: number;
+  postingDate: string;
+}
+
+export interface PaymentBankLine {
+  txnDate: string;
+  description: string;
+  reference: string;
+  amount: number;
+  accountName: string;
 }
 
 // --- management reports --------------------------------------------------------
@@ -1021,6 +1069,9 @@ export interface ShiftSalesPoint {
 export interface PolicyRow {
   shiftVariancePct: number;
   shiftVarianceLitres: number;
+  /** The depot's own limits; null = the station's. */
+  depotVariancePct: number | null;
+  depotVarianceLitres: number | null;
   monthlyVariancePct: number;
   dipAgreementMm: number;
   waterAlarmMm: number;

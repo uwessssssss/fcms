@@ -106,6 +106,53 @@ try {
       check('a customer statement is dated by business date, line by line',
         shown.length > 0 && shown.join(',') === db.join(','), `screen ${shown.length} lines ${lo}..${hi}, database ${db.length}`);
     }
+    // A payment on the statement opens the payment: what it paid off, oldest first,
+    // as the account settles it -- the same sales, line for line, as the database.
+    {
+      const payLine = page.locator('tr[data-opens][title="Open this payment"]').first();
+      await payLine.waitFor({ timeout: 6000 }).catch(() => undefined);
+      if (await payLine.count()) {
+        await payLine.locator('td').first().click();
+        const drawer = page.locator('[data-payment]');
+        await drawer.waitFor({ timeout: 10000 }).catch(() => undefined);
+        const pid = await drawer.getAttribute('data-payment').catch(() => null);
+        check('a payment on a customer statement opens the payment', !!pid);
+        if (pid) {
+          const want = Number(sql(`WITH charges AS (
+              SELECT s.credit_sale_id AS id, s.amount, SUM(s.amount) OVER (ORDER BY s.recorded_at, s.credit_sale_id) AS bt
+                FROM v_credit_sale_settlement s WHERE s.customer_id = '${cust}'),
+            r AS (SELECT p.id, p.amount, SUM(p.amount) OVER (ORDER BY p.received_at, p.id) AS pt
+                    FROM credit_payment p WHERE p.customer_id = '${cust}')
+            SELECT count(*) FROM charges c, r WHERE r.id = '${pid}'
+               AND LEAST(r.pt, c.bt) > GREATEST(r.pt - r.amount, c.bt - c.amount)`));
+          const got = await drawer.locator('[data-payment-applied] tbody tr').count();
+          check('the payment lists the sales it paid off, as the database settles them', got === want, `screen ${got}, database ${want}`);
+          await page.screenshot({ path: `${OUT}/payment.png`, fullPage: true });
+          // A link to the payment opens it directly.
+          await go(page, `/credit-customers?customer=${cust}&payment=${pid}`);
+          await page.locator(`[data-payment="${pid}"]`).waitFor({ timeout: 10000 }).catch(() => undefined);
+          check('a link to a payment opens it', await page.locator(`[data-payment="${pid}"]`).count() > 0);
+          const sale = page.locator('[data-payment-applied] tbody tr[data-opens]').first();
+          if (await sale.count()) {
+            await sale.locator('td').first().click();
+            await settle(page);
+            check('a sale a payment paid off opens its shift or load', /\/shift-closure\/reports\?shift=|\/depot\?load=/.test(page.url()), page.url().replace(BASE, ''));
+          }
+          await go(page, `/credit-customers?customer=${cust}`);
+        }
+      } else check('a payment on a customer statement opens the payment', false, 'no payment line in the statement');
+    }
+    // The depot's own stock limits sit beside the station's, empty until head office sets them.
+    {
+      await go(page, '/administration');
+      const f = page.locator('input[data-policy="depotVarianceLitres"]');
+      await f.waitFor({ timeout: 8000 }).catch(() => undefined);
+      const ph = await f.getAttribute('placeholder').catch(() => null);
+      const db = sql(`SELECT COALESCE(depot_variance_litres::text, '') FROM tenant_policy LIMIT 1`);
+      check('head office can set the depot\'s own stock limit; empty means the station\'s', !!ph && /As the station/.test(ph) && (await f.inputValue()) === db,
+        `placeholder ${ph}, value "${await f.inputValue().catch(() => '')}", database "${db}"`);
+      await go(page, `/credit-customers?customer=${cust}`);
+    }
     // A purchase on the statement opens the shift it was sold in.
     {
       const line = page.locator('tr[data-opens][title="Open the shift this was sold in"]').first();

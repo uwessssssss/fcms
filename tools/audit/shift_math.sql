@@ -361,8 +361,11 @@ SELECT 'T2', 'tanks', 'shift ' || v.shift_id || ' tank ' || v.code,
   FROM v_calc v
   JOIN shift s ON s.id = v.shift_id JOIN tenant_policy p ON p.tenant_id = s.tenant_id
  CROSS JOIN LATERAL (SELECT
-        (abs(v.variance) > p.shift_variance_litres
-         OR (v.sold > 0 AND abs(v.variance / v.sold * 100) > p.shift_variance_pct))
+        -- a depot day by the depot's own limits when set (940)
+        (abs(v.variance) > CASE WHEN v.is_depot_day THEN COALESCE(p.depot_variance_litres, p.shift_variance_litres)
+                                ELSE p.shift_variance_litres END
+         OR (v.sold > 0 AND abs(v.variance / v.sold * 100) > CASE WHEN v.is_depot_day
+                                THEN COALESCE(p.depot_variance_pct, p.shift_variance_pct) ELSE p.shift_variance_pct END))
         -- a station's dipstick noise floor; a depot day has none (500)
         AND (v.is_depot_day OR abs(v.variance) > p.dip_noise_litres) AS outside) x
  WHERE (x.outside AND NOT EXISTS (SELECT 1 FROM exception_flag ef WHERE ef.shift_id = v.shift_id AND ef.code = 'STOCK_VARIANCE'

@@ -253,6 +253,8 @@ public sealed class CatalogueService
             """
             SELECT shift_variance_pct      AS ShiftVariancePct,
                    shift_variance_litres   AS ShiftVarianceLitres,
+                   depot_variance_pct      AS DepotVariancePct,
+                   depot_variance_litres   AS DepotVarianceLitres,
                    monthly_variance_pct    AS MonthlyVariancePct,
                    pump_test_tolerance_pct AS PumpTestTolerancePct,
                    water_alarm_mm          AS WaterAlarmMm,
@@ -276,10 +278,26 @@ public sealed class CatalogueService
             new SettingRow
             {
                 Key = "shift_variance_litres", Category = "Wet stock",
-                Label = "Shift variance floor",
-                Description = "Below this many litres a variance is ignored, "
-                    + "because on a small sale a percentage is meaningless.",
+                // A cap, not a floor: the close flags a shift that breaks either
+                // limit. Described as a floor, it read the wrong way round.
+                Label = "Most litres a shift may lose",
+                Description = "Beyond this many litres a shift is an exception, "
+                    + "whatever the percentage: on a busy day a large loss hides inside a small one.",
                 Value = p.ShiftVarianceLitres.ToString("0") + " L", Kind = "litres",
+            },
+            new SettingRow
+            {
+                Key = "depot_variance_pct", Category = "Wet stock",
+                Label = "Depot shift tolerance",
+                Description = "A depot shift, as a share of what it loaded. Empty: the station's.",
+                Value = p.DepotVariancePct is decimal dp ? dp.ToString("0.##") + "%" : "As the station", Kind = "percent",
+            },
+            new SettingRow
+            {
+                Key = "depot_variance_litres", Category = "Wet stock",
+                Label = "Most litres a depot shift may be off",
+                Description = "A depot moves tens of thousands of litres a day; its limit is its own. Empty: the station's.",
+                Value = p.DepotVarianceLitres is decimal dl ? dl.ToString("0") + " L" : "As the station", Kind = "litres",
             },
             new SettingRow
             {
@@ -317,6 +335,8 @@ public sealed class CatalogueService
     {
         public decimal ShiftVariancePct { get; set; }
         public decimal ShiftVarianceLitres { get; set; }
+        public decimal? DepotVariancePct { get; set; }
+        public decimal? DepotVarianceLitres { get; set; }
         public decimal MonthlyVariancePct { get; set; }
         public decimal PumpTestTolerancePct { get; set; }
         public decimal WaterAlarmMm { get; set; }

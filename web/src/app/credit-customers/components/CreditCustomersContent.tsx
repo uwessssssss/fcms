@@ -12,6 +12,7 @@ import { FormProblem, IssueSummary } from '@/components/ui/Issues';
 import { Checker } from '@/lib/checks';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
 import { useRouter } from 'next/navigation';
+import PaymentDrawer from './PaymentDrawer';
 import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import Icon from '@/components/ui/AppIcon';
 import Modal from '@/components/ui/Modal';
@@ -232,6 +233,10 @@ export default function CreditCustomersContent() {
   // An alert or a link names a customer: open their statement once they load.
   // Once only: closing the statement must not reopen it.
   const askedFor = useQueryParam('customer');
+  // A payment opens in a drawer of its own, over the statement when that is open.
+  const askedPayment = useQueryParam('payment');
+  const [paymentId, setPaymentId] = useState<string | null>(null);
+  useEffect(() => { if (askedPayment) setPaymentId(askedPayment); }, [askedPayment]);
   const linkDone = useRef(false);
   useEffect(() => {
     if (!askedFor || linkDone.current) return;
@@ -564,7 +569,9 @@ export default function CreditCustomersContent() {
                   const cust = customers.find(c => c.id === t.customerId);
                   return (
                     <tr key={t.id} style={{ borderBottom: i < customerTxs.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors"
-                        {...(cust ? rowOpen(() => setStmtFor(cust), `Open ${cust.name}'s statement`) : {})}>
+                        {...(t.type === 'payment'
+                          ? rowOpen(() => setPaymentId(t.id.slice(1)), 'Open this payment')
+                          : cust ? rowOpen(() => setStmtFor(cust), `Open ${cust.name}'s statement`) : {})}>
                       <td className="px-4 py-3 text-xs text-foreground">{t.date}</td>
                       <td className="px-4 py-3 text-xs font-medium text-foreground">{cust?.name ?? '—'}</td>
                       <td className="px-4 py-3">
@@ -656,7 +663,9 @@ export default function CreditCustomersContent() {
                 <tbody>
                   {stmt.map((l, i) => (
                     <tr key={`${l.at}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}
-                        {...(l.link ? rowOpen(() => router.push(l.link as string), l.kind === 'DEPOT_LOAD' ? 'Open this depot load' : 'Open the shift this was sold in') : {})}>
+                        {...(l.kind === 'PAYMENT'
+                          ? rowOpen(() => setPaymentId(l.recordId), 'Open this payment')
+                          : l.link ? rowOpen(() => router.push(l.link as string), l.kind === 'DEPOT_LOAD' ? 'Open this depot load' : 'Open the shift this was sold in') : {})}>
                       <td className="p-2 whitespace-nowrap" title="The station's day: a sale after midnight belongs to the night shift that began the day before">
                         {l.businessDate} <span style={{ color: 'var(--muted-foreground)' }}>{l.clock ?? ''}</span>
                       </td>
@@ -816,13 +825,14 @@ export default function CreditCustomersContent() {
       </Modal>
 
       {/* Delete confirm */}
-      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Remove Customer" size="sm">
+      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Remove customer" size="sm">
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Remove this credit customer? All their transaction history will remain.</p>
         <div className="flex justify-end gap-3">
           <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
           <button onClick={handleDeleteCustomer} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ backgroundColor: '#ef4444', color: '#fff' }}>Remove</button>
         </div>
       </Modal>
+      {paymentId && <PaymentDrawer paymentId={paymentId} onClose={() => setPaymentId(null)} />}
       <PartialLoadNotice missing={partial} />
     </div>
   );

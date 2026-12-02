@@ -1,5 +1,6 @@
 'use client';
 import { cur } from '@/lib/currency';
+import { useHasDepot } from '@/lib/useHasDepot';
 
 import { FormProblem, IssueSummary } from '@/components/ui/Issues';
 import { Checker, hasErrors } from '@/lib/checks';
@@ -34,6 +35,8 @@ const POLICY_FIELDS: Field[] = [
   // the close flags a shift that breaks EITHER limit. Read as a floor, it would
   // be set low to quieten noise -- and every shift would be flagged.
   ['shiftVarianceLitres', 'Most litres a shift may lose (L)', 'Beyond this it is an exception, whatever the percentage: on a busy day a large loss hides inside a small one.'],
+  ['depotVariancePct', 'Depot shift tolerance (%)', 'The same for a depot shift, as a share of what it loaded. Empty uses the station\'s.'],
+  ['depotVarianceLitres', 'Most litres a depot shift may be off (L)', 'A depot loads tens of thousands of litres a day: a meter and a dip that agree to a few hundredths of a percent still differ by more than a forecourt\'s limit. Empty uses the station\'s.'],
   ['monthlyVariancePct', 'Monthly loss tolerance (%)', 'A grade losing more than this share of what it sold is shown in red on the reports.'],
   ['maxShortageCarry', `Most an attendant may owe (${cur()})`, 'Putting someone who owes more on a nozzle raises a warning. It does not stop them working.'],
   ['meterPairToleranceLitres', 'Meters may disagree by (L)', 'Electronic against manual litres on each nozzle at a close. Beyond this the close needs a reason and goes to the manager flagged.'],
@@ -46,6 +49,9 @@ const POLICY_FIELDS: Field[] = [
   ['attendantCashCap', `Most cash carried between drops (${cur()})`, 'Attendants drop cash in the safe, witnessed, before reaching this. A drop or a cash-up bigger than this shows someone carried too much, and is flagged. 0 turns the check off.'],
   ['dipNoiseLitres', 'Dipstick noise (L)', 'A tank this close to the books is within what the stick can read, and is not raised however quiet the shift.'],
 ];
+
+// Optional: empty means the station's limit applies at the depot too.
+const DEPOT_FIELDS = new Set<keyof PolicyRow>(['depotVariancePct', 'depotVarianceLitres']);
 
 const POLICY_FLAGS: Field[] = [
   ['allowCreditSales', 'Allow credit sales', 'Fuel on account to trade customers.'],
@@ -63,6 +69,8 @@ const NOT_ENFORCED = [
 ];
 
 export default function AdministrationContent() {
+  // The depot's limits are shown only to a company that has a depot.
+  const hasDepot = useHasDepot() === true;
   // A form's problem stays beside its save button until fixed (FormProblem).
   const [problems, setProblems] = useState<Record<string, string>>({});
   const flagProblem = (k: string, m: string) => setProblems((p) => ({ ...p, [k]: m }));
@@ -202,13 +210,15 @@ export default function AdministrationContent() {
       {tab === 'policy' && policy && (
         <div className="rounded-xl border p-4 space-y-3" style={box}>
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
-            {POLICY_FIELDS.map(([key, label, help]) => (
+            {POLICY_FIELDS.filter(([key]) => hasDepot || !DEPOT_FIELDS.has(key)).map(([key, label, help]) => (
               <label key={key} className="block text-xs">
                 <span className="block font-semibold text-foreground">{label}</span>
                 <span className="block mb-1" style={{ color: 'var(--muted-foreground)' }}>{help}</span>
                 <input type="number" min={0} step="any" className="input-field w-full"
                        value={String(policy[key] ?? '')}
-                       onChange={(e) => setPolicy({ ...policy, [key]: Number(e.target.value) })} />
+                       data-policy={key}
+                       placeholder={DEPOT_FIELDS.has(key) ? `As the station: ${policy[key === 'depotVariancePct' ? 'shiftVariancePct' : 'shiftVarianceLitres']}` : undefined}
+                       onChange={(e) => setPolicy({ ...policy, [key]: e.target.value === '' && DEPOT_FIELDS.has(key) ? null : Number(e.target.value) })} />
               </label>
             ))}
           </div>

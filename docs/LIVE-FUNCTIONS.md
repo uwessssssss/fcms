@@ -9,8 +9,8 @@ copies it -- never an older copy.
 | name | kind | live in | times written |
 |---|---|---|---|
 | `fn_close_shift` | function | `790_rounding_is_not_a_shortage.sql` | 15 |
-| `v_credit_statement` | view | `920_site_clock.sql` | 7 |
-| `fn_close_depot_day` | function | `820_depot_shifts.sql` | 5 |
+| `v_credit_statement` | view | `930_payment_links.sql` | 8 |
+| `fn_close_depot_day` | function | `940_depot_tolerance.sql` | 6 |
 | `fn_gl_controls` | function | `890_depot_cash_control.sql` | 4 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
 | `v_credit_sale_settlement` | view | `910_ageing_business_date.sql` | 4 |
@@ -20,6 +20,7 @@ copies it -- never an older copy.
 | `fn_customer_headroom` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
 | `fn_gl_post_fuel_movement` | function | `810_truck_gain_or_loss.sql` | 3 |
+| `fn_gl_source_link` | function | `930_payment_links.sql` | 3 |
 | `fn_open_depot_day` | function | `820_depot_shifts.sql` | 3 |
 | `fn_record_bulk_credit` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_weighted_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 3 |
@@ -40,7 +41,6 @@ copies it -- never an older copy.
 | `fn_gl_post_banking` | function | `630_bank_reconciliation.sql` | 2 |
 | `fn_gl_post_shift` | function | `790_rounding_is_not_a_shortage.sql` | 2 |
 | `fn_gl_reverse` | function | `650_security_hardening.sql` | 2 |
-| `fn_gl_source_link` | function | `870_depot_load_links.sql` | 2 |
 | `fn_may_create_staff` | function | `290_platform_and_grants.sql` | 2 |
 | `fn_movement_sign` | function | `270_return_to_tank.sql` | 2 |
 | `fn_open_shift` | function | `830_second_shift_same_date.sql` | 2 |

@@ -602,7 +602,10 @@ public sealed class ShiftService
                         THEN round((fn_close_variance(t.id, d.product_litres, COALESCE(s.closed_at, now()), s.id))
                                    / sold.litres * 100, 4) END AS VariancePct,
                    CASE WHEN d.product_litres IS NULL THEN NULL
-                        ELSE abs(fn_close_variance(t.id, d.product_litres, COALESCE(s.closed_at, now()), s.id)) <= pol.shift_variance_litres
+                        ELSE abs(fn_close_variance(t.id, d.product_litres, COALESCE(s.closed_at, now()), s.id))
+                             <= CASE WHEN s.is_depot_day
+                                     THEN COALESCE(pol.depot_variance_litres, pol.shift_variance_litres)
+                                     ELSE pol.shift_variance_litres END
                    END AS WithinTolerance
               FROM tank t
               JOIN product pr ON pr.id = t.product_id

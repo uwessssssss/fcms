@@ -112,6 +112,9 @@ public sealed class PolicyRow
 {
     public decimal ShiftVariancePct { get; set; }
     public decimal ShiftVarianceLitres { get; set; }
+    /// <summary>The depot's own limits (940); null = the station's.</summary>
+    public decimal? DepotVariancePct { get; set; }
+    public decimal? DepotVarianceLitres { get; set; }
     public decimal MonthlyVariancePct { get; set; }
     public decimal DipAgreementMm { get; set; }
     public decimal WaterAlarmMm { get; set; }
@@ -776,6 +779,8 @@ public sealed class AdminService
             """
             SELECT shift_variance_pct AS ShiftVariancePct,
                    shift_variance_litres AS ShiftVarianceLitres,
+                   depot_variance_pct AS DepotVariancePct,
+                   depot_variance_litres AS DepotVarianceLitres,
                    monthly_variance_pct AS MonthlyVariancePct,
                    dip_agreement_mm AS DipAgreementMm,
                    water_alarm_mm AS WaterAlarmMm,
@@ -819,6 +824,14 @@ public sealed class AdminService
             throw new DomainException("IMPLAUSIBLE_TOLERANCE",
                 "The litre floor should be tens of litres, not thousands.");
 
+        // The depot's limits are optional: empty means the station's.
+        if (p.DepotVariancePct is <= 0 or > 5)
+            throw new DomainException("IMPLAUSIBLE_TOLERANCE",
+                "A depot tolerance above 5% would let a truckload disappear inside it. Set between 0.1 and 5, or leave it empty to use the station's.");
+        if (p.DepotVarianceLitres is <= 0 or > 5000)
+            throw new DomainException("IMPLAUSIBLE_TOLERANCE",
+                "A depot's litre limit is in the tens or hundreds of litres. Set up to 5,000, or leave it empty to use the station's.");
+
         if (p.DipNoiseLitres is < 0 or > 100)
             throw new DomainException("IMPLAUSIBLE_TOLERANCE",
                 "Dip noise is a few litres -- what the stick cannot read. Above 100 L it would hide real losses.");
@@ -837,6 +850,8 @@ public sealed class AdminService
                 UPDATE tenant_policy SET
                   shift_variance_pct = @ShiftVariancePct,
                   shift_variance_litres = @ShiftVarianceLitres,
+                  depot_variance_pct = @DepotVariancePct,
+                  depot_variance_litres = @DepotVarianceLitres,
                   monthly_variance_pct = @MonthlyVariancePct,
                   dip_agreement_mm = @DipAgreementMm,
                   water_alarm_mm = @WaterAlarmMm,
@@ -860,7 +875,7 @@ public sealed class AdminService
                 """,
                 new
                 {
-                    p.ShiftVariancePct, p.ShiftVarianceLitres, p.MonthlyVariancePct,
+                    p.ShiftVariancePct, p.ShiftVarianceLitres, p.DepotVariancePct, p.DepotVarianceLitres, p.MonthlyVariancePct,
                     p.DipAgreementMm, p.WaterAlarmMm, p.WaterAlarmLitres, p.AllowDipAboveChart,
                     p.MeterDivergencePct, p.MeterPairToleranceLitres, p.PumpTestTolerancePct, p.TransitLossPct,
                     p.PostDecantSettleMin, p.CashVarianceAlert, p.AttendantCashCap, p.DipNoiseLitres, p.MaxShortageCarry,

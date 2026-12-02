@@ -129,6 +129,8 @@ MIGRATIONS=(
   900_statement_business_date.sql   # a customer statement goes by the station's day
   910_ageing_business_date.sql      # credit ages, and receivables cut, by the station's day
   920_site_clock.sql                # a time is read on the clock of the site where it happened
+  930_payment_links.sql             # a customer payment opens its own page
+  940_depot_tolerance.sql           # a depot has stock limits of its own, set by head office
 )
 
 ensure_ledger() {
