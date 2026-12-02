@@ -126,6 +126,7 @@ MIGRATIONS=(
   870_depot_load_links.sql          # a depot load opens itself, from the books and statements
   880_depot_load_billed_once.sql    # a credit depot load is on the account once, not twice
   890_depot_cash_control.sql        # a cash depot load is cash taken, in the books' cash control
+  900_statement_business_date.sql   # a customer statement goes by the station's day
 )
 
 ensure_ledger() {

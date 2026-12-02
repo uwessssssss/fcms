@@ -95,6 +95,17 @@ try {
     const custName = sql(`SELECT name FROM credit_customer WHERE id = '${cust}'`);
     await go(page, `/credit-customers?customer=${cust}`);
     check('a link to a customer opens their statement', await page.getByText(`Statement - ${custName}`).count() > 0, custName);
+    // The statement is dated by the station's day, line by line (900).
+    {
+      const stmt = page.locator('table', { has: page.locator('th', { hasText: 'Reference' }) }).first();
+      await stmt.locator('tbody tr').first().waitFor({ timeout: 8000 }).catch(() => undefined);
+      const shown = (await stmt.locator('tbody tr td:first-child').allInnerTexts()).map((t) => t.trim().slice(0, 10)).filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(t));
+      const [lo, hi] = [shown[0], shown[shown.length - 1]];
+      const db = lo ? sql(`SELECT string_agg(business_date::text, ',' ORDER BY business_date, at, kind) FROM v_credit_statement
+          WHERE customer_id = '${cust}' AND business_date BETWEEN '${lo}' AND '${hi}'`).split(',') : [];
+      check('a customer statement is dated by business date, line by line',
+        shown.length > 0 && shown.join(',') === db.join(','), `screen ${shown.length} lines ${lo}..${hi}, database ${db.length}`);
+    }
     // A purchase on the statement opens the shift it was sold in.
     {
       const line = page.locator('tr[data-opens][title="Open the shift this was sold in"]').first();

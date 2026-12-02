@@ -42,6 +42,8 @@ public sealed class CustomerLedgerRow
     public string Id { get; set; } = "";
     public Guid CustomerId { get; set; }
     public DateTime At { get; set; }
+    /// <summary>The station's day it belongs to: a sale at 02:00 is the night before's.</summary>
+    public DateOnly BusinessDate { get; set; }
     public string Description { get; set; } = "";
     public decimal Litres { get; set; }
     public decimal Amount { get; set; }
@@ -131,6 +133,8 @@ public sealed class StatementLineRow
     public decimal RunningBalance { get; set; }
     /// <summary>The screen of the record behind the line (a purchase opens its shift); null when it has none.</summary>
     public string? Link { get; set; }
+    /// <summary>The station's day the line belongs to (fn_business_date): what the statement is dated and filtered by.</summary>
+    public DateOnly BusinessDate { get; set; }
 }
 
 public sealed class CreditService
@@ -169,6 +173,7 @@ public sealed class CreditService
             SELECT 'S' || cs.id::text     AS Id,
                    cs.customer_id         AS CustomerId,
                    cs.recorded_at         AS At,
+                   fn_business_date(cs.site_id, cs.recorded_at) AS BusinessDate,
                    COALESCE('Voucher ' || cs.voucher_no, 'Fuel drawn') AS Description,
                    cs.litres              AS Litres,
                    cs.amount              AS Amount,
@@ -183,6 +188,7 @@ public sealed class CreditService
             SELECT 'P' || cp.id::text     AS Id,
                    cp.customer_id         AS CustomerId,
                    cp.received_at         AS At,
+                   fn_customer_business_date(cp.customer_id, cp.received_at) AS BusinessDate,
                    COALESCE(cp.method::text || ' ' || cp.reference,
                             cp.method::text) AS Description,
                    0                      AS Litres,
@@ -192,7 +198,7 @@ public sealed class CreditService
               FROM credit_payment cp
              WHERE cp.customer_id = @customerId
 
-             ORDER BY 3 DESC
+             ORDER BY 4 DESC, 3 DESC
              LIMIT 200
             """,
             new { customerId },
@@ -493,12 +499,15 @@ public sealed class CreditService
             SELECT at AS At, kind AS Kind, reference AS Reference,
                    vehicle AS Vehicle, litres AS Litres,
                    debit AS Debit, credit AS Credit,
-                   running_balance AS RunningBalance, link AS Link
+                   running_balance AS RunningBalance, link AS Link,
+                   business_date AS BusinessDate
               FROM v_credit_statement
              WHERE customer_id = @customer
-               AND (@from::date IS NULL OR at >= @from::date)
-               AND (@to::date   IS NULL OR at <  (@to::date + 1))
-             ORDER BY at, kind
+               -- The station's day, as the shifts count it: a sale at 02:00 is
+               -- the night before's (900).
+               AND (@from::date IS NULL OR business_date >= @from::date)
+               AND (@to::date   IS NULL OR business_date <= @to::date)
+             ORDER BY business_date, at, kind
             """,
             new { customer = customerId, from, to },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();

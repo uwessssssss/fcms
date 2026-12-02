@@ -9,8 +9,8 @@ copies it -- never an older copy.
 | name | kind | live in | times written |
 |---|---|---|---|
 | `fn_close_shift` | function | `790_rounding_is_not_a_shortage.sql` | 15 |
+| `v_credit_statement` | view | `900_statement_business_date.sql` | 6 |
 | `fn_close_depot_day` | function | `820_depot_shifts.sql` | 5 |
-| `v_credit_statement` | view | `880_depot_load_billed_once.sql` | 5 |
 | `fn_gl_controls` | function | `890_depot_cash_control.sql` | 4 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
 | `v_daily_stock_loss` | view | `780_loss_value_from_books.sql` | 4 |
@@ -72,6 +72,7 @@ copies it -- never an older copy.
 | `fn_company_scope_ok` | function | `660_money_scope.sql` | 1 |
 | `fn_currency_unit` | function | `790_rounding_is_not_a_shortage.sql` | 1 |
 | `fn_current_price` | function | `042_pricing.sql` | 1 |
+| `fn_customer_business_date` | function | `900_statement_business_date.sql` | 1 |
 | `fn_customer_price` | function | `600_customer_price.sql` | 1 |
 | `fn_dip_litres` | function | `190_dips_in_litres.sql` | 1 |
 | `fn_dip_to_litres` | function | `050_fuel_ledger.sql` | 1 |

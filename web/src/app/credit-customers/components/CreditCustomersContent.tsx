@@ -86,7 +86,7 @@ function toTransaction(r: CustomerLedgerRow): CreditTransaction {
   return {
     id: r.id,
     customerId: r.customerId,
-    date: r.at.slice(0, 10),
+    date: r.businessDate,   // the station's day; slicing the timestamp gave the UTC date
     description: r.description,
     litres: r.litres,
     amount: Math.abs(r.amount),
@@ -632,7 +632,7 @@ export default function CreditCustomersContent() {
               <div>
                 <h2 className="text-base font-semibold text-foreground">Statement - {stmtFor.name}</h2>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                  Every sale and payment in the period, with the running balance.
+                  Every sale and payment in the period, with the running balance. Dated by the station's day: a sale after midnight belongs to the night shift before it.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -657,7 +657,9 @@ export default function CreditCustomersContent() {
                   {stmt.map((l, i) => (
                     <tr key={`${l.at}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}
                         {...(l.link ? rowOpen(() => router.push(l.link as string), l.kind === 'DEPOT_LOAD' ? 'Open this depot load' : 'Open the shift this was sold in') : {})}>
-                      <td className="p-2">{new Date(l.at).toLocaleDateString()}</td>
+                      <td className="p-2 whitespace-nowrap" title="The station's day: a sale after midnight belongs to the night shift that began the day before">
+                        {l.businessDate} <span style={{ color: 'var(--muted-foreground)' }}>{new Date(l.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+                      </td>
                       <td className="p-2">{l.kind.toLowerCase().replace(/_/g, ' ')}</td>
                       <td className="p-2">{l.reference}</td>
                       <td className="p-2">{l.vehicle ?? ''}</td>

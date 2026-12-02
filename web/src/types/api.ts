@@ -210,6 +210,8 @@ export interface CustomerLedgerRow {
   id: string;
   customerId: string;
   at: string;
+  /** The station's day it belongs to: a sale at 02:00 is the night before's. */
+  businessDate: string;
   description: string;
   litres: number;
   /** Negative for a payment — it reduces what is owed. */
@@ -861,6 +863,8 @@ export interface StatementLineRow {
   runningBalance: number;
   /** The screen of the record behind the line: a purchase opens its shift. */
   link: string | null;
+  /** The station's day the line belongs to: what the statement is dated and filtered by. */
+  businessDate: string;
 }
 
 // --- management reports --------------------------------------------------------
