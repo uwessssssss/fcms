@@ -286,6 +286,7 @@ try {
       await page.mouse.click(b.x + b.width * 0.7, b.y + b.height * 0.5);
       await settle(page);
       check('a day on the revenue chart opens that day\'s shifts', /\/shift-closure\/reports\?date=\d{4}-\d{2}-\d{2}/.test(page.url()), page.url().replace(BASE, ''));
+      await page.locator('[data-only-date]').waitFor({ timeout: 8000 }).catch(() => undefined);
       const note = await page.locator('[data-only-date]').count();
       check('the day is said, with a way back to every day', note > 0 && await page.getByRole('button', { name: 'Show every day' }).count() > 0);
       await page.screenshot({ path: `${OUT}/chart-day.png` });

@@ -283,9 +283,12 @@ await settle();
     // The books count a day as the station does (760): fuel sales in the profit
     // and loss for this month = what the station screens say was sold, by
     // business date. A night shift used to land in the next day's books.
-    const ops = Number(sql(`SELECT COALESCE(round(SUM(retail_revenue)), 0) FROM v_site_performance
+    // All fuel sold: the forecourts' and the depot's loads (revenue = retail +
+    // bulk). Comparing with the forecourts alone failed once the demo's depot
+    // traded: the books were right, the check was short by the depot.
+    const ops = Number(sql(`SELECT COALESCE(round(SUM(revenue)), 0) FROM v_site_performance
                              WHERE business_date BETWEEN date_trunc('month', current_date)::date AND current_date`));
-    if (ops > 0) await shows('Books', 'fuel sales in the books = the station screens\' sales, by business day', await fmtIn(ops, 0, 0));
+    if (ops > 0) await shows('Books', 'fuel sales in the books = the forecourts\' and the depot\'s sales, by business day', await fmtIn(ops, 0, 0));
     else check('logic', 'Books', 'fuel sales in the books = the station screens\' sales (nothing sold this month yet)', true);
   } else check('logic', 'Profit & loss', 'received', false);
 

@@ -269,12 +269,14 @@ async function visit(page, log, user, route, tab) {
     if (m && m.scrollWidth > m.clientWidth + 2) out.push(`the page scrolls sideways by ${m.scrollWidth - m.clientWidth}px`);
     return out;
   }).catch(() => []);
-  // Touch targets at phone width (WCAG 2.2 AA: 24 x 24 px). Measured, noted.
+  // Touch targets at phone width (WCAG 2.2 AA: 24 x 24 px).
   if ((page.viewportSize()?.width ?? 1440) <= 500) {
     const small = await page.evaluate(() => [...document.querySelectorAll('main button, main a[href], main select, main input:not([type=hidden]), main [role=button], main [data-opens]')]
       .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 24 || r.width < 24); })
       .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 20)}" ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`)).catch(() => []);
-    if (small.length) console.log(`NOTE  touch: ${user} ${route}${tab ? ' > ' + tab : ''}: ${small.length} target(s) under 24 px, e.g. ${small.slice(0, 3).join('; ')}`);
+    // A failure: the phone stylesheet promises 24 px (styles/tailwind.css).
+    if (small.length) check('touch', `${user} ${route}${tab ? ' > ' + tab : ''}: every target at least 24 px`, false,
+      `${small.length} under 24 px, e.g. ${small.slice(0, 3).join('; ')}`);
   }
   const shot = `shots/${safe(user)}__${safe(route)}${tab ? '__' + safe(tab) : ''}.png`;
   // The app scrolls inside its own panels, so a "full page" shot stopped at

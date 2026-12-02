@@ -57,7 +57,8 @@ export function useSort<T>(rows: T[], by: Record<string, (r: T) => Value>) {
       <th key={label} className={className} style={style}
           aria-sort={on ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
         <button type="button" onClick={() => choose(label)} data-sort={label}
-                className="inline-flex items-center gap-1 font-semibold hover:text-foreground"
+                /* min-h-6: 24 px, the smallest a finger hits reliably (WCAG 2.2 AA). */
+                className="inline-flex items-center gap-1 min-h-6 font-semibold hover:text-foreground"
                 title={`Sort by ${label.toLowerCase()}`}>
           {label}
           <span aria-hidden="true" style={{ opacity: on ? 1 : 0.35 }}>
