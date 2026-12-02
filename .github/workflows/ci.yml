@@ -54,6 +54,7 @@ jobs:
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/supplier_balance.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/truck_gain_loss.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/depot_shifts.sql
+          psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/depot_credit_once.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/books_dates.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/company_currency.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/rounding.sql

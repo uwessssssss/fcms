@@ -1,10 +1,10 @@
 'use client';
 import { rowOpen } from '@/lib/rowOpen';
-import { useRouter } from 'next/navigation';
+import DepotLoads, { type LoadFocus } from './DepotLoads';
 import { cur } from '@/lib/currency';
 
 import { useCan } from '@/lib/useCan';
-import { businessToday } from '@/lib/dates';
+import { businessToday, daysBefore } from '@/lib/dates';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
 import { Checker, errorCount, fieldStyle, hasErrors } from '@/lib/checks';
 import type { Issue } from '@/lib/checks';
@@ -15,7 +15,6 @@ import { useToast } from '@/components/ui/Toast';
 import { api, ApiError } from '@/lib/api';
 import type {
   BelowCostRow,
-  BulkSaleRow,
   CustomerView,
   DashboardOverview,
   DepotDayRow,
@@ -48,7 +47,6 @@ import type {
  *   as a station close.
  */
 export default function DepotContent() {
-  const router = useRouter();
   const can = useCan();
   const [partial, setPartial] = useState<string[]>([]);
   const { showToast } = useToast();
@@ -61,7 +59,9 @@ export default function DepotContent() {
   const [tanks, setTanks] = useState<TankInventoryRow[]>([]);
   const [allTanks, setAllTanks] = useState<TankInventoryRow[]>([]);
   const [customers, setCustomers] = useState<CustomerView[]>([]);
-  const [loads, setLoads] = useState<BulkSaleRow[]>([]);
+  // The loads panel re-reads when this changes; focus asks it to show a load or a shift.
+  const [loadsTick, setLoadsTick] = useState(0);
+  const [loadFocus, setLoadFocus] = useState<LoadFocus | null>(null);
   const [transfers, setTransfers] = useState<TransferRow[]>([]);
   const [belowCost, setBelowCost] = useState<BelowCostRow[]>([]);
   const [history, setHistory] = useState<DepotDayRow[]>([]);
@@ -110,11 +110,10 @@ export default function DepotContent() {
     if (!depotId) return;
     try {
       const name = depots.find((d) => d.id === depotId)?.name ?? '';
-      const [current, tk, cs, ld, tr, bc, hs] = await Promise.all([
+      const [current, tk, cs, tr, bc, hs] = await Promise.all([
         api.get<DepotDayRow | undefined>(`/api/depot/day/current?site=${depotId}`),
         api.get<TankInventoryRow[]>('/api/v1/inventory/tanks'),
         api.get<CustomerView[]>('/api/credit/customers').catch(() => { setPartial((x) => (x.includes('customers and their credit') ? x : [...x, 'customers and their credit'])); return [] as CustomerView[]; }),
-        api.get<BulkSaleRow[]>(`/api/depot/bulk-sales?from=${today}&to=${today}`),
         api.get<TransferRow[]>('/api/depot/transfers?days=7'),
         api.get<BelowCostRow[]>(`/api/depot/below-cost?from=${monthStart}&to=${today}`),
         api.get<DepotDayRow[]>(`/api/depot/day/history?site=${depotId}&days=14`),
@@ -123,7 +122,7 @@ export default function DepotContent() {
       setAllTanks(tk);
       setTanks(tk.filter((t) => t.site === name));
       setCustomers(cs);
-      setLoads(ld);
+      setLoadsTick((n) => n + 1);
       setTransfers(tr);
       setBelowCost(bc);
       setHistory(hs);
@@ -485,41 +484,7 @@ export default function DepotContent() {
       )}
 
       {/* ── WHAT HAPPENED ── */}
-      <div className="rounded-xl border overflow-x-auto" style={card}>
-        <h2 className="text-sm font-semibold text-foreground p-3">Loads today</h2>
-        <table className="w-full text-xs">
-          <thead>
-            <tr style={{ color: 'var(--muted-foreground)' }}>
-              {['Invoice', 'Customer', 'Truck', 'Grade', 'Litres', 'Basis', 'Price', 'Cost', 'Amount', 'Terms'].map((h) => (
-                <th key={h} className="text-left p-3">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {loads.map((l) => {
-              const loss = l.unitCost !== null && l.unitPrice < l.unitCost;
-              return (
-                <tr key={l.id} className="border-t" style={{ borderColor: 'var(--border)' }}
-                    {...rowOpen(() => router.push(`/credit-customers?customer=${l.customerId}`), `${l.customerName}: open their statement`)}>
-                  <td className="p-3">{l.invoiceNo}</td>
-                  <td className="p-3">{l.customerName}</td>
-                  <td className="p-3">{l.truckReg}</td>
-                  <td className="p-3">{l.productCode}</td>
-                  <td className="p-3">{fmt(l.litres)}</td>
-                  <td className="p-3">{l.basis}</td>
-                  <td className="p-3" style={{ color: loss ? '#ef4444' : 'var(--foreground)' }}>{fmt(l.unitPrice)}</td>
-                  <td className="p-3">{l.unitCost === null ? '—' : fmt(l.unitCost)}</td>
-                  <td className="p-3">{fmt(l.amount)}</td>
-                  <td className="p-3">{l.paymentTerms}</td>
-                </tr>
-              );
-            })}
-            {loads.length === 0 && (
-              <tr><td colSpan={10} className="p-6 text-center" style={{ color: 'var(--muted-foreground)' }}>No loads today.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {depotId && <DepotLoads depotId={depotId} refresh={loadsTick} focus={loadFocus} />}
 
       {belowCost.length > 0 && (
         <div className="rounded-xl border p-4 space-y-1" style={{ ...card, borderColor: '#ef4444' }}>
@@ -528,7 +493,8 @@ export default function DepotContent() {
             One load below cost can erase a month of retail margin.
           </p>
           {belowCost.map((b) => (
-            <p key={b.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+            <p key={b.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }} data-below-cost={b.id}
+               {...rowOpen(() => setLoadFocus({ kind: 'load', id: b.id, date: daysBefore(b.loadedAt.slice(0, 10), 1), n: Date.now() }), `Open load ${b.invoiceNo}`)}>
               <span className="text-foreground">{b.invoiceNo}</span> · {b.customerName} · {fmt(b.litres)} L {b.productCode}
               {' '}at {fmt(b.unitPrice)} against cost {fmt(b.unitCost)} · <span style={{ color: '#ef4444' }}>{cur()} {fmt(b.margin)}</span>
             </p>
@@ -550,7 +516,8 @@ export default function DepotContent() {
         <div className="rounded-xl border p-4 space-y-1" style={card}>
           <h2 className="text-sm font-semibold text-foreground">Recent depot shifts</h2>
           {history.map((h) => (
-            <p key={h.shiftId} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+            <p key={h.shiftId} className="text-xs" style={{ color: 'var(--muted-foreground)' }} data-depot-shift={h.shiftId}
+               {...rowOpen(() => setLoadFocus({ kind: 'shift', day: h, n: Date.now() }), `Show the loads of the ${h.label === 'NIGHT' ? 'night' : 'day'} shift of ${h.businessDate}`)}>
               <span className="text-foreground">{h.businessDate}, {h.label === 'NIGHT' ? 'night' : 'day'}</span> · {h.loads} loads · {fmt(h.litresOut)} L
               {' '}· margin <span style={{ color: h.margin < 0 ? '#ef4444' : 'var(--foreground)' }}>{cur()} {fmt(h.margin)}</span>
               {h.state !== 'OPEN' ? '' : ' · open'}

@@ -656,7 +656,7 @@ export default function CreditCustomersContent() {
                 <tbody>
                   {stmt.map((l, i) => (
                     <tr key={`${l.at}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}
-                        {...(l.link ? rowOpen(() => router.push(l.link as string), 'Open the shift this was sold in') : {})}>
+                        {...(l.link ? rowOpen(() => router.push(l.link as string), l.kind === 'DEPOT_LOAD' ? 'Open this depot load' : 'Open the shift this was sold in') : {})}>
                       <td className="p-2">{new Date(l.at).toLocaleDateString()}</td>
                       <td className="p-2">{l.kind.toLowerCase().replace(/_/g, ' ')}</td>
                       <td className="p-2">{l.reference}</td>

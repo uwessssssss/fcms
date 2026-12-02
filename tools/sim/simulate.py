@@ -59,6 +59,15 @@ PRODUCTS = {"PMS": "0c000000-0000-4000-8000-000000000001", "AGO": "0c000000-0000
 NOZZLES = {f"N{i}": f"0f000000-0000-4000-8000-00000000000{i}" for i in range(1, 10)}
 NOZZLE_PRODUCT = {n: ("PMS" if int(n[1:]) % 2 else "AGO") for n in NOZZLES}
 CUSTOMERS = ["12000000-0000-4000-8000-000000000001", "12000000-0000-4000-8000-000000000002"]
+HEAD_OFFICE = "10000000-0000-4000-8000-0000000000a1"   # Ruth Namusoke: approves any site in the company
+# The depot (db/seed/depot.sql): its site, its two big tanks, its wholesalers.
+DEPOT = "0b000000-0000-4000-8000-000000000002"
+DEPOT_TANKS = {"PMS": "0d000000-0000-4000-8000-00000000d001", "AGO": "0d000000-0000-4000-8000-00000000d002"}
+DEPOT_SAFE = {"PMS": 114000.0, "AGO": 142500.0}
+WHOLESALERS = {"12000000-0000-4000-8000-00000000d001": ("Hoima", ["UBJ 447M", "UBJ 512M"]),
+               "12000000-0000-4000-8000-00000000d002": ("Fort Portal", ["UAH 882K", "UAH 903K"]),
+               "12000000-0000-4000-8000-00000000d003": ("Mubende", ["UBD 210P"])}
+DEPOT_DRIVERS = ["Byaruhanga Peter", "Otim Charles", "Kato Ivan", "Nsubuga Paul"]
 SUPPLIERS: list[str] = []   # the seed gives suppliers fresh ids; read at start
 # (810) Who carries the fuel, and owes any shortage. Fictional names.
 TRANSPORTERS = ["Lakeside Haulage", "Rwenzori Tankers", "Kyoga Fuel Transport"]
@@ -140,7 +149,12 @@ class Sim:
                                      "price_changes", "shortages", "losses", "over_cap", "pump_tests",
                                      "bankings", "payments", "expenses", "restocks",
                                      "agreed_price_sales", "supplier_invoices", "supplier_payments",
-                                     "withdrawals", "statement_lines", "bank_charges")}
+                                     "withdrawals", "statement_lines", "bank_charges",
+                                     "depot_shifts", "depot_loads", "depot_cash_loads", "depot_below_cost",
+                                     "depot_deliveries", "depot_payments")}
+        self.dphys: dict[str, float] = {}   # product -> litres actually in the depot tank
+        self.invoice_no = 2100
+        self.depot_cash = 0.0                 # cash loads of the shift in hand, banked after the close
         self.pending_delivery: dict[str, float] = {}
         self.to_invoice: list[tuple] = []   # (delivery_id, supplier, amount, note no)
         self.to_pay: list[tuple] = []       # (invoice_id, supplier, amount, due date)
@@ -169,6 +183,10 @@ class Sim:
             self.elec[n] = float(e) if float(e) > 0 else round(self.tot[n] * 1.7 + self.rng.randint(1_000, 90_000), 2)
         for p in TANKS:
             self.physical[p] = self.book(p)
+        for p, tid in DEPOT_TANKS.items():
+            self.dphys[p] = float(self.db.one(MGR[0], f"SELECT round(fn_book_stock({q(tid)}), 3);"))
+        # Wholesale limits sized to wholesale: a load is 40-100 million.
+        self.db.run(MGR[0], "UPDATE credit_customer SET credit_limit = 400000000 WHERE code LIKE 'WHL-%';")
         SUPPLIERS[:] = [r[0] for r in self.db.run(SUP["DAY"], "SELECT id FROM supplier ORDER BY name;")]
         # (840) The company's transporters, as the deliveries screen adds them.
         for name in TRANSPORTERS:
@@ -210,8 +228,11 @@ VALUES ({q(T)}, {q(CUSTOMERS[0])}, {q(PRODUCTS['AGO'])}, {start_ago - 100}, 'Sea
                 self.morning_office(d)
             for label, open_h in (("DAY", 6.0), ("NIGHT", 18.0)):
                 self.shift(d, i, label, open_h)
+            self.depot_day(d, i)
+            dbook = {p: float(self.db.one(MGR[0], f"SELECT round(fn_book_stock({q(t)}), 1);")) for p, t in DEPOT_TANKS.items()}
             print(f"  {d}  shifts {self.stats['shifts']:4d}  PMS {self.physical['PMS']:8.0f} L  "
-                  f"AGO {self.physical['AGO']:8.0f} L  ({self.db.calls} calls)", flush=True)
+                  f"AGO {self.physical['AGO']:8.0f} L  depot PMS {self.dphys['PMS']:7.0f}/{dbook['PMS']:7.0f}  "
+                  f"AGO {self.dphys['AGO']:7.0f}/{dbook['AGO']:7.0f}  ({self.db.calls} calls)", flush=True)
 
     def price_change(self, d: dt.date) -> None:
         """A manager schedules new pump prices the evening before (OperationsService)."""
@@ -295,22 +316,23 @@ VALUES ({q(T)}, {q(c)}, {amt}, 'BANK', {q(f'EFT {d:%Y%m%d}')}, NULL, {q(mgr)});"
                         self.stats["payments"] += 1
         # Supplier invoices for yesterday's deliveries; payments as they fall
         # due (AccountsService.RecordSupplierInvoiceAsync / RecordSupplierPaymentAsync).
-        for delivery_id, supplier, amount, dn in self.to_invoice:
+        for delivery_id, supplier, amount, dn, *at in self.to_invoice:
+            inv_site = at[0] if at else SITE
             inv = self.db.one(mgr, f"""
 INSERT INTO supplier_invoice (tenant_id, site_id, supplier_id, invoice_no, invoice_date, due_date, amount, currency,
                               notes, recorded_by)
-SELECT {q(T)}, {q(SITE)}, {q(supplier)}, {q('INV-' + dn[3:])}, {q(str(y))}, {q(str(y + dt.timedelta(days=14)))},
+SELECT {q(T)}, {q(inv_site)}, {q(supplier)}, {q('INV-' + dn[3:])}, {q(str(y))}, {q(str(y + dt.timedelta(days=14)))},
        {amount}, t.base_currency, NULL, {q(mgr)} FROM tenant t WHERE t.id = {q(T)} RETURNING id;""")
             self.db.run(mgr, f"INSERT INTO supplier_invoice_delivery (invoice_id, delivery_id) VALUES ({q(inv)}, {q(delivery_id)});")
-            self.to_pay.append((inv, supplier, amount, y + dt.timedelta(days=14)))
+            self.to_pay.append((inv, supplier, amount, y + dt.timedelta(days=14), inv_site))
             self.stats["supplier_invoices"] += 1
         self.to_invoice.clear()
         for item in [x for x in self.to_pay if x[3] <= d]:
-            inv, supplier, amount, due = item
+            inv, supplier, amount, due, pay_site = item
             self.db.run(mgr, f"""
 INSERT INTO supplier_payment (tenant_id, site_id, supplier_id, invoice_id, amount, currency, method, reference,
                               paid_on, recorded_by)
-SELECT {q(T)}, {q(SITE)}, {q(supplier)}, {q(inv)}, {amount}, t.base_currency, 'BANK', {q('EFT ' + str(d))},
+SELECT {q(T)}, {q(pay_site)}, {q(supplier)}, {q(inv)}, {amount}, t.base_currency, 'BANK', {q('EFT ' + str(d))},
        {q(str(d))}, {q(mgr)} FROM tenant t WHERE t.id = {q(T)};""")
             self.bank_lines.append((d, -amount, 'OUTWARD EFT SUPPLIER', 'EFT ' + str(d)))
             self.to_pay.remove(item)
@@ -656,6 +678,183 @@ UPDATE delivery_line SET
         self.stats["deliveries"] += 1
         # The supplier bills what was loaded, at the agreed cost.
         self.to_invoice.append((delivery_id, supplier, sum(round(loaded * cost, 2) for _, loaded, cost in lines), dn))
+
+    # ---- the depot (130, 490, 820) -----------------------------------------
+    def depot_dips(self, reason: bool) -> str:
+        """Every depot tank dipped: what is there, read to within a few litres."""
+        rows = []
+        for p, tid in DEPOT_TANKS.items():
+            litres = round(self.dphys[p] + self.rng.gauss(0, 6), 1)
+            item = {"tank_id": tid, "product_litres": litres, "water_litres": 0, "dip_mm": None, "water_dip_mm": None}
+            if reason:
+                item["variance_reason"] = "Dip reading"
+            rows.append(item)
+        return q(json.dumps(rows)) + "::jsonb"
+
+    def depot_day(self, d: dt.date, i: int) -> None:
+        """The depot's day shift, and on some nights a night shift (DepotService)."""
+        mgr = MGR[0]
+        self.db.at(self.local(d, 7))
+        shift = self.db.one(mgr, f"SELECT fn_open_depot_day({q(DEPOT)}, {q(mgr)}, {self.depot_dips(False)}, NULL, 'DAY');")
+        self.stats["depot_shifts"] += 1
+        if d.weekday() in (0, 3):
+            self.depot_payments(d)
+        low = [p for p in DEPOT_TANKS if self.dphys[p] < 45000]
+        if low:
+            self.depot_delivery(d, shift, low, self.local(d, 7.5))   # before the first load: stock is checked as at each load
+        hours = sorted(self.rng.sample(range(8, 17), self.rng.choice([1, 2, 2, 2, 3])))
+        for h in hours:
+            self.depot_load(d, self.local(d, h + self.rng.random() * 0.8))
+        self.depot_close(d, shift, self.local(d, 17.5))
+        if i % 3 == 1:
+            self.db.at(self.local(d, 18.5))
+            night = self.db.one(mgr, f"SELECT fn_open_depot_day({q(DEPOT)}, {q(mgr)}, {self.depot_dips(False)}, NULL, 'NIGHT');")
+            self.stats["depot_shifts"] += 1
+            self.depot_load(d, self.local(d, 21 + self.rng.random() * 3))
+            self.depot_close(d, night, self.local(d, 29.5))   # 05:30 the next morning
+
+    def depot_close(self, d: dt.date, shift: str, when: dt.datetime) -> None:
+        """Close on dips, bank the cash loads, and the manager signs it off
+        (DepotService.CloseDayAsync, OperationsService.RecordBankingAsync,
+        ShiftService.ApproveAsync) -- a minute apart, the clock running forward."""
+        # Closed by a manager; signed off by head office. Whoever closes a shift
+        # cannot approve it, and a manager may approve only their own site
+        # (trg_shift_approval_segregation): the seed has no depot staff.
+        mgr, closer = HEAD_OFFICE, MGR[1]
+        self.db.at(when)
+        self.db.run(closer, f"SELECT fn_close_depot_day({q(shift)}, {q(closer)}, {self.depot_dips(True)}, 'SCHEDULED', NULL)::text;")
+        if self.depot_cash > 0:
+            self.db.at(when + dt.timedelta(minutes=20))
+            slip = f'DS-{self.slip:05d}'
+            self.db.run(mgr, f"""
+INSERT INTO banking (tenant_id, site_id, business_date, amount, currency, bank_name,
+                     account_ref, slip_no, slip_url, banked_by)
+SELECT {q(T)}, {q(DEPOT)}, {q(str(d))}, {round(self.depot_cash, 2)}, t.base_currency, 'Stanbic Bank', 'Kiboga collections',
+       {q(slip)}, NULL, {q(mgr)} FROM tenant t WHERE t.id = {q(T)};""")
+            self.bank_lines.append((when.date(), round(self.depot_cash, 2), 'CASH DEPOSIT KIBOGA DEPOT', slip))
+            self.slip += 1
+            self.stats["bankings"] += 1
+            self.depot_cash = 0.0
+        self.db.at(when + dt.timedelta(minutes=21))
+        self.db.run(mgr, f"UPDATE shift SET state = 'APPROVED', approved_by = {q(mgr)}, approved_at = now() "
+                         f"WHERE id = {q(shift)} AND state = 'DECLARED';")
+
+    def depot_load(self, d: dt.date, when: dt.datetime) -> None:
+        """A wholesaler's truck loads (DepotService.RecordBulkSaleAsync)."""
+        rng, mgr = self.rng, MGR[0]
+        self.db.at(when)
+        p = "AGO" if rng.random() < 0.6 else "PMS"
+        tank = DEPOT_TANKS[p]
+        room = self.dphys[p] - 2500
+        litres = min(rng.choice([8000, 10000, 12000, 15000, 18000, 20000]), math.floor(room / 1000) * 1000)
+        if litres < 5000:
+            return
+        cust = rng.choice(list(WHOLESALERS))
+        dest, trucks = WHOLESALERS[cust]
+        cost = float(self.db.one(mgr, f"SELECT round(COALESCE(fn_weighted_avg_cost({q(tank)}), 0), 2);"))
+        below = rng.random() < 1 / 30
+        price = round(cost - rng.randint(10, 40) if below else cost + rng.randint(40, 160), -1)
+        dipped = round(litres + rng.gauss(0, 12), 1)
+        basis = "DIP" if rng.random() < 1 / 6 else "METER"
+        billed = dipped if basis == "DIP" else float(litres)
+        amount = round(billed * price, 2)
+        head = float(self.db.one(mgr, f"SELECT headroom FROM fn_customer_headroom({q(cust)});"))
+        terms = "CREDIT" if rng.random() < 0.8 and head >= amount else "CASH"
+        self.invoice_no += 1
+        sale = self.db.one(mgr, f"""
+INSERT INTO bulk_sale (tenant_id, site_id, tank_id, product_id, customer_id, invoice_no, truck_reg, driver_name,
+                       destination, metered_litres, dipped_litres, litres, basis, unit_price, amount, unit_cost,
+                       payment_terms, recorded_by)
+SELECT {q(T)}, {q(DEPOT)}, {q(tank)}, t.product_id, {q(cust)}, {q(f'INV-{self.invoice_no}')}, {q(rng.choice(trucks))},
+       {q(rng.choice(DEPOT_DRIVERS))}, {q(dest)}, {litres}, {dipped}, {billed}, {q(basis)}, {price}, {amount}, {cost},
+       {q(terms)}, {q(mgr)} FROM tank t WHERE t.id = {q(tank)} RETURNING id;""")
+        sql = [f"""
+INSERT INTO fuel_movement (tenant_id, site_id, tank_id, product_id, kind, litres, signed_litres, unit_cost,
+                           unit_price, bulk_sale_id, occurred_at, recorded_by)
+SELECT {q(T)}, {q(DEPOT)}, {q(tank)}, t.product_id, 'BULK_OUT', {billed}, -{billed}, {cost}, {price},
+       {q(sale)}, now(), {q(mgr)} FROM tank t WHERE t.id = {q(tank)};""",
+               f"SELECT fn_record_bulk_credit({q(sale)});"]
+        if below:
+            sql.append(f"""
+SELECT fn_raise_flag({q(T)}, {q(DEPOT)}, NULL, 'bulk_sale', {q(sale)}, 'SOLD_BELOW_COST', 'CRITICAL',
+       jsonb_build_object('invoice', {q(f'INV-{self.invoice_no}')}, 'litres', {billed}, 'price', {price},
+                          'cost', {cost}, 'loss', round(({cost} - {price}) * {billed}, 2)));""")
+            self.stats["depot_below_cost"] += 1
+        self.db.run(mgr, "\n".join(sql))
+        self.dphys[p] -= dipped
+        self.stats["depot_loads"] += 1
+        if terms == "CASH":
+            self.stats["depot_cash_loads"] += 1
+            self.depot_cash += amount
+
+    def depot_delivery(self, d: dt.date, shift_id: str, products: list[str], when: dt.datetime) -> None:
+        """A supplier's truck tops up the depot, dipped before and after (810)."""
+        rng, db, mgr = self.rng, self.db, MGR[0]
+        db.at(when)
+        dn = f"DN-{d:%y%m}{self.dn:03d}"
+        self.dn += 1
+        supplier = rng.choice(SUPPLIERS)
+        lines = []
+        for p in products:
+            loaded = math.floor(min(DEPOT_SAFE[p] - self.dphys[p] - 3000, 36000) / 1000) * 1000
+            if loaded < 10000:
+                continue
+            cost = float(db.one(mgr, f"SELECT round(COALESCE(fn_weighted_avg_cost({q(DEPOT_TANKS[p])}), 0), 2);"))
+            lines.append((p, loaded, round(cost * rng.uniform(0.99, 1.015))))
+        if not lines:
+            return
+        carrier = rng.choice(TRANSPORTERS)
+        delivery_id = db.one(mgr, f"""
+INSERT INTO delivery (tenant_id, site_id, supplier_id, delivery_note_no, invoice_no, depot, transporter, transporter_id,
+                      truck_reg, driver_name, seal_numbers, status, arrived_at)
+SELECT {q(T)}, {q(DEPOT)}, {q(supplier)}, {q(dn)}, {q('INV-' + dn[3:])}, 'Jinja', tr.name, tr.id,
+       {q(rng.choice(TRUCKS[carrier]))}, 'Driver', NULL, 'ARRIVED', now() FROM transporter tr WHERE tr.name = {q(carrier)} RETURNING id;""")
+        sql = []
+        for p, loaded, cost in lines:
+            sql.append(f"""
+INSERT INTO delivery_line (tenant_id, delivery_id, tank_id, product_id, loaded_litres, unit_cost)
+SELECT {q(T)}, {q(delivery_id)}, {q(DEPOT_TANKS[p])}, t.product_id, {loaded}, {cost} FROM tank t WHERE t.id = {q(DEPOT_TANKS[p])};""")
+        db.run(mgr, "\n".join(sql))
+        sql = []
+        for p, loaded, cost in lines:
+            tid = DEPOT_TANKS[p]
+            before = round(self.dphys[p] + rng.gauss(0, 4), 1)
+            received = round(loaded * (1 + rng.uniform(-0.0025, 0.0015)), 1)
+            self.dphys[p] += received
+            after = round(self.dphys[p] + rng.gauss(0, 4), 1)
+            for ctx, litres in (("PRE_DELIVERY", before), ("POST_DELIVERY", after)):
+                sql.append(f"""
+INSERT INTO dip_reading (tenant_id, site_id, tank_id, context, dip_mm, water_dip_mm, gross_litres, water_litres,
+                         product_litres, evidence, recorded_by, captured_at)
+VALUES ({q(T)}, {q(DEPOT)}, {q(tid)}, {q(ctx)}::dip_context, NULL, 0, {litres}, 0, {litres}, 'PENDING', {q(mgr)}, now());""")
+            sql.append(f"""
+UPDATE delivery_line SET
+  dip_before_id = (SELECT id FROM dip_reading WHERE tank_id = {q(tid)} AND context = 'PRE_DELIVERY' ORDER BY id DESC LIMIT 1),
+  dip_after_id  = (SELECT id FROM dip_reading WHERE tank_id = {q(tid)} AND context = 'POST_DELIVERY' ORDER BY id DESC LIMIT 1),
+  received_litres = {round(after - before, 1)}, sold_during_decant = 0, rejected_litres = 0, rejection_reason = NULL
+ WHERE delivery_id = {q(delivery_id)} AND tank_id = {q(tid)};""")
+        sql.append(f"UPDATE delivery SET seals_intact = TRUE, seal_photo_url = NULL, decant_ended_at = now(), status = 'DECANTING' WHERE id = {q(delivery_id)};")
+        sql.append(f"SELECT fn_receive_delivery({q(delivery_id)}, {q(shift_id)}, {q(mgr)})::text;")
+        db.run(mgr, "\n".join(sql))
+        self.stats["depot_deliveries"] += 1
+        self.to_invoice.append((delivery_id, supplier, sum(round(loaded * cost, 2) for _, loaded, cost in lines), dn, DEPOT))
+
+    def depot_payments(self, d: dt.date) -> None:
+        """Wholesalers settle by EFT on Mondays and Thursdays (CreditService.RecordPaymentAsync)."""
+        mgr = MGR[0]
+        for c in WHOLESALERS:
+            bal = float(self.db.one(mgr, f"SELECT balance FROM fn_customer_headroom({q(c)});"))
+            if bal <= 0:
+                continue
+            amt = round(bal * self.rng.choice([1.0, 0.8, 0.6, 0.5]), -3)
+            if amt <= 0:
+                continue
+            ref = f"EFT {d:%Y%m%d} W{c[-1]}"
+            self.db.run(mgr, f"""
+INSERT INTO credit_payment (tenant_id, customer_id, amount, method, reference, evidence_url, received_by)
+VALUES ({q(T)}, {q(c)}, {amt}, 'BANK', {q(ref)}, NULL, {q(mgr)});""")
+            self.bank_lines.append((d, amt, 'INWARD EFT CUSTOMER', ref))
+            self.stats["depot_payments"] += 1
 
     def current_price(self, p: str, shift_id: str) -> float:
         return float(self.db.one(SUP["DAY"], f"SELECT fn_shift_price({q(shift_id)}, {q(PRODUCTS[p])});"))

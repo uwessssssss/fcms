@@ -173,6 +173,8 @@ try {
     await sortsBy('/attendant-shorts', 'Short');
     await sortsBy('/inventory/deliveries', 'Qty @ 20°C');
     await sortsBy('/credit-customers', 'Credit limit');   // balances read 'paid ahead' when negative
+    // The depot's loads, over the last 30 days (?from= is how links arrive).
+    await sortsBy(`/depot?from=${sql(`SELECT (current_date - 30)::text`)}`, 'Litres');
     await sortsBy('/suppliers', 'Owed');
 
     // A row opens its record; Enter does the same from the keyboard.
@@ -497,6 +499,55 @@ try {
     const text = await page.locator('main').innerText();
     const leaked = others ? others.split('|').filter((n) => text.includes(n)) : [];
     check('a station manager\'s dashboard holds only their own site', leaked.length === 0, leaked.join(', '));
+
+    // ---- 4b. the depot: a load opens itself, from anywhere that names it ----------
+    {
+      // A load from the books or a statement arrives as ?load=&from=: the drawer opens on it,
+      // and its figures are the database's.
+      const [lid, inv, bd, litres, metered, dipped] = sql(`SELECT bs.id, bs.invoice_no, fn_business_date(bs.site_id, bs.loaded_at),
+            bs.litres, COALESCE(bs.metered_litres, 0), COALESCE(bs.dipped_litres, 0)
+          FROM bulk_sale bs WHERE bs.payment_terms = 'CREDIT' ORDER BY bs.loaded_at DESC LIMIT 1`).split('|');
+      await go(page, `/depot?load=${lid}&from=${bd}`);
+      const drawer = page.getByRole('dialog', { name: `Load ${inv}` });
+      await drawer.waitFor({ timeout: 10000 }).catch(() => undefined);
+      check('a link to a depot load opens it', await drawer.count() > 0, `${inv} on ${bd}`);
+      if (await drawer.count()) {
+        const text = await drawer.innerText();
+        const has = (n) => text.replace(/[,\s]/g, '').includes(String(Math.round(Number(n))));
+        check('the load shows the litres billed, metered and dipped of the database',
+          has(litres) && has(metered) && has(dipped), `${litres} / ${metered} / ${dipped}`);
+        await page.screenshot({ path: `${OUT}/depot-load.png`, fullPage: true });
+        await drawer.locator('[data-load-customer]').click();
+        await settle(page);
+        check('a load opens its customer\'s statement', page.url().includes('/credit-customers?customer='), page.url().replace(BASE, ''));
+      }
+
+      // A past depot shift shows its own loads: the count the shift recorded.
+      await go(page, '/depot');
+      const sh = page.locator('[data-depot-shift]').filter({ hasNotText: '0 loads' }).first();
+      if (await sh.count()) {
+        const id = await sh.getAttribute('data-depot-shift');
+        const want = Number(sql(`SELECT count(*) FROM bulk_sale bs JOIN shift s ON s.id = '${id}'
+            WHERE bs.site_id = s.site_id AND bs.loaded_at >= s.opened_at AND bs.loaded_at <= COALESCE(s.closed_at, now())`));
+        await sh.click();
+        await page.locator('[data-load-shift]').waitFor({ timeout: 8000 }).catch(() => undefined);
+        await page.waitForTimeout(400);
+        const got = await page.locator('[data-loads] tbody tr[data-load]').count();
+        check('a depot shift opens its own loads', got === want, `screen ${got}, database ${want}`);
+      } else check('the depot has past shifts with loads', false);
+
+      // A customer statement's depot line opens the load.
+      const [cust, from] = sql(`SELECT bs.customer_id, (fn_business_date(bs.site_id, bs.loaded_at) - 1)::text
+          FROM bulk_sale bs WHERE bs.payment_terms = 'CREDIT' ORDER BY bs.loaded_at DESC LIMIT 1`).split('|');
+      await go(page, `/credit-customers?customer=${cust}`);
+      const dl = page.locator('tr[data-opens][title="Open this depot load"]').first();
+      await dl.waitFor({ timeout: 8000 }).catch(() => undefined);
+      if (await dl.count()) {
+        await dl.locator('td').first().click();
+        await settle(page);
+        check('a depot load on a customer statement opens the load', page.url().includes('/depot?load='), page.url().replace(BASE, ''));
+      } else check('a depot load on a customer statement opens the load', false, `no depot line from ${from}`);
+    }
 
     // ---- 5. the shift screens: allocation, closure, dips, meters --------------------
     const site = sql(`SELECT site_id FROM staff WHERE employee_no = 'MGR01'`);

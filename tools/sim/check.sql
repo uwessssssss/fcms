@@ -39,9 +39,11 @@ BEGIN
    WHERE NOT EXISTS (SELECT 1 FROM money_movement mm WHERE mm.shortage_id = ss.id);
   IF n > 0 THEN RAISE EXCEPTION 'SIM: % shortage(s) not on a cash-up', n; END IF;
 
-  -- Banked never exceeds what the shifts took in cash.
+  -- Banked never exceeds what was taken in cash: the forecourt's cash-ups,
+  -- and the depot's loads paid in cash.
   SELECT (SELECT COALESCE(SUM(amount), 0) FROM banking)
-       - (SELECT COALESCE(-SUM(amount), 0) FROM money_movement WHERE settlement = 'CASH') INTO v;
+       - (SELECT COALESCE(-SUM(amount), 0) FROM money_movement WHERE settlement = 'CASH')
+       - (SELECT COALESCE(SUM(amount), 0) FROM bulk_sale WHERE payment_terms = 'CASH') INTO v;
   IF v > 0.005 THEN RAISE EXCEPTION 'SIM: % more banked than taken in cash', v; END IF;
 
   -- (600) What each credit customer owes is what they were billed: the

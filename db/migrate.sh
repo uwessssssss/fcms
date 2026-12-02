@@ -123,6 +123,9 @@ MIGRATIONS=(
   840_transporters.sql              # transporters are a list; a delivery chooses one
   850_books_links.sql               # a journal names the screen of its record
   860_credit_statement_links.sql    # a customer statement line opens its shift
+  870_depot_load_links.sql          # a depot load opens itself, from the books and statements
+  880_depot_load_billed_once.sql    # a credit depot load is on the account once, not twice
+  890_depot_cash_control.sql        # a cash depot load is cash taken, in the books' cash control
 )
 
 ensure_ledger() {

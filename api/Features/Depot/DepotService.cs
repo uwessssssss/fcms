@@ -29,6 +29,9 @@ public sealed class BulkSaleRow
     public string PaymentTerms { get; set; } = "";
     public DateTime LoadedAt { get; set; }
     public string RecordedByName { get; set; } = "";
+    /// <summary>The depot's day the load belongs to (fn_business_date).</summary>
+    public DateOnly BusinessDate { get; set; }
+    public Guid SiteId { get; set; }
 }
 
 public record RecordBulkSale(Guid TankId, Guid CustomerId, string InvoiceNo,
@@ -293,7 +296,7 @@ public sealed class DepotService
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }
 
-    public async Task<IReadOnlyList<BulkSaleRow>> BulkSalesAsync(DateOnly from, DateOnly to,
+    public async Task<IReadOnlyList<BulkSaleRow>> BulkSalesAsync(DateOnly from, DateOnly to, Guid? site,
                                                                  CancellationToken ct)
     {
         // Depot trading figures: it had no permission check of its own, so any signed-in
@@ -312,17 +315,21 @@ public sealed class DepotService
                    bs.dipped_litres AS DippedLitres, bs.basis AS Basis,
                    bs.unit_price AS UnitPrice, bs.unit_cost AS UnitCost,
                    bs.amount AS Amount, bs.payment_terms AS PaymentTerms,
-                   bs.loaded_at AS LoadedAt, s.full_name AS RecordedByName
+                   bs.loaded_at AS LoadedAt, s.full_name AS RecordedByName,
+                   fn_business_date(bs.site_id, bs.loaded_at) AS BusinessDate,
+                   bs.site_id AS SiteId
               FROM bulk_sale bs
               JOIN credit_customer c ON c.id = bs.customer_id
               JOIN product p ON p.id = bs.product_id
               JOIN tank t    ON t.id = bs.tank_id
               JOIN staff s   ON s.id = bs.recorded_by
-             WHERE bs.loaded_at >= @from::date
-               AND bs.loaded_at <  (@to::date + 1)
+             -- The depot's day, not the calendar's: a load at 02:00 belongs to
+             -- the night shift that began the evening before.
+             WHERE fn_business_date(bs.site_id, bs.loaded_at) BETWEEN @from AND @to
+               AND (@site::uuid IS NULL OR bs.site_id = @site)
              ORDER BY bs.loaded_at DESC
             """,
-            new { from, to },
+            new { from, to, site },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
@@ -594,9 +601,9 @@ public static class DepotEndpoints
     {
         var g = app.MapGroup("/api/depot").RequireAuthorization();
 
-        g.MapGet("/bulk-sales", async (DateOnly from, DateOnly to, DepotService s,
+        g.MapGet("/bulk-sales", async (DateOnly from, DateOnly to, Guid? site, DepotService s,
                                        CancellationToken ct) =>
-            Results.Ok(await s.BulkSalesAsync(from, to, ct)));
+            Results.Ok(await s.BulkSalesAsync(from, to, site, ct)));
 
         g.MapPost("/bulk-sales", async (RecordBulkSale r, DepotService s,
                                         CancellationToken ct) =>

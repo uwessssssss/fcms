@@ -704,6 +704,9 @@ export interface BulkSaleRow {
   paymentTerms: string;
   loadedAt: string;
   recordedByName: string;
+  /** The depot's day the load belongs to: a load at 02:00 is the night before's. */
+  businessDate: string;
+  siteId: string;
 }
 
 export interface TransferRow {
