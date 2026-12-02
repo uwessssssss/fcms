@@ -526,7 +526,7 @@ export default function DepotContent() {
           {history.map((h) => (
             <p key={h.shiftId} className="text-xs" style={{ color: 'var(--muted-foreground)' }} data-depot-shift={h.shiftId}
                {...rowOpen(() => setLoadFocus({ kind: 'shift', day: h, n: Date.now() }), `Show the loads of the ${h.label === 'NIGHT' ? 'night' : 'day'} shift of ${h.businessDate}`)}>
-              <span className="text-foreground">{h.businessDate}, {h.label === 'NIGHT' ? 'night' : 'day'}</span> · {h.loads} loads · {fmt(h.litresOut)} L
+              <span className="text-foreground">{h.businessDate}, {h.label === 'NIGHT' ? 'night' : 'day'}</span> · {h.loads} {h.loads === 1 ? 'load' : 'loads'} · {fmt(h.litresOut)} L
               {' '}· margin <span style={{ color: h.margin < 0 ? '#ef4444' : 'var(--foreground)' }}>{cur()} {fmt(h.margin)}</span>
               {h.state !== 'OPEN' ? '' : ' · open'}
             </p>

@@ -524,7 +524,7 @@ try {
       // A past depot shift shows its own loads: the count the shift recorded.
       await go(page, '/depot');
       await page.locator('[data-depot-shift]').first().waitFor({ timeout: 10000 }).catch(() => undefined);
-      const sh = page.locator('[data-depot-shift]').filter({ hasNotText: /· 0 loads/ }).first();
+      const sh = page.locator('[data-depot-shift]').filter({ hasNotText: /· 0 loads? ·/ }).first();
       if (await sh.count()) {
         const id = await sh.getAttribute('data-depot-shift');
         const want = Number(sql(`SELECT count(*) FROM bulk_sale bs JOIN shift s ON s.id = '${id}'
