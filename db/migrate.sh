@@ -122,6 +122,7 @@ MIGRATIONS=(
   830_second_shift_same_date.sql    # a second shift of one name on a date is its next part
   840_transporters.sql              # transporters are a list; a delivery chooses one
   850_books_links.sql               # a journal names the screen of its record
+  860_credit_statement_links.sql    # a customer statement line opens its shift
 )
 
 ensure_ledger() {

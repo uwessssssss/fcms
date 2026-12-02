@@ -139,7 +139,7 @@ export default function TruckStatement() {
                         <tr key={`${r.deliveryId}-${r.tankCode}`} className="border-t" style={{ borderColor: 'var(--border)' }}>
                           <td className="p-2 font-mono-nums">{r.deliveredOn}</td>
                           <td className="p-2">
-                            <a href={`/inventory/deliveries?delivery=${r.deliveryId}`} className="font-medium" style={{ color: 'var(--primary)' }}>{r.deliveryNoteNo}</a>
+                            <a href={`/inventory/deliveries?delivery=${r.deliveryId}&from=${String(r.deliveredOn).slice(0, 10)}`} className="font-medium" style={{ color: 'var(--primary)' }}>{r.deliveryNoteNo}</a>
                           </td>
                           <td className="p-2">{r.siteName}</td>
                           <td className="p-2">{r.productCode} ({r.tankCode})</td>

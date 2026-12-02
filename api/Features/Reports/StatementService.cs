@@ -471,7 +471,7 @@ public sealed class StatementService
             + "to show whether a customer is paying or only promising.",
             "Credit",
             """
-            SELECT (CASE WHEN c.site_id IS NULL THEN cp.received_at::date ELSE fn_business_date(c.site_id, cp.received_at) END) AS "date",
+            SELECT fn_business_date(COALESCE(c.site_id, (SELECT h.id FROM site h WHERE h.tenant_id = c.tenant_id ORDER BY (h.kind = 'HEAD_OFFICE') DESC, h.created_at LIMIT 1)), cp.received_at) AS "date",
                    c.name       AS "customer",
                    cp.method::text AS "method",
                    cp.reference AS "reference",
@@ -480,7 +480,7 @@ public sealed class StatementService
               FROM credit_payment cp
               JOIN credit_customer c ON c.id = cp.customer_id
               LEFT JOIN staff st ON st.id = cp.received_by
-             WHERE (CASE WHEN c.site_id IS NULL THEN cp.received_at::date ELSE fn_business_date(c.site_id, cp.received_at) END) BETWEEN @from AND @to
+             WHERE fn_business_date(COALESCE(c.site_id, (SELECT h.id FROM site h WHERE h.tenant_id = c.tenant_id ORDER BY (h.kind = 'HEAD_OFFICE') DESC, h.created_at LIMIT 1)), cp.received_at) BETWEEN @from AND @to
              ORDER BY cp.received_at DESC
             """,
             [C("date", "Date", "date"), C("customer", "Customer"),

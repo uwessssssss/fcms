@@ -11,6 +11,7 @@ import { businessToday, monthStartOf } from '@/lib/dates';
 import { FormProblem, IssueSummary } from '@/components/ui/Issues';
 import { Checker } from '@/lib/checks';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
+import { useRouter } from 'next/navigation';
 import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import Icon from '@/components/ui/AppIcon';
 import Modal from '@/components/ui/Modal';
@@ -226,6 +227,7 @@ export default function CreditCustomersContent() {
   // customer's OWN terms, because 45 days is fine on 60-day terms and late
   // on 30. The statement is the document a trade customer is sent.
   const [ageing, setAgeing] = useState<AgeingRow[]>([]);
+  const router = useRouter();
   const [stmtFor, setStmtFor] = useState<CreditCustomer | null>(null);
   // An alert or a link names a customer: open their statement once they load.
   // Once only: closing the statement must not reopen it.
@@ -559,7 +561,8 @@ export default function CreditCustomersContent() {
                 {customerTxs.map((t, i) => {
                   const cust = customers.find(c => c.id === t.customerId);
                   return (
-                    <tr key={t.id} style={{ borderBottom: i < customerTxs.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors">
+                    <tr key={t.id} style={{ borderBottom: i < customerTxs.length - 1 ? '1px solid var(--border)' : 'none' }} className="hover:bg-muted/30 transition-colors"
+                        {...(cust ? rowOpen(() => setStmtFor(cust), `Open ${cust.name}'s statement`) : {})}>
                       <td className="px-4 py-3 text-xs text-foreground">{t.date}</td>
                       <td className="px-4 py-3 text-xs font-medium text-foreground">{cust?.name ?? '—'}</td>
                       <td className="px-4 py-3">
@@ -597,7 +600,8 @@ export default function CreditCustomersContent() {
             <tbody>
               {/* A customer in credit is shown too -- they vanished from this table. */}
               {ageing.filter((a) => a.balance > 0 || a.unappliedCredit > 0).map((a) => (
-                <tr key={a.customerId} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                <tr key={a.customerId} className="border-t" style={{ borderColor: 'var(--border)' }}
+                    {...(() => { const c = customers.find((x) => x.id === a.customerId); return c ? rowOpen(() => setStmtFor(c), `Open ${a.name}'s statement`) : {}; })()}>
                   <td className="p-3 text-foreground">{a.name} <span style={{ color: 'var(--muted-foreground)' }}>{a.paymentTermsDays}d terms</span></td>
                   <td className="p-3 font-semibold">{a.balance.toLocaleString()}</td>
                   <td className="p-3">{a.current30.toLocaleString()}</td>
@@ -645,7 +649,8 @@ export default function CreditCustomersContent() {
                 </thead>
                 <tbody>
                   {stmt.map((l, i) => (
-                    <tr key={`${l.at}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}>
+                    <tr key={`${l.at}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}
+                        {...(l.link ? rowOpen(() => router.push(l.link as string), 'Open the shift this was sold in') : {})}>
                       <td className="p-2">{new Date(l.at).toLocaleDateString()}</td>
                       <td className="p-2">{l.kind.toLowerCase().replace(/_/g, ' ')}</td>
                       <td className="p-2">{l.reference}</td>

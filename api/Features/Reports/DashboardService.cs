@@ -184,8 +184,11 @@ public sealed class DashboardService
             new { date, site = ScopeSite },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
 
-        // Yesterday, for the movement figures. A percentage against nothing is
-        // not a comparison, so both come back null on a station's first day.
+        // Yesterday, for the movement figures, like for like: only yesterday's
+        // shifts of the kinds (site and Day/Night) that have sold today. Today
+        // so far against the whole of yesterday read "down" until evening and
+        // -100% every morning. Nothing sold yet today, or on a station's first
+        // day, is no comparison, so both come back null.
         var prior = await conn.QuerySingleAsync<PriorDay>(new CommandDefinition(
             """
             SELECT COALESCE(SUM(md.litres), 0)                 AS Litres,
@@ -196,6 +199,12 @@ public sealed class DashboardService
                      ON md.meter_event_id = me.id AND md.kind = 'SALE'
              WHERE s.business_date = @date - 1
                AND (@site::uuid IS NULL OR s.site_id = @site)
+               AND EXISTS (SELECT 1 FROM shift t
+                             JOIN meter_event te ON te.shift_id = t.id
+                             JOIN metered_disposition td
+                                    ON td.meter_event_id = te.id AND td.kind = 'SALE'
+                            WHERE t.site_id = s.site_id AND t.label = s.label
+                              AND t.business_date = @date)
             """,
             new { date, site = ScopeSite },
             transaction: _uow.Transaction, cancellationToken: ct));
@@ -211,8 +220,8 @@ public sealed class DashboardService
             sites.Count(s => s.LowestTankPct is not null and <= 30),
             sites.Sum(s => s.PumpsTotal),
             sites.Count(s => s.NozzlesActive > 0),
-            prior.Revenue > 0 ? Math.Round((revenue - prior.Revenue) / prior.Revenue * 100, 1) : null,
-            prior.Litres > 0 ? Math.Round((litres - prior.Litres) / prior.Litres * 100, 1) : null,
+            prior.Revenue > 0 && revenue > 0 ? Math.Round((revenue - prior.Revenue) / prior.Revenue * 100, 1) : null,
+            prior.Litres > 0 && litres > 0 ? Math.Round((litres - prior.Litres) / prior.Litres * 100, 1) : null,
             sites);
     }
 

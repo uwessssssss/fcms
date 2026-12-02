@@ -95,6 +95,16 @@ try {
     const custName = sql(`SELECT name FROM credit_customer WHERE id = '${cust}'`);
     await go(page, `/credit-customers?customer=${cust}`);
     check('a link to a customer opens their statement', await page.getByText(`Statement - ${custName}`).count() > 0, custName);
+    // A purchase on the statement opens the shift it was sold in.
+    {
+      const line = page.locator('tr[data-opens][title="Open the shift this was sold in"]').first();
+      await line.waitFor({ timeout: 6000 }).catch(() => undefined);
+      if (await line.count()) {
+        await line.locator('td').first().click();
+        await settle(page);
+        check('a purchase on a customer statement opens its shift', page.url().includes('/shift-closure/reports?shift='), page.url().replace(BASE, ''));
+      } else check('a purchase on a customer statement opens its shift', false, 'no purchase lines in the statement');
+    }
 
     // A delivery row opens the delivery; Esc closes it.
     await go(page, '/inventory/deliveries');

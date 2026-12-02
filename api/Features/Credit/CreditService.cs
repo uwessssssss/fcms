@@ -129,6 +129,8 @@ public sealed class StatementLineRow
     public decimal Debit { get; set; }
     public decimal Credit { get; set; }
     public decimal RunningBalance { get; set; }
+    /// <summary>The screen of the record behind the line (a purchase opens its shift); null when it has none.</summary>
+    public string? Link { get; set; }
 }
 
 public sealed class CreditService
@@ -491,7 +493,7 @@ public sealed class CreditService
             SELECT at AS At, kind AS Kind, reference AS Reference,
                    vehicle AS Vehicle, litres AS Litres,
                    debit AS Debit, credit AS Credit,
-                   running_balance AS RunningBalance
+                   running_balance AS RunningBalance, link AS Link
               FROM v_credit_statement
              WHERE customer_id = @customer
                AND (@from::date IS NULL OR at >= @from::date)

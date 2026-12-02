@@ -20,6 +20,7 @@ copies it -- never an older copy.
 | `fn_weighted_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
 | `trg_tenant_chart` | function | `810_truck_gain_or_loss.sql` | 3 |
+| `v_credit_statement` | view | `860_credit_statement_links.sql` | 3 |
 | `v_depot_day_activity` | view | `820_depot_shifts.sql` | 3 |
 | `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
 | `fn_bank_post_statement_line` | function | `650_security_hardening.sql` | 2 |
@@ -50,7 +51,6 @@ copies it -- never an older copy.
 | `v_credit_ageing` | view | `680_credit_ageing_depot.sql` | 2 |
 | `v_credit_ageing_buckets` | view | `450_paid_ahead.sql` | 2 |
 | `v_credit_sale_settlement` | view | `440_one_account_per_customer.sql` | 2 |
-| `v_credit_statement` | view | `440_one_account_per_customer.sql` | 2 |
 | `v_duty_period` | view | `180_duty_period_links.sql` | 2 |
 | `v_supplier_balance` | view | `750_supplier_balance_by_site.sql` | 2 |
 | `v_truck_statement` | view | `840_transporters.sql` | 2 |

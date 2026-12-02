@@ -856,6 +856,8 @@ export interface StatementLineRow {
   debit: number;
   credit: number;
   runningBalance: number;
+  /** The screen of the record behind the line: a purchase opens its shift. */
+  link: string | null;
 }
 
 // --- management reports --------------------------------------------------------
