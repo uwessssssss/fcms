@@ -490,17 +490,9 @@ try {
     await ctx.close();
   }
 
-  // ---- a station sees only its own site ----------------------------------------
+  // ---- 4b. the depot: a load opens itself, from anywhere that names it ----------
   {
-    const { ctx, page } = await signIn('MGR01', '10.70.0.2');
-    const own = sql(`SELECT s.name FROM staff st JOIN site s ON s.id = st.site_id WHERE st.employee_no = 'MGR01'`);
-    await go(page, '/');
-    const others = sql(`SELECT string_agg(name, '|') FROM site WHERE kind <> 'HEAD_OFFICE' AND name <> '${own.replace(/'/g, "''")}'`);
-    const text = await page.locator('main').innerText();
-    const leaked = others ? others.split('|').filter((n) => text.includes(n)) : [];
-    check('a station manager\'s dashboard holds only their own site', leaked.length === 0, leaked.join(', '));
-
-    // ---- 4b. the depot: a load opens itself, from anywhere that names it ----------
+    const { ctx, page } = await signIn('HO01', '10.70.0.9');
     {
       // A load from the books or a statement arrives as ?load=&from=: the drawer opens on it,
       // and its figures are the database's.
@@ -556,6 +548,22 @@ try {
         check('a depot load on a customer statement opens the load', page.url().includes('/depot?load='), page.url().replace(BASE, ''));
       } else check('a depot load on a customer statement opens the load', false, `no depot line from ${from}`);
     }
+    await ctx.close();
+  }
+
+  // ---- a station sees only its own site ----------------------------------------
+  {
+    const { ctx, page } = await signIn('MGR01', '10.70.0.2');
+    const own = sql(`SELECT s.name FROM staff st JOIN site s ON s.id = st.site_id WHERE st.employee_no = 'MGR01'`);
+    await go(page, '/');
+    const others = sql(`SELECT string_agg(name, '|') FROM site WHERE kind <> 'HEAD_OFFICE' AND name <> '${own.replace(/'/g, "''")}'`);
+    const text = await page.locator('main').innerText();
+    const leaked = others ? others.split('|').filter((n) => text.includes(n)) : [];
+    check('a station manager\'s dashboard holds only their own site', leaked.length === 0, leaked.join(', '));
+    await go(page, '/depot');
+    const depotText = await page.locator('main').innerText();
+    check('a station manager opening the depot is told it is not theirs, not that there is none',
+      !/No depot in this company/.test(depotText) && /depot/i.test(depotText), depotText.replace(/\s+/g, ' ').slice(0, 160));
 
     // ---- 5. the shift screens: allocation, closure, dips, meters --------------------
     const site = sql(`SELECT site_id FROM staff WHERE employee_no = 'MGR01'`);

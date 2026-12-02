@@ -4,6 +4,8 @@ import DepotLoads, { type LoadFocus } from './DepotLoads';
 import { cur } from '@/lib/currency';
 
 import { useCan } from '@/lib/useCan';
+import { useAuth } from '@/context/AuthContext';
+import { isCompanyWide } from '@/lib/roles';
 import { businessToday, daysBefore } from '@/lib/dates';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
 import { Checker, errorCount, fieldStyle, hasErrors } from '@/lib/checks';
@@ -48,6 +50,7 @@ import type {
  */
 export default function DepotContent() {
   const can = useCan();
+  const { user } = useAuth();
   const [partial, setPartial] = useState<string[]>([]);
   const { showToast } = useToast();
   const today = businessToday();
@@ -235,11 +238,16 @@ export default function DepotContent() {
     );
   }
   if (depots.length === 0) {
+    // A station's staff see their own site only: for them an empty list says
+    // nothing about whether the company has a depot.
+    const companyWide = !user || isCompanyWide(user.role);
     return (
       <div className="max-w-md mx-auto mt-16 text-center">
-        <p className="text-sm font-semibold text-foreground">No depot in this company</p>
+        <p className="text-sm font-semibold text-foreground">{companyWide ? 'No depot in this company' : 'No depot on this account'}</p>
         <p className="text-sm mt-2" style={{ color: 'var(--muted-foreground)' }}>
-          Head office sets one up in Administration, under Depot.
+          {companyWide
+            ? 'Head office sets one up in Administration, under Depot.'
+            : 'This account sees its own station. A depot is opened by head office and by the depot\'s own staff.'}
         </p>
       </div>
     );
