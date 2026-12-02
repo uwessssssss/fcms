@@ -59,7 +59,8 @@ PRODUCTS = {"PMS": "0c000000-0000-4000-8000-000000000001", "AGO": "0c000000-0000
 NOZZLES = {f"N{i}": f"0f000000-0000-4000-8000-00000000000{i}" for i in range(1, 10)}
 NOZZLE_PRODUCT = {n: ("PMS" if int(n[1:]) % 2 else "AGO") for n in NOZZLES}
 CUSTOMERS = ["12000000-0000-4000-8000-000000000001", "12000000-0000-4000-8000-000000000002"]
-HEAD_OFFICE = "10000000-0000-4000-8000-0000000000a1"   # Ruth Namusoke: approves any site in the company
+DEPOT_MGR = "10000000-0000-4000-8000-0000000000d1"     # Brian Tumusiime: signs off the depot's shifts
+DEPOT_SUP = "10000000-0000-4000-8000-0000000000d2"     # Agnes Akello: runs the depot day
 # The depot (db/seed/depot.sql): its site, its two big tanks, its wholesalers.
 DEPOT = "0b000000-0000-4000-8000-000000000002"
 DEPOT_TANKS = {"PMS": "0d000000-0000-4000-8000-00000000d001", "AGO": "0d000000-0000-4000-8000-00000000d002"}
@@ -151,10 +152,12 @@ class Sim:
                                      "agreed_price_sales", "supplier_invoices", "supplier_payments",
                                      "withdrawals", "statement_lines", "bank_charges",
                                      "depot_shifts", "depot_loads", "depot_cash_loads", "depot_below_cost",
-                                     "depot_deliveries", "depot_payments")}
+                                     "depot_deliveries", "depot_payments", "transfers")}
         self.dphys: dict[str, float] = {}   # product -> litres actually in the depot tank
         self.invoice_no = 2100
         self.depot_cash = 0.0                 # cash loads of the shift in hand, banked after the close
+        self.incoming: dict[str, float] = {}  # product -> litres sent from the depot, reaching the station's tank this morning
+        self.transfer_no = 3
         self.pending_delivery: dict[str, float] = {}
         self.to_invoice: list[tuple] = []   # (delivery_id, supplier, amount, note no)
         self.to_pay: list[tuple] = []       # (invoice_id, supplier, amount, due date)
@@ -226,9 +229,12 @@ VALUES ({q(T)}, {q(CUSTOMERS[0])}, {q(PRODUCTS['AGO'])}, {start_ago - 100}, 'Sea
                 self.next_price_day += self.rng.randint(9, 15)
             if i > 0:
                 self.morning_office(d)
+            # The depot first: its day (07:00) can send a station top-up at
+            # 07:30, inside the station's day shift (06:00), which then counts
+            # it. Each site's clock still only runs forward.
+            self.depot_day(d, i)
             for label, open_h in (("DAY", 6.0), ("NIGHT", 18.0)):
                 self.shift(d, i, label, open_h)
-            self.depot_day(d, i)
             dbook = {p: float(self.db.one(MGR[0], f"SELECT round(fn_book_stock({q(t)}), 1);")) for p, t in DEPOT_TANKS.items()}
             print(f"  {d}  shifts {self.stats['shifts']:4d}  PMS {self.physical['PMS']:8.0f} L  "
                   f"AGO {self.physical['AGO']:8.0f} L  depot PMS {self.dphys['PMS']:7.0f}/{dbook['PMS']:7.0f}  "
@@ -534,6 +540,11 @@ VALUES ({q(T)}, {q(SITE)}, {q(item)}, {q(shift_id)}, 'SALE_OUT', {qty}, -{qty}, 
                 held[a] += hour_sales[a] - momo - card
 
             # The delivery, mid-morning (DeliveryService create + receive).
+            # Fuel sent from the depot at 07:30 is in the tank from then on.
+            if label == "DAY" and h == 2 and self.incoming:
+                for p, litres in self.incoming.items():
+                    self.physical[p] += litres
+                self.incoming.clear()
             if delivery_hour is not None and h == delivery_hour:
                 self.delivery(d, shift_id, sup, t_hour + dt.timedelta(minutes=20))
 
@@ -684,7 +695,7 @@ UPDATE delivery_line SET
         """Every depot tank dipped: what is there, read to within a few litres."""
         rows = []
         for p, tid in DEPOT_TANKS.items():
-            litres = round(self.dphys[p] + self.rng.gauss(0, 6), 1)
+            litres = round(self.dphys[p] + self.rng.gauss(0, 4), 1)
             item = {"tank_id": tid, "product_litres": litres, "water_litres": 0, "dip_mm": None, "water_dip_mm": None}
             if reason:
                 item["variance_reason"] = "Dip reading"
@@ -693,7 +704,7 @@ UPDATE delivery_line SET
 
     def depot_day(self, d: dt.date, i: int) -> None:
         """The depot's day shift, and on some nights a night shift (DepotService)."""
-        mgr = MGR[0]
+        mgr = DEPOT_SUP
         self.db.at(self.local(d, 7))
         shift = self.db.one(mgr, f"SELECT fn_open_depot_day({q(DEPOT)}, {q(mgr)}, {self.depot_dips(False)}, NULL, 'DAY');")
         self.stats["depot_shifts"] += 1
@@ -702,6 +713,7 @@ UPDATE delivery_line SET
         low = [p for p in DEPOT_TANKS if self.dphys[p] < 45000]
         if low:
             self.depot_delivery(d, shift, low, self.local(d, 7.5))   # before the first load: stock is checked as at each load
+        self.depot_transfers(d)
         hours = sorted(self.rng.sample(range(8, 17), self.rng.choice([1, 2, 2, 2, 3])))
         for h in hours:
             self.depot_load(d, self.local(d, h + self.rng.random() * 0.8))
@@ -717,10 +729,10 @@ UPDATE delivery_line SET
         """Close on dips, bank the cash loads, and the manager signs it off
         (DepotService.CloseDayAsync, OperationsService.RecordBankingAsync,
         ShiftService.ApproveAsync) -- a minute apart, the clock running forward."""
-        # Closed by a manager; signed off by head office. Whoever closes a shift
-        # cannot approve it, and a manager may approve only their own site
-        # (trg_shift_approval_segregation): the seed has no depot staff.
-        mgr, closer = HEAD_OFFICE, MGR[1]
+        # Closed by the depot's supervisor, signed off by its manager: whoever
+        # closes a shift cannot approve it, and a manager approves only their
+        # own site (trg_shift_approval_segregation).
+        mgr, closer = DEPOT_MGR, DEPOT_SUP
         self.db.at(when)
         self.db.run(closer, f"SELECT fn_close_depot_day({q(shift)}, {q(closer)}, {self.depot_dips(True)}, 'SCHEDULED', NULL)::text;")
         if self.depot_cash > 0:
@@ -739,9 +751,29 @@ SELECT {q(T)}, {q(DEPOT)}, {q(str(d))}, {round(self.depot_cash, 2)}, t.base_curr
         self.db.run(mgr, f"UPDATE shift SET state = 'APPROVED', approved_by = {q(mgr)}, approved_at = now() "
                          f"WHERE id = {q(shift)} AND state = 'DECLARED';")
 
+    def depot_transfers(self, d: dt.date) -> None:
+        """A station that needs fuel is sometimes topped up from the depot, at
+        cost, instead of from a supplier (DepotService.RecordTransferAsync ->
+        fn_transfer_stock). 07:30: after the depot opens and before its first
+        load; inside the station's day shift, whose close counts it."""
+        nominal = {"PMS": 19000, "AGO": 28500}
+        for p in list(self.pending_delivery):
+            room = nominal[p] - self.physical[p] - 500
+            litres = math.floor(min(room, 10000 if p == "PMS" else 15000) / 1000) * 1000
+            if litres < 3000 or self.dphys[p] - litres < 30000 or self.rng.random() >= 0.4:
+                continue
+            self.db.at(self.local(d, 7.5))
+            self.db.run(DEPOT_SUP, f"""SELECT fn_transfer_stock({q(f'TRF-{self.transfer_no:04d}')}, {q(DEPOT_TANKS[p])},
+                {q(TANKS[p])}, {litres}, {q(DEPOT_SUP)}, 'UAX 001A', now());""")
+            self.transfer_no += 1
+            self.dphys[p] -= litres
+            self.incoming[p] = self.incoming.get(p, 0.0) + litres
+            del self.pending_delivery[p]
+            self.stats["transfers"] += 1
+
     def depot_load(self, d: dt.date, when: dt.datetime) -> None:
         """A wholesaler's truck loads (DepotService.RecordBulkSaleAsync)."""
-        rng, mgr = self.rng, MGR[0]
+        rng, mgr = self.rng, DEPOT_SUP
         self.db.at(when)
         p = "AGO" if rng.random() < 0.6 else "PMS"
         tank = DEPOT_TANKS[p]
@@ -754,7 +786,10 @@ SELECT {q(T)}, {q(DEPOT)}, {q(str(d))}, {round(self.depot_cash, 2)}, t.base_curr
         cost = float(self.db.one(mgr, f"SELECT round(COALESCE(fn_weighted_avg_cost({q(tank)}), 0), 2);"))
         below = rng.random() < 1 / 30
         price = round(cost - rng.randint(10, 40) if below else cost + rng.randint(40, 160), -1)
-        dipped = round(litres + rng.gauss(0, 12), 1)
+        # A calibrated meter and the dip agree to a few litres on a load. The
+        # depot is held to the station's tolerance (50 L and 0.5%, both), so
+        # wider noise here reads as losses that were never planted.
+        dipped = round(litres + rng.gauss(0, 5), 1)
         basis = "DIP" if rng.random() < 1 / 6 else "METER"
         billed = dipped if basis == "DIP" else float(litres)
         amount = round(billed * price, 2)
@@ -789,7 +824,7 @@ SELECT fn_raise_flag({q(T)}, {q(DEPOT)}, NULL, 'bulk_sale', {q(sale)}, 'SOLD_BEL
 
     def depot_delivery(self, d: dt.date, shift_id: str, products: list[str], when: dt.datetime) -> None:
         """A supplier's truck tops up the depot, dipped before and after (810)."""
-        rng, db, mgr = self.rng, self.db, MGR[0]
+        rng, db, mgr = self.rng, self.db, DEPOT_SUP
         db.at(when)
         dn = f"DN-{d:%y%m}{self.dn:03d}"
         self.dn += 1
@@ -841,7 +876,7 @@ UPDATE delivery_line SET
 
     def depot_payments(self, d: dt.date) -> None:
         """Wholesalers settle by EFT on Mondays and Thursdays (CreditService.RecordPaymentAsync)."""
-        mgr = MGR[0]
+        mgr = DEPOT_MGR
         for c in WHOLESALERS:
             bal = float(self.db.one(mgr, f"SELECT balance FROM fn_customer_headroom({q(c)});"))
             if bal <= 0:
@@ -952,6 +987,12 @@ UNION ALL SELECT 'over_cap',  count(*) FROM exception_flag WHERE code = 'CASH_HE
     problems = []
     if got["losses"] != sim.stats["losses"]:
         problems.append(f"{sim.stats['losses']} fuel losses planted, {got['losses']} CRITICAL variances raised")
+        for r in sim.db.run(MGR[0], """SELECT si.code, sh.business_date, sh.label, sh.is_depot_day, t.code,
+                                             ef.detail::text
+                                        FROM exception_flag ef JOIN shift sh ON sh.id = ef.shift_id
+                                        JOIN site si ON si.id = sh.site_id LEFT JOIN tank t ON t.id::text = ef.entity_id
+                                       WHERE ef.code = 'STOCK_VARIANCE' AND ef.level = 'CRITICAL' ORDER BY sh.business_date;"""):
+            problems.append("  flagged: " + " ".join(r))
     # Dip noise alone (sigma 2.5 L at the open dip, 2.0 L at the close, so about
     # 3.2 L on a shift's variance) crosses the 10 L warning floor at about 3.1
     # sigma: roughly once in a few hundred tank-shifts. A WARN now and then is

@@ -40,6 +40,17 @@ VALUES ('0b000000-0000-4000-8000-000000000002',
         '0a000000-0000-4000-8000-000000000001',
         'KIB-DEP', 'Kiboga Depot', 'DEPOT', 'DODO', 'Africa/Kampala', '06:00');
 
+-- The depot's own people. A shift is closed by one and signed off by another
+-- (trg_shift_approval_segregation), and a manager signs off only their own
+-- site: without these, only head office could approve a depot shift.
+INSERT INTO staff (id, tenant_id, site_id, employee_no, full_name, role, phone) VALUES
+  ('10000000-0000-4000-8000-0000000000d1','0a000000-0000-4000-8000-000000000001',
+   '0b000000-0000-4000-8000-000000000002','DEP01','Brian Tumusiime','MANAGER','+256700000031'),
+  ('10000000-0000-4000-8000-0000000000d2','0a000000-0000-4000-8000-000000000001',
+   '0b000000-0000-4000-8000-000000000002','DSUP01','Agnes Akello','SUPERVISOR','+256700000032');
+UPDATE site SET manager_id = '10000000-0000-4000-8000-0000000000d1'
+ WHERE id = '0b000000-0000-4000-8000-000000000002';
+
 -- Depot tanks are an order of magnitude larger than the station's. That is the
 -- whole point of a depot, and it is why a small per-litre error there costs
 -- more than a large one on the forecourt.

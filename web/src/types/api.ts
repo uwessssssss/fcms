@@ -708,6 +708,8 @@ export interface BulkSaleRow {
   recordedByName: string;
   /** The depot's day the load belongs to: a load at 02:00 is the night before's. */
   businessDate: string;
+  /** The time it loaded on the depot's own clock. */
+  loadedClock: string | null;
   siteId: string;
 }
 
@@ -865,6 +867,8 @@ export interface StatementLineRow {
   link: string | null;
   /** The station's day the line belongs to: what the statement is dated and filtered by. */
   businessDate: string;
+  /** The time of day on the clock of the site where it happened. */
+  clock: string | null;
 }
 
 // --- management reports --------------------------------------------------------

@@ -31,6 +31,8 @@ public sealed class BulkSaleRow
     public string RecordedByName { get; set; } = "";
     /// <summary>The depot's day the load belongs to (fn_business_date).</summary>
     public DateOnly BusinessDate { get; set; }
+    /// <summary>The time it loaded on the depot's own clock (920).</summary>
+    public string? LoadedClock { get; set; }
     public Guid SiteId { get; set; }
 }
 
@@ -317,6 +319,7 @@ public sealed class DepotService
                    bs.amount AS Amount, bs.payment_terms AS PaymentTerms,
                    bs.loaded_at AS LoadedAt, s.full_name AS RecordedByName,
                    fn_business_date(bs.site_id, bs.loaded_at) AS BusinessDate,
+                   fn_site_clock(bs.site_id, bs.loaded_at) AS LoadedClock,
                    bs.site_id AS SiteId
               FROM bulk_sale bs
               JOIN credit_customer c ON c.id = bs.customer_id

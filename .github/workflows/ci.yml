@@ -165,7 +165,7 @@ jobs:
           FCMS_DEMO_DUMP: db/sim/fcms_sim.dump
         run: |
           bash deploy/db/10-fcms-demo.sh
-          # the roles the demo has nobody in: auditor, depot manager
+          # the auditor and depot manager (in the seeds now; kept for older dumps)
           psql -d fcms -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql
           # the demo's 180 shifts, recomputed from their readings
           psql -d fcms -X -q -v ON_ERROR_STOP=1 -f tools/audit/shift_math.sql | grep "SHIFT MATH"

@@ -1299,7 +1299,7 @@ export default function ShiftClosureContent() {
                 </tbody>
                 <tfoot>
                   <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                    <td colSpan={6} className="px-4 py-3 text-xs font-bold text-foreground">TOTAL CONSUMED</td>
+                    <td colSpan={6} className="px-4 py-3 text-xs font-bold text-foreground">Total consumed</td>
                     <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: 'var(--primary)' }}>{dipsPending ? '\u2014' : `${fmt(totalDipConsumed, 1)} L`}</td>
                     <td colSpan={2} />
                   </tr>
@@ -1612,11 +1612,11 @@ export default function ShiftClosureContent() {
         {/* Printable statement */}
         <div id="shift-print-area" ref={printRef} className="hidden print:block p-8 bg-white text-black">
           <div className="text-center mb-6 border-b-2 border-black pb-4">
-            <h1 className="text-xl font-bold">SHIFT CLOSURE STATEMENT</h1>
+            <h1 className="text-xl font-bold">Shift closure statement</h1>
             <p className="text-sm">{(isSiteManager && assignedSite) || site} | Date: {shiftDate} | Shift: {shiftLabelCode ? shiftLabelName(shiftLabelCode) : '—'}</p>
           </div>
           <div className="mb-4">
-            <h2 className="font-bold text-sm mb-2 border-b">PUMP ATTENDANT ALLOCATION</h2>
+            <h2 className="font-bold text-sm mb-2 border-b">Pump attendant allocation</h2>
             {pumps.flatMap(p => p.nozzles.map(n => {
               const att = attendants.find(a => a.id === n.attendantId);
               return (
@@ -1628,45 +1628,45 @@ export default function ShiftClosureContent() {
           </div>
           <div className="grid grid-cols-2 gap-8 mb-4">
             <div>
-              <h2 className="font-bold text-sm mb-2 border-b">METER READINGS</h2>
+              <h2 className="font-bold text-sm mb-2 border-b">Meter readings</h2>
               {allNozzles.map(n => (
                 <div key={n.id} className="flex justify-between text-xs py-0.5">
                   <span>{n.pumpLabel} N{n.nozzleNo} ({n.grade})</span><span>{fmt(n.elecSold, 1)} L</span>
                 </div>
               ))}
               <div className="flex justify-between text-sm font-bold border-t mt-1 pt-1">
-                <span>TOTAL</span><span>{fmt(totalElecSold, 1)} L</span>
+                <span>Total</span><span>{fmt(totalElecSold, 1)} L</span>
               </div>
             </div>
             <div>
-              <h2 className="font-bold text-sm mb-2 border-b">DIPPING RECORDS</h2>
+              <h2 className="font-bold text-sm mb-2 border-b">Dipping records</h2>
               {tankTotals.map(t => (
                 <div key={t.id} className="flex justify-between text-xs py-0.5">
                   <span>{t.label}</span><span>{fmt(t.consumed, 1)} L</span>
                 </div>
               ))}
               <div className="flex justify-between text-sm font-bold border-t mt-1 pt-1">
-                <span>TOTAL</span><span>{fmt(totalDipConsumed, 1)} L</span>
+                <span>Total</span><span>{fmt(totalDipConsumed, 1)} L</span>
               </div>
             </div>
           </div>
           <div className="mb-4">
-            <h2 className="font-bold text-sm mb-2 border-b">SALES & PAYMENTS</h2>
+            <h2 className="font-bold text-sm mb-2 border-b">Sales & payments</h2>
             <div className="grid grid-cols-2 gap-4">
               {[['Physical cash', cashPhysical], ['Actual counted', actualCashCounted], ['MTN MM', mtnMM], ['Airtel Money', airtelMM], ['M-Pesa', mpesaMM], ['Visa/Card', visaAmount], ['Credit sales', creditSales]].map(([l, v]) => (
                 <div key={String(l)} className="flex justify-between text-xs py-0.5"><span>{l}</span><span>{cur()} {fmt(Number(v), moneyPlaces())}</span></div>
               ))}
-              <div className="flex justify-between text-sm font-bold border-t pt-1 col-span-2"><span>TOTAL SALES</span><span>{cur()} {fmt(totalSales, moneyPlaces())}</span></div>
+              <div className="flex justify-between text-sm font-bold border-t pt-1 col-span-2"><span>Total sales</span><span>{cur()} {fmt(totalSales, moneyPlaces())}</span></div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-8 mb-4">
             <div>
-              <h2 className="font-bold text-sm mb-2 border-b">EXPENSES</h2>
+              <h2 className="font-bold text-sm mb-2 border-b">Expenses</h2>
               {expenses.map(e => <div key={e.id} className="flex justify-between text-xs py-0.5"><span>{e.description}</span><span>{cur()} {fmt(e.amount, moneyPlaces())}</span></div>)}
-              <div className="flex justify-between text-sm font-bold border-t mt-1 pt-1"><span>TOTAL</span><span>{cur()} {fmt(totalExpenses, moneyPlaces())}</span></div>
+              <div className="flex justify-between text-sm font-bold border-t mt-1 pt-1"><span>Total</span><span>{cur()} {fmt(totalExpenses, moneyPlaces())}</span></div>
             </div>
             <div>
-              <h2 className="font-bold text-sm mb-2 border-b">GAIN / LOSS</h2>
+              <h2 className="font-bold text-sm mb-2 border-b">Gain / loss</h2>
               {gradeGainLoss.map(g => <div key={g.grade} className="flex justify-between text-xs py-0.5"><span>{g.grade}</span><span>{g.gl >= 0 ? '+' : ''}{fmt(g.gl, 2)} L</span></div>)}
               <div className="flex justify-between text-xs py-0.5"><span>Cash short</span><span>{cur()} {fmt(cashShort, moneyPlaces())}</span></div>
             </div>

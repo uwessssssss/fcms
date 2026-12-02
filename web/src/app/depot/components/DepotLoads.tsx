@@ -17,10 +17,6 @@ export type LoadFocus =
 
 const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 0 });
 const marginOf = (l: BulkSaleRow) => (l.unitCost === null ? null : (l.unitPrice - l.unitCost) * l.litres);
-const timeOf = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-};
 const HEADERS = ['Date', 'Invoice', 'Customer', 'Truck', 'Grade', 'Litres', 'Price', 'Cost', 'Margin', 'Amount', 'Terms'];
 
 /**
@@ -170,7 +166,7 @@ export default function DepotLoads({ depotId, refresh, focus }: {
             return (
               <tr key={l.id} className="border-t" style={{ borderColor: 'var(--border)' }} data-load={l.id}
                   {...rowOpen(() => setOpenId(l.id), `Open load ${l.invoiceNo}`)}>
-                <td className="p-3 whitespace-nowrap">{l.businessDate} {timeOf(l.loadedAt)}</td>
+                <td className="p-3 whitespace-nowrap">{l.businessDate} {(l.loadedClock ?? '')}</td>
                 <td className="p-3">{l.invoiceNo}</td>
                 <td className="p-3">{l.customerName}</td>
                 <td className="p-3">{l.truckReg}</td>
@@ -211,7 +207,7 @@ export default function DepotLoads({ depotId, refresh, focus }: {
       {open && (
         <DetailDrawer
           title={`Load ${open.invoiceNo}`}
-          subtitle={`${open.customerName} · ${open.businessDate} ${timeOf(open.loadedAt)}`}
+          subtitle={`${open.customerName} · ${open.businessDate} ${(open.loadedClock ?? '')}`}
           onClose={() => setOpenId(null)}
           fields={[
             ['Customer', open.customerName],

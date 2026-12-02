@@ -9,12 +9,14 @@ copies it -- never an older copy.
 | name | kind | live in | times written |
 |---|---|---|---|
 | `fn_close_shift` | function | `790_rounding_is_not_a_shortage.sql` | 15 |
-| `v_credit_statement` | view | `900_statement_business_date.sql` | 6 |
+| `v_credit_statement` | view | `920_site_clock.sql` | 7 |
 | `fn_close_depot_day` | function | `820_depot_shifts.sql` | 5 |
 | `fn_gl_controls` | function | `890_depot_cash_control.sql` | 4 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
+| `v_credit_sale_settlement` | view | `910_ageing_business_date.sql` | 4 |
 | `v_daily_stock_loss` | view | `780_loss_value_from_books.sql` | 4 |
 | `v_site_performance` | view | `720_depot_day_local_date.sql` | 4 |
+| `fn_ar_reconciliation` | function | `910_ageing_business_date.sql` | 3 |
 | `fn_customer_headroom` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
 | `fn_gl_post_fuel_movement` | function | `810_truck_gain_or_loss.sql` | 3 |
@@ -25,9 +27,7 @@ copies it -- never an older copy.
 | `trg_tenant_chart` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `v_credit_ageing` | view | `880_depot_load_billed_once.sql` | 3 |
 | `v_credit_ageing_buckets` | view | `880_depot_load_billed_once.sql` | 3 |
-| `v_credit_sale_settlement` | view | `880_depot_load_billed_once.sql` | 3 |
 | `v_depot_day_activity` | view | `820_depot_shifts.sql` | 3 |
-| `fn_ar_reconciliation` | function | `880_depot_load_billed_once.sql` | 2 |
 | `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
 | `fn_bank_post_statement_line` | function | `650_security_hardening.sql` | 2 |
 | `fn_capture_shift_prices` | function | `560_due_price_applies_at_open.sql` | 2 |
@@ -74,6 +74,7 @@ copies it -- never an older copy.
 | `fn_current_price` | function | `042_pricing.sql` | 1 |
 | `fn_customer_business_date` | function | `900_statement_business_date.sql` | 1 |
 | `fn_customer_price` | function | `600_customer_price.sql` | 1 |
+| `fn_customer_site` | function | `920_site_clock.sql` | 1 |
 | `fn_dip_litres` | function | `190_dips_in_litres.sql` | 1 |
 | `fn_dip_to_litres` | function | `050_fuel_ledger.sql` | 1 |
 | `fn_dry_on_hand` | function | `045_dry_stock.sql` | 1 |
@@ -119,6 +120,7 @@ copies it -- never an older copy.
 | `fn_session_is_live` | function | `020_people.sql` | 1 |
 | `fn_set_password` | function | `090_admin.sql` | 1 |
 | `fn_shift_price` | function | `042_pricing.sql` | 1 |
+| `fn_site_clock` | function | `920_site_clock.sql` | 1 |
 | `fn_station_scope_ok` | function | `530_station_scope.sql` | 1 |
 | `fn_tenant_currency` | function | `770_company_currency.sql` | 1 |
 | `fn_void_cash_drop` | function | `580_cash_drop.sql` | 1 |

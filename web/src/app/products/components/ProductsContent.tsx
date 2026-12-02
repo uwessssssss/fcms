@@ -171,7 +171,7 @@ export default function ProductsContent() {
       if (current > 0) {
         const ratio = v / current;
         if (Math.abs(ratio - 10) < 0.5 || Math.abs(ratio - 0.1) < 0.005)
-          c.warn('price', `${cur()} ${v.toLocaleString()} is about ${ratio > 1 ? 'TEN TIMES' : 'A TENTH OF'} the current ${cur()} ${current.toLocaleString()} - a zero added or missed?`);
+          c.warn('price', `${cur()} ${v.toLocaleString()} is about ${ratio > 1 ? 'ten times' : 'a tenth of'} the current ${cur()} ${current.toLocaleString()} - a zero added or missed?`);
         else if (Math.abs(ratio - 1) > 0.15)
           c.warn('price', `${ratio > 1 ? '+' : ''}${Math.round((ratio - 1) * 100)}% on the current ${cur()} ${current.toLocaleString()} - check before it goes on the pumps`);
       }

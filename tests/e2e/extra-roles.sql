@@ -1,7 +1,9 @@
 -- =============================================================================
--- The roles the 90-day demo has nobody in, so the end-to-end test can sign in
--- as each: an auditor at head office, and a manager at the
--- depot. Run after deploy/db/10-fcms-demo.sh; -v pw=the demo password.
+-- The auditor and the depot manager, so the end-to-end test can sign in as
+-- each. The seeds now have both (AUD01 Florence Achieng, DEP01 Brian
+-- Tumusiime); this stays for a database built from an older dump, and does
+-- nothing where they exist. Run after deploy/db/10-fcms-demo.sh; -v pw=the
+-- demo password.
 -- =============================================================================
 \set ON_ERROR_STOP 1
 INSERT INTO staff (tenant_id, site_id, employee_no, full_name, role, is_active)

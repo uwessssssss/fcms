@@ -135,6 +135,8 @@ public sealed class StatementLineRow
     public string? Link { get; set; }
     /// <summary>The station's day the line belongs to (fn_business_date): what the statement is dated and filtered by.</summary>
     public DateOnly BusinessDate { get; set; }
+    /// <summary>The time of day on the clock of the site where it happened (920).</summary>
+    public string? Clock { get; set; }
 }
 
 public sealed class CreditService
@@ -500,7 +502,7 @@ public sealed class CreditService
                    vehicle AS Vehicle, litres AS Litres,
                    debit AS Debit, credit AS Credit,
                    running_balance AS RunningBalance, link AS Link,
-                   business_date AS BusinessDate
+                   business_date AS BusinessDate, site_clock AS Clock
               FROM v_credit_statement
              WHERE customer_id = @customer
                -- The station's day, as the shifts count it: a sale at 02:00 is

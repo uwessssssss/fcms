@@ -175,6 +175,9 @@ INSERT INTO staff (id, tenant_id, site_id, employee_no, full_name, role, phone) 
   -- Head office: appoints managers, approves any site's shifts.
   ('10000000-0000-4000-8000-0000000000a1', '0a000000-0000-4000-8000-000000000001', '0b000000-0000-4000-8000-0000000000f0',
    'HO01', 'Ruth Namusoke', 'HEAD_OFFICE', '+256700000020'),
+  -- The company's auditor: reads every site, changes nothing.
+  ('10000000-0000-4000-8000-0000000000a2', '0a000000-0000-4000-8000-000000000001', '0b000000-0000-4000-8000-0000000000f0',
+   'AUD01', 'Florence Achieng', 'AUDITOR', '+256700000021'),
   -- The second manager, so the station can approve its own shifts.
   ('10000000-0000-4000-8000-000000000005', '0a000000-0000-4000-8000-000000000001', '0b000000-0000-4000-8000-000000000001',
    'MGR02', 'Paul Mugisha', 'MANAGER', '+256700000005');

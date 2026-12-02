@@ -427,7 +427,7 @@ export default function OtherIncomeContent() {
             {filtered.length > 0 && (
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border)', backgroundColor: 'var(--muted)' }}>
-                  <td colSpan={6} className="px-4 py-3 text-xs font-bold text-foreground">TOTAL REVENUE</td>
+                  <td colSpan={6} className="px-4 py-3 text-xs font-bold text-foreground">Total revenue</td>
                   <td className="px-4 py-3 font-mono-nums text-sm font-bold" style={{ color: '#22c55e' }}>{cur()} {fmt(totalRevenue, moneyPlaces())}</td>
                   <td colSpan={3} />
                 </tr>

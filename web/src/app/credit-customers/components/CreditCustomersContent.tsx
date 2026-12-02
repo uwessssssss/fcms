@@ -658,7 +658,7 @@ export default function CreditCustomersContent() {
                     <tr key={`${l.at}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}
                         {...(l.link ? rowOpen(() => router.push(l.link as string), l.kind === 'DEPOT_LOAD' ? 'Open this depot load' : 'Open the shift this was sold in') : {})}>
                       <td className="p-2 whitespace-nowrap" title="The station's day: a sale after midnight belongs to the night shift that began the day before">
-                        {l.businessDate} <span style={{ color: 'var(--muted-foreground)' }}>{new Date(l.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+                        {l.businessDate} <span style={{ color: 'var(--muted-foreground)' }}>{l.clock ?? ''}</span>
                       </td>
                       <td className="p-2">{l.kind.toLowerCase().replace(/_/g, ' ')}</td>
                       <td className="p-2">{l.reference}</td>
