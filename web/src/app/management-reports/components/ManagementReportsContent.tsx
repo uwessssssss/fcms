@@ -174,8 +174,8 @@ export default function ManagementReportsContent() {
           <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>Computed by the server from the ledger.</p>
         </div>
         <div className="flex gap-2">
-          <input type="date" className="input-field text-xs" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <input type="date" className="input-field text-xs" value={to} onChange={(e) => setTo(e.target.value)} />
+          <input aria-label="From" type="date" className="input-field text-xs" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input aria-label="To" type="date" className="input-field text-xs" value={to} onChange={(e) => setTo(e.target.value)} />
           <button onClick={() => window.print()} className="px-3 py-1.5 rounded-lg text-xs font-semibold"
                   style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Print</button>
         </div>
@@ -307,7 +307,7 @@ export default function ManagementReportsContent() {
             <select className="input-field text-xs" value={siteId} onChange={(e) => setSiteId(e.target.value)}>
               {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
-            <input type="date" className="input-field text-xs" value={hourDate} onChange={(e) => setHourDate(e.target.value)} />
+            <input aria-label="Day" type="date" className="input-field text-xs" value={hourDate} onChange={(e) => setHourDate(e.target.value)} />
           </div>
           <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
             Measured at each close. A shift still open is counted when it closes.

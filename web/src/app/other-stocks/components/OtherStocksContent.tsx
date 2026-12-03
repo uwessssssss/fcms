@@ -316,19 +316,19 @@ export default function OtherStocksContent() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Cost Price ({cur()})</label>
-                <input className="input-field" type="number" value={form.costPrice} onChange={e => updateForm('costPrice', Number(e.target.value))} />
+                <input aria-label="Cost price" className="input-field" type="number" value={form.costPrice} onChange={e => updateForm('costPrice', Number(e.target.value))} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Selling Price ({cur()})</label>
-                <input className="input-field" type="number" value={form.sellingPrice} onChange={e => updateForm('sellingPrice', Number(e.target.value))} />
+                <input aria-label="Selling price" className="input-field" type="number" value={form.sellingPrice} onChange={e => updateForm('sellingPrice', Number(e.target.value))} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Opening stock</label>
-                <input className="input-field" type="number" value={form.openingStock} onChange={e => updateForm('openingStock', Number(e.target.value))} />
+                <input aria-label="Opening stock" className="input-field" type="number" value={form.openingStock} onChange={e => updateForm('openingStock', Number(e.target.value))} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Received</label>
-                <input className="input-field" type="number" value={form.received} onChange={e => updateForm('received', Number(e.target.value))} />
+                <input aria-label="Received" className="input-field" type="number" value={form.received} onChange={e => updateForm('received', Number(e.target.value))} />
               </div>
               <div>
                 {/* Not typed: sales come from shop receipts, so the count follows the till. */}
@@ -337,7 +337,7 @@ export default function OtherStocksContent() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Reorder level</label>
-                <input className="input-field" type="number" value={form.reorderLevel} onChange={e => updateForm('reorderLevel', Number(e.target.value))} />
+                <input aria-label="Reorder level" className="input-field" type="number" value={form.reorderLevel} onChange={e => updateForm('reorderLevel', Number(e.target.value))} />
               </div>
             </div>
             <div className="flex gap-3 pt-2">

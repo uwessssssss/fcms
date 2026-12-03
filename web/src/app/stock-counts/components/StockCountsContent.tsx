@@ -353,7 +353,7 @@ export default function StockCountsContent() {
                   <td className="p-3">{l.name} <span style={{ color: 'var(--muted-foreground)' }}>{l.sku}</span></td>
                   <td className="p-3">{fmt(l.bookQty)}</td>
                   <td className="p-3">
-                    <input type="number" min={0} className="input-field w-24 text-right"
+                    <input aria-label={`Counted quantity, ${l.name}`} type="number" min={0} className="input-field w-24 text-right"
                            value={dryInput[l.itemId]?.qty ?? ''}
                            onChange={(e) => setDryInput((p) => ({ ...p, [l.itemId]: { reason: p[l.itemId]?.reason ?? '', qty: e.target.value } }))} />
                     <CountNote raw={dryInput[l.itemId]?.qty} book={l.bookQty} reason={dryInput[l.itemId]?.reason} unit="units" tol={0} />

@@ -391,7 +391,7 @@ export default function ExpensesContent() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Date</label>
-              <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} className="input-field w-full text-sm" />
+              <input aria-label="Date" type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} className="input-field w-full text-sm" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">

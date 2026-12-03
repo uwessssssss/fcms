@@ -141,7 +141,7 @@ function ImportStatement({ account, onDone, onClose }: { account: MoneyAccountRo
           is skipped, so an overlapping statement is safe. Mobile-money statements with a time on each line match shift
           by shift.
         </p>
-        <input type="file" accept=".csv,text/csv" className="text-xs" onChange={(e) => e.target.files?.[0] && void file(e.target.files[0])} />
+        <input aria-label="Bank statement file (CSV)" type="file" accept=".csv,text/csv" className="text-xs" onChange={(e) => e.target.files?.[0] && void file(e.target.files[0])} />
         {rows.length > 0 && (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -402,7 +402,7 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
             <select className="input-field text-xs w-full" value={post.code} onChange={(e) => setPost({ ...post, code: e.target.value })}>
               {postable.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}
             </select>
-            <input className="input-field text-xs w-full" value={post.memo} onChange={(e) => setPost({ ...post, memo: e.target.value })} />
+            <input aria-label="Memo" className="input-field text-xs w-full" value={post.memo} onChange={(e) => setPost({ ...post, memo: e.target.value })} />
             <div className="flex gap-2">
               <button onClick={() => void doPost()} className="flex-1 py-2 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>Post and match</button>
               <button onClick={() => setPost(null)} className="flex-1 py-2 rounded-lg text-xs" style={muted}>Cancel</button>

@@ -419,14 +419,14 @@ export default function FullReportsContent() {
                   </select>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
-                  <input
+                  <input aria-label="From"
                     type="date"
                     value={dateFrom}
                     onChange={e => setDateFrom(e.target.value)}
                     className="input-field py-2 px-3 text-xs w-auto"
                   />
                   <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>→</span>
-                  <input
+                  <input aria-label="To"
                     type="date"
                     value={dateTo}
                     onChange={e => setDateTo(e.target.value)}

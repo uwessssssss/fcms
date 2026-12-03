@@ -267,7 +267,7 @@ export default function OtherIncomeContent() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Date</label>
-                  <input type="date" value={form.date} onChange={e => updateForm('date', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" />
+                  <input aria-label="Date" type="date" value={form.date} onChange={e => updateForm('date', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" />
                 </div>
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Site</label>
@@ -289,11 +289,11 @@ export default function OtherIncomeContent() {
                 </div>
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Quantity</label>
-                  <input type="number" value={form.quantity || ''} onChange={e => updateForm('quantity', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" min="1" />
+                  <input aria-label="Quantity" type="number" value={form.quantity || ''} onChange={e => updateForm('quantity', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" min="1" />
                 </div>
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Unit Price ({cur()})</label>
-                  <input type="number" value={form.unitPrice || ''} onChange={e => updateForm('unitPrice', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" min="0" />
+                  <input aria-label="Unit price" type="number" value={form.unitPrice || ''} onChange={e => updateForm('unitPrice', Number(e.target.value))} className="input-field py-2 px-3 text-sm w-full rounded-lg font-mono-nums" min="0" />
                 </div>
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Payment method</label>

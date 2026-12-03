@@ -89,8 +89,8 @@ export default function LossesContent() {
           </p>
         </div>
         <div className="flex gap-2">
-          <input type="date" className="input-field text-xs" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <input type="date" className="input-field text-xs" value={to} onChange={(e) => setTo(e.target.value)} />
+          <input aria-label="From" type="date" className="input-field text-xs" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input aria-label="To" type="date" className="input-field text-xs" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
       </div>
 

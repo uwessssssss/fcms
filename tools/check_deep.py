@@ -115,7 +115,7 @@ for fn in ORDER:
         body = re.sub(r"\bIS\s+(?:NOT\s+)?DISTINCT\s+FROM\s+", "IS DISTINCT_FROM ", body, flags=re.I)
         # Names the body defines itself (WITH x AS (...), y AS (...)) are
         # relations of that body, not tables that must exist (620).
-        ctes = {c.group(1).lower() for c in re.finditer(r"(?:\bWITH|,)\s*(\w+)\s+AS\s*\(", body, re.I)}
+        ctes = {c.group(1).lower() for c in re.finditer(r"(?:\bWITH|,)\s*(\w+)\s+AS\s*(?:NOT\s+)?(?:MATERIALIZED\s*)?\(", body, re.I)}
         for t in re.finditer(r"(?<![@\w])(?:FROM|JOIN|INSERT INTO|UPDATE)\s+(\w+)", body, re.I):
             r = t.group(1).lower()
             if r in ctes:

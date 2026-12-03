@@ -582,7 +582,7 @@ export default function PumpSetupContent() {
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Pump number</label>
-                <input type="number" className={inputCls} style={inputStyle} value={pumpForm.pumpNo} onChange={e => setPumpForm(p => ({ ...p, pumpNo: Number(e.target.value) }))} min={1} />
+                <input aria-label="Pump number" type="number" className={inputCls} style={inputStyle} value={pumpForm.pumpNo} onChange={e => setPumpForm(p => ({ ...p, pumpNo: Number(e.target.value) }))} min={1} />
               </div>
             </div>
             <div className="flex gap-3 mt-6">
@@ -601,7 +601,7 @@ export default function PumpSetupContent() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Nozzle number</label>
-                <input type="number" className={inputCls} style={inputStyle} value={nozzleForm.nozzleNo} onChange={e => setNozzleForm(p => ({ ...p, nozzleNo: Number(e.target.value) }))} min={1} />
+                <input aria-label="Nozzle number" type="number" className={inputCls} style={inputStyle} value={nozzleForm.nozzleNo} onChange={e => setNozzleForm(p => ({ ...p, nozzleNo: Number(e.target.value) }))} min={1} />
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Fuel grade</label>
@@ -643,7 +643,7 @@ export default function PumpSetupContent() {
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Capacity (Litres)</label>
-                <input type="number" className={inputCls} style={inputStyle} value={tankForm.capacity} onChange={e => setTankForm(p => ({ ...p, capacity: Number(e.target.value) }))} min={1000} step={1000} />
+                <input aria-label="Capacity in litres" type="number" className={inputCls} style={inputStyle} value={tankForm.capacity} onChange={e => setTankForm(p => ({ ...p, capacity: Number(e.target.value) }))} min={1000} step={1000} />
               </div>
             </div>
             <div className="flex gap-3 mt-6">

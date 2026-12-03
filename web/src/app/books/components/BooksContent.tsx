@@ -168,7 +168,7 @@ function Closing({ differ }: { differ: number }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs rounded-lg border p-2" style={card}>
       <span style={muted}>Accountant or head office:</span>
-      <input type="month" className="input-field text-xs" value={month} onChange={(e) => setMonth(e.target.value)} />
+      <input aria-label="Month" type="month" className="input-field text-xs" value={month} onChange={(e) => setMonth(e.target.value)} />
       <button disabled={busy} className="px-2 py-1 rounded-md font-semibold" style={{ background: 'var(--muted)' }} onClick={() => void closeMonth()}>Close month</button>
       <span style={muted}>A closed month does not reopen.</span>
     </div>
@@ -459,7 +459,7 @@ function ManualJournalForm({ accounts, onClose, onDone }: { accounts: AccountRow
           office, balanced, and never edited — a mistake is reversed.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input type="date" className="input-field text-xs" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input aria-label="Journal date" type="date" className="input-field text-xs" value={date} onChange={(e) => setDate(e.target.value)} />
           <input className="input-field text-xs sm:col-span-2" placeholder="What it is for" value={memo} onChange={(e) => setMemo(e.target.value)} />
         </div>
         {rows.map((r, i) => (

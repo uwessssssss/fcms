@@ -289,7 +289,7 @@ export default function ProductsContent() {
         </div>
         <input type="number" min={0} className="input-field w-full" placeholder="New price per litre"
                value={newPrice} onChange={(e) => setNewPrice(e.target.value)} />
-        <input type="datetime-local" className="input-field w-full"
+        <input aria-label="Price takes effect from" type="datetime-local" className="input-field w-full"
                value={priceFrom} onChange={(e) => setPriceFrom(e.target.value)} />
         <select className="input-field w-full" value={priceSource} onChange={(e) => setPriceSource(e.target.value)}>
           <option value="DEALER">Dealer decision</option>
@@ -463,21 +463,21 @@ export default function ProductsContent() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Cost Price ({cur()})</label>
-                  <input type="number" className={inputCls} style={inputStyle} value={form.costPrice} onChange={e => setForm(p => ({ ...p, costPrice: Number(e.target.value) }))} min={0} />
+                  <input aria-label="Cost price" type="number" className={inputCls} style={inputStyle} value={form.costPrice} onChange={e => setForm(p => ({ ...p, costPrice: Number(e.target.value) }))} min={0} />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Selling Price ({cur()})</label>
-                  <input type="number" className={inputCls} style={inputStyle} value={form.sellingPrice} onChange={e => setForm(p => ({ ...p, sellingPrice: Number(e.target.value) }))} min={0} />
+                  <input aria-label="Selling price" type="number" className={inputCls} style={inputStyle} value={form.sellingPrice} onChange={e => setForm(p => ({ ...p, sellingPrice: Number(e.target.value) }))} min={0} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Stock qty</label>
-                  <input type="number" className={inputCls} style={inputStyle} value={form.stockQty} onChange={e => setForm(p => ({ ...p, stockQty: Number(e.target.value) }))} min={0} />
+                  <input aria-label="Stock quantity" type="number" className={inputCls} style={inputStyle} value={form.stockQty} onChange={e => setForm(p => ({ ...p, stockQty: Number(e.target.value) }))} min={0} />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Reorder level</label>
-                  <input type="number" className={inputCls} style={inputStyle} value={form.reorderLevel} onChange={e => setForm(p => ({ ...p, reorderLevel: Number(e.target.value) }))} min={0} />
+                  <input aria-label="Reorder level" type="number" className={inputCls} style={inputStyle} value={form.reorderLevel} onChange={e => setForm(p => ({ ...p, reorderLevel: Number(e.target.value) }))} min={0} />
                 </div>
               </div>
               <div>

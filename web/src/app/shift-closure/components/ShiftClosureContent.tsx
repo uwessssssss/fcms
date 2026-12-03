@@ -1173,14 +1173,14 @@ export default function ShiftClosureContent() {
                               <span className="font-mono-nums text-xs" title="Carried from this nozzle's last close">{n.openElec.toLocaleString()}</span>
                             </td>
                             <td className="px-3 py-2.5">
-                              <input type="number" value={n.closeElec} onChange={e => updateNozzle(pump.id, n.id, 'closeElec', Number(e.target.value))} className="input-field py-1 px-2 text-xs w-28 font-mono-nums" />
+                              <input aria-label={`Closing electronic meter, ${pump.label} nozzle ${n.nozzleNo}`} type="number" value={n.closeElec} onChange={e => updateNozzle(pump.id, n.id, 'closeElec', Number(e.target.value))} className="input-field py-1 px-2 text-xs w-28 font-mono-nums" />
                             </td>
                             <td className="px-3 py-2.5 font-mono-nums text-xs font-semibold" style={{ color: 'var(--primary)' }}>{fmt(elecSold, 1)} L</td>
                             <td className="px-3 py-2.5">
                               <span className="font-mono-nums text-xs" title="Carried from this nozzle's last close">{n.openManual.toLocaleString()}</span>
                             </td>
                             <td className="px-3 py-2.5">
-                              <input type="number" style={fieldStyle(closeIssues, `read:${n.id}`, closeTried || n.closeManual > 0 || n.closeElec > 0)} value={n.closeManual} onChange={e => updateNozzle(pump.id, n.id, 'closeManual', Number(e.target.value))} className="input-field py-1 px-2 text-xs w-28 font-mono-nums" />
+                              <input aria-label={`Closing manual meter, ${pump.label} nozzle ${n.nozzleNo}`} type="number" style={fieldStyle(closeIssues, `read:${n.id}`, closeTried || n.closeManual > 0 || n.closeElec > 0)} value={n.closeManual} onChange={e => updateNozzle(pump.id, n.id, 'closeManual', Number(e.target.value))} className="input-field py-1 px-2 text-xs w-28 font-mono-nums" />
                             </td>
                             <td className="px-3 py-2.5 font-mono-nums text-xs font-semibold text-foreground">{fmt(manualSold, 1)} L</td>
                             <td className="px-3 py-2.5">
@@ -1270,7 +1270,7 @@ export default function ShiftClosureContent() {
                           <span className="font-mono-nums text-xs text-foreground" title="Received on the Deliveries screen during this shift">{fmt(t.deliveries, 1)}</span>
                         </td>
                         <td className="px-4 py-3">
-                          <input type="number" style={fieldStyle(closeIssues, `dip:${t.id}`, closeTried || t.closingDip !== null)} value={t.closingDip ?? ''} onChange={e => updateTank(t.id, 'closingDip', e.target.value === '' ? null : Number(e.target.value))} className="input-field py-1 px-2 text-xs w-24 font-mono-nums" />
+                          <input aria-label={`Closing dip, ${t.label}`} type="number" style={fieldStyle(closeIssues, `dip:${t.id}`, closeTried || t.closingDip !== null)} value={t.closingDip ?? ''} onChange={e => updateTank(t.id, 'closingDip', e.target.value === '' ? null : Number(e.target.value))} className="input-field py-1 px-2 text-xs w-24 font-mono-nums" />
                         </td>
                         <td className="px-4 py-3 font-mono-nums text-xs font-semibold" style={{ color: 'var(--primary)' }}>{t.closingDip === null ? '\u2014' : `${fmt(t.consumed, 1)} L`}</td>
                         <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{fmt(t.capacity)} L</td>

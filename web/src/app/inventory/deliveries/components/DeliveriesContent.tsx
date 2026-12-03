@@ -349,7 +349,7 @@ export default function DeliveriesContent() {
                 </div>
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Delivery date</label>
-                  <input type="date" value={form.deliveryDate} onChange={e => updateForm('deliveryDate', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" />
+                  <input aria-label="Delivery date" type="date" value={form.deliveryDate} onChange={e => updateForm('deliveryDate', e.target.value)} className="input-field py-2 px-3 text-sm w-full rounded-lg" />
                 </div>
                 <div>
                   <label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted-foreground)' }}>Supplier</label>

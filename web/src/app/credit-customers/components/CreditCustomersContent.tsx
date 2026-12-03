@@ -795,7 +795,7 @@ export default function CreditCustomersContent() {
             </div>
             <div>
               <label className="block text-xs font-medium mb-1" style={{ color: 'var(--muted-foreground)' }}>Date</label>
-              <input type="date" value={txForm.date} onChange={e => setTxForm(f => ({ ...f, date: e.target.value }))} className="input-field w-full text-sm" />
+              <input aria-label="Date" type="date" value={txForm.date} onChange={e => setTxForm(f => ({ ...f, date: e.target.value }))} className="input-field w-full text-sm" />
             </div>
           </div>
           <div>

@@ -136,6 +136,7 @@ MIGRATIONS=(
   970_daily_loss_for_a_range.sql    # daily stock loss built for the days asked for, not all history
   980_loss_value_lookup.sql         # the loss value found from the day's shifts, through an index
   990_running_stock_and_cost.sql    # stock and average cost kept running: one lookup, not the whole history
+  995_loss_value_once.sql           # the loss value found once for the range, not per row
 )
 
 ensure_ledger() {

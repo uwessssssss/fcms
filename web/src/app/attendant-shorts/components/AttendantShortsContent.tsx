@@ -316,8 +316,8 @@ export default function AttendantShortsContent() {
           <option value="resolved">Resolved</option>
           <option value="written-off">Written off</option>
         </select>
-        <input type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
-        <input type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={dateTo} onChange={e => setDateTo(e.target.value)} />
+        <input aria-label="From" type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
+        <input aria-label="To" type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={dateTo} onChange={e => setDateTo(e.target.value)} />
       </div>
 
       {/* Table */}
@@ -436,7 +436,7 @@ export default function AttendantShortsContent() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Date</label>
-                  <input type="date" className={inputCls} style={inputStyle} value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
+                  <input aria-label="Date" type="date" className={inputCls} style={inputStyle} value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Shift</label>
@@ -467,11 +467,11 @@ export default function AttendantShortsContent() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Expected ({cur()})</label>
-                  <input type="number" className={inputCls} style={inputStyle} value={form.expectedAmount} onChange={e => setForm(p => ({ ...p, expectedAmount: Number(e.target.value) }))} min={0} />
+                  <input aria-label="Expected amount" type="number" className={inputCls} style={inputStyle} value={form.expectedAmount} onChange={e => setForm(p => ({ ...p, expectedAmount: Number(e.target.value) }))} min={0} />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Actual ({cur()})</label>
-                  <input type="number" className={inputCls} style={inputStyle} value={form.actualAmount} onChange={e => setForm(p => ({ ...p, actualAmount: Number(e.target.value) }))} min={0} />
+                  <input aria-label="Actual amount" type="number" className={inputCls} style={inputStyle} value={form.actualAmount} onChange={e => setForm(p => ({ ...p, actualAmount: Number(e.target.value) }))} min={0} />
                 </div>
               </div>
               <div className="p-3 rounded-xl" style={{ background: 'color-mix(in srgb, var(--danger) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 20%, transparent)' }}>

@@ -19,6 +19,7 @@ copies it -- never an older copy.
 | `v_site_performance` | view | `720_depot_day_local_date.sql` | 4 |
 | `fn_ar_reconciliation` | function | `910_ageing_business_date.sql` | 3 |
 | `fn_customer_headroom` | function | `880_depot_load_billed_once.sql` | 3 |
+| `fn_daily_stock_loss` | function | `995_loss_value_once.sql` | 3 |
 | `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
 | `fn_gl_post_fuel_movement` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `fn_gl_source_link` | function | `930_payment_links.sql` | 3 |
@@ -34,7 +35,6 @@ copies it -- never an older copy.
 | `fn_book_stock` | function | `990_running_stock_and_cost.sql` | 2 |
 | `fn_capture_shift_prices` | function | `560_due_price_applies_at_open.sql` | 2 |
 | `fn_close_variance` | function | `710_variance_at_close_moment.sql` | 2 |
-| `fn_daily_stock_loss` | function | `980_loss_value_lookup.sql` | 2 |
 | `fn_dry_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 2 |
 | `fn_execute_price_break` | function | `400_price_break_timing.sql` | 2 |
 | `fn_gl_close_period` | function | `650_security_hardening.sql` | 2 |

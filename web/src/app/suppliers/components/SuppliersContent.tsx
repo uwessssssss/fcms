@@ -282,7 +282,7 @@ export default function SuppliersContent() {
                 <option value="CONTRA">Contra</option>
               </select>
               <input placeholder="Reference" className="input-field text-xs" value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />
-              <input type="date" className="input-field text-xs" value={pay.paidOn} onChange={(e) => setPay({ ...pay, paidOn: e.target.value })} />
+              <input aria-label="Paid on" type="date" className="input-field text-xs" value={pay.paidOn} onChange={(e) => setPay({ ...pay, paidOn: e.target.value })} />
             </div>
             <FormProblem msg={problems.p1} />
             <IssueSummary issues={payIssues} tried={false} />
@@ -341,8 +341,8 @@ export default function SuppliersContent() {
           <div className="flex flex-wrap items-end justify-between gap-2">
             <h2 className="text-sm font-semibold text-foreground">Profit statement</h2>
             <div className="flex gap-2">
-              <input type="date" className="input-field text-xs" value={from} onChange={(e) => setFrom(e.target.value)} />
-              <input type="date" className="input-field text-xs" value={to} onChange={(e) => setTo(e.target.value)} />
+              <input aria-label="From" type="date" className="input-field text-xs" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <input aria-label="To" type="date" className="input-field text-xs" value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
           </div>
           {pl.uncostedFuelLitres > 0 && (
