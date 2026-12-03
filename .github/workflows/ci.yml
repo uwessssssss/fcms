@@ -218,6 +218,8 @@ jobs:
           # the same screens at phone width, for every role; gated like the rest
           OUT=out-phone VIEWPORT=390x844 node e2e.mjs > out-phone.log 2>&1; phone=$?
           tail -40 out-phone.log
+          # every phone failure, not only the last screens'
+          grep -E "^FAIL" out-phone.log | head -60 || true
           node values.mjs; values=$?
           # these close shifts and appoint people in the demo: after the rest
           node closeflow.mjs; closescreen=$?
@@ -233,7 +235,13 @@ jobs:
         env:
           API: http://localhost:5000
           PW: ${{ env.DEMO_PASSWORD }}
-        run: node tests/load/load.mjs
+        run: |
+          # The database's own time for the two heaviest screens, before the crowd.
+          psql -d fcms -X -At -c "SELECT set_config('app.tenant_id', (SELECT tenant_id::text FROM site LIMIT 1), false)" \
+            -c "EXPLAIN (ANALYZE, SUMMARY ON, COSTS OFF, TIMING OFF) SELECT * FROM fn_daily_stock_loss(current_date - 30, current_date)" \
+            | grep -E "Execution Time|Planning Time" | sed 's/^/losses in the database: /'
+          nproc; uptime
+          node tests/load/load.mjs
       - name: Publish the screenshots for review (demo data only)
         if: always() && github.event_name == 'push'
         env:

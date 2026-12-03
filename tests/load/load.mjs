@@ -70,6 +70,19 @@ async function user(i) {
   }
 }
 
+// Each screen once, alone, before the crowd: what one person waits. The gap
+// between this and the p95 under load is contention, not the query itself.
+{
+  const token = await signIn('HO01', 99);
+  console.log('screen               alone ms');
+  for (const [name, url] of READS) {
+    const t0 = performance.now();
+    const r = await fetch(API + url, { headers: { Authorization: `Bearer ${token}`, 'X-Forwarded-For': '10.90.0.100' } });
+    await r.arrayBuffer();
+    console.log(`${name.padEnd(20)} ${(performance.now() - t0).toFixed(0).padStart(8)}  (${r.status})`);
+  }
+}
+
 const q = (a, p) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 const t0 = Date.now();
 await Promise.all(Array.from({ length: USERS }, (_, i) => user(i)));

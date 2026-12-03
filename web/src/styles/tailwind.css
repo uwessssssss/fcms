@@ -419,14 +419,18 @@
 @media (max-width: 640px) {
   main button, main [role='button'], main [data-opens], main select {
     min-height: 24px;
+    min-width: 24px;
   }
   main a[href] {
     display: inline-block;
     min-height: 24px;
     line-height: 24px;
   }
+  /* In a flex row a checkbox or an icon button shrank below its size; a
+     min-width holds it (a flex item never shrinks below its min-width). */
   main input[type='checkbox'], main input[type='radio'] {
     width: 24px;
     height: 24px;
+    min-width: 24px;
   }
 }
