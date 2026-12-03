@@ -57,6 +57,7 @@ jobs:
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/depot_credit_once.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/statement_business_date.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/depot_tolerance.sql
+          psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/running_stock.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/books_dates.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/company_currency.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/rounding.sql
@@ -173,6 +174,8 @@ jobs:
           psql -d fcms -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql
           # the demo's 180 shifts, recomputed from their readings
           psql -d fcms -X -q -v ON_ERROR_STOP=1 -f tools/audit/shift_math.sql | grep "SHIFT MATH"
+          # the running stock and cost = the full history, at every movement of the demo
+          psql -d fcms -X -v ON_ERROR_STOP=1 -f db/test/running_stock.sql
 
       - name: API -- build and start
         run: |

@@ -14,6 +14,7 @@ copies it -- never an older copy.
 | `v_daily_stock_loss` | view | `970_daily_loss_for_a_range.sql` | 5 |
 | `fn_gl_controls` | function | `890_depot_cash_control.sql` | 4 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
+| `fn_weighted_avg_cost` | function | `990_running_stock_and_cost.sql` | 4 |
 | `v_credit_sale_settlement` | view | `910_ageing_business_date.sql` | 4 |
 | `v_site_performance` | view | `720_depot_day_local_date.sql` | 4 |
 | `fn_ar_reconciliation` | function | `910_ageing_business_date.sql` | 3 |
@@ -23,7 +24,6 @@ copies it -- never an older copy.
 | `fn_gl_source_link` | function | `930_payment_links.sql` | 3 |
 | `fn_open_depot_day` | function | `820_depot_shifts.sql` | 3 |
 | `fn_record_bulk_credit` | function | `880_depot_load_billed_once.sql` | 3 |
-| `fn_weighted_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
 | `trg_tenant_chart` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `v_credit_ageing` | view | `880_depot_load_billed_once.sql` | 3 |
@@ -31,8 +31,10 @@ copies it -- never an older copy.
 | `v_depot_day_activity` | view | `820_depot_shifts.sql` | 3 |
 | `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
 | `fn_bank_post_statement_line` | function | `650_security_hardening.sql` | 2 |
+| `fn_book_stock` | function | `990_running_stock_and_cost.sql` | 2 |
 | `fn_capture_shift_prices` | function | `560_due_price_applies_at_open.sql` | 2 |
 | `fn_close_variance` | function | `710_variance_at_close_moment.sql` | 2 |
+| `fn_daily_stock_loss` | function | `980_loss_value_lookup.sql` | 2 |
 | `fn_dry_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 2 |
 | `fn_execute_price_break` | function | `400_price_break_timing.sql` | 2 |
 | `fn_gl_close_period` | function | `650_security_hardening.sql` | 2 |
@@ -67,7 +69,6 @@ copies it -- never an older copy.
 | `fn_bank_reconciliation` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_bank_unmatch` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_bank_unmatched` | function | `630_bank_reconciliation.sql` | 1 |
-| `fn_book_stock` | function | `050_fuel_ledger.sql` | 1 |
 | `fn_business_date` | function | `040_shift.sql` | 1 |
 | `fn_check_credit_headroom` | function | `210_credit_limit_race.sql` | 1 |
 | `fn_company_scope_ok` | function | `660_money_scope.sql` | 1 |
@@ -76,12 +77,12 @@ copies it -- never an older copy.
 | `fn_customer_business_date` | function | `900_statement_business_date.sql` | 1 |
 | `fn_customer_price` | function | `600_customer_price.sql` | 1 |
 | `fn_customer_site` | function | `920_site_clock.sql` | 1 |
-| `fn_daily_stock_loss` | function | `970_daily_loss_for_a_range.sql` | 1 |
 | `fn_dip_litres` | function | `190_dips_in_litres.sql` | 1 |
 | `fn_dip_to_litres` | function | `050_fuel_ledger.sql` | 1 |
 | `fn_dry_on_hand` | function | `045_dry_stock.sql` | 1 |
 | `fn_dry_price` | function | `045_dry_stock.sql` | 1 |
 | `fn_dry_sign` | function | `045_dry_stock.sql` | 1 |
+| `fn_fuel_running_from` | function | `990_running_stock_and_cost.sql` | 1 |
 | `fn_gl_account_ledger` | function | `620_books_reports.sql` | 1 |
 | `fn_gl_backfill` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_item_avg` | function | `610_general_ledger.sql` | 1 |
@@ -140,6 +141,7 @@ copies it -- never an older copy.
 | `trg_disposition_balances` | function | `050_fuel_ledger.sql` | 1 |
 | `trg_dry_no_negative_stock` | function | `045_dry_stock.sql` | 1 |
 | `trg_dry_sale_totals` | function | `045_dry_stock.sql` | 1 |
+| `trg_fuel_running` | function | `990_running_stock_and_cost.sql` | 1 |
 | `trg_gl_account_keeps_meaning` | function | `650_security_hardening.sql` | 1 |
 | `trg_gl_balanced` | function | `610_general_ledger.sql` | 1 |
 | `trg_gl_immutable` | function | `610_general_ledger.sql` | 1 |

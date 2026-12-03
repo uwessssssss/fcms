@@ -134,6 +134,8 @@ MIGRATIONS=(
   950_stock_check_locks_tank.sql    # two loads from one tank at once cannot take it below zero
   960_time_indexes.sql              # the lists narrow by time through an index, then test the day
   970_daily_loss_for_a_range.sql    # daily stock loss built for the days asked for, not all history
+  980_loss_value_lookup.sql         # the loss value found from the day's shifts, through an index
+  990_running_stock_and_cost.sql    # stock and average cost kept running: one lookup, not the whole history
 )
 
 ensure_ledger() {
