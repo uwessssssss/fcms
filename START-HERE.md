@@ -1,7 +1,7 @@
 # FCMS — start here
 
 The one guide to running FCMS on Ubuntu, from an empty machine to a closed
-shift. `TEST.md` walks through the screens; `docs/BOOKS.md` is the accounting; `HANDOVER.md` lists what is
+shift. On Windows, read **Windows** at the end first. `TEST.md` walks through the screens; `docs/BOOKS.md` is the accounting; `HANDOVER.md` lists what is
 decided and what is not; `docs/LIVE-FUNCTIONS.md` says where each database
 function really lives.
 
@@ -126,7 +126,7 @@ dotnet run                                 # "Now listening on: http://localhost
 ```bash
 cd ~/Desktop/code/FORCOURT/fcms-v2/web
 npm install
-rm -rf .next && npm run dev               # open http://localhost:3000
+rm -rf .next && npm run dev               # open http://localhost:4028
 ```
 
 ## 7. Sign in
@@ -167,3 +167,96 @@ four `check-all.sh` proves in step 1d:
 | `METER_IMPLAUSIBLE` | a reading implies more fuel than the pump can deliver in that time — check it |
 | `NO_COST_BASIS` | the sending tank has no recorded cost; record its opening balance or a delivery |
 | "reference: …" instead of an error | `Errors__ShowDatabaseDetail` is false; the full error is in the API's terminal under that reference |
+
+---
+
+## Windows
+
+Two ways. **A** shows the system with three months of demo trading and needs
+only Docker. **B** runs each part yourself, for working on the code.
+
+Clone with Linux line endings either way. `.gitattributes` enforces them, but
+a clone made before it arrived has CRLF scripts, which fail on their first
+line. If yours is older than that, delete it and clone again:
+
+```powershell
+git clone https://github.com/uwessssssss/fcms.git
+```
+
+### A. Docker Desktop: the demo, one command
+
+1. Install Docker Desktop (WSL 2 backend) and start it.
+2. In PowerShell:
+
+   ```powershell
+   cd fcms\deploy
+   copy .env.example .env
+   notepad .env
+   ```
+
+   Set, for your own machine over plain HTTP:
+
+   ```
+   SITE_ADDRESS=:80
+   PUBLIC_URL=http://localhost
+   POSTGRES_PASSWORD=   letters and digits only
+   FCMS_APP_PASSWORD=   letters and digits only
+   AUTH_SIGNING_KEY=    at least 32 characters (command below)
+   DEMO_PASSWORD=       what everyone signs in with
+   ```
+
+   A signing key in PowerShell:
+   `[Convert]::ToBase64String((1..48 | % { [byte](Get-Random -Max 256) }))`
+
+3. Start it, and wait for `demo ready: ... shifts`:
+
+   ```powershell
+   docker compose up -d --build
+   docker compose logs -f db
+   ```
+
+4. Open http://localhost and sign in as `HO01` (or `MGR01`, `SUP01`, `ACC01`,
+   `SYSADMIN`) with `DEMO_PASSWORD`.
+
+Port 80 taken (IIS, Skype)? In `docker-compose.yml` change `"80:80"` to
+`"8080:80"`, set `PUBLIC_URL=http://localhost:8080`, and open that.
+
+### B. Each part yourself
+
+Install PostgreSQL 16 (the EDB installer; remember the `postgres` password),
+the .NET 8 SDK, Node 20 LTS and Git for Windows. Run the database steps in
+**Git Bash**: the scripts are bash.
+
+```bash
+export PATH="/c/Program Files/PostgreSQL/16/bin:$PATH"
+export PGHOST=localhost PGPORT=5432 PGUSER=postgres PGPASSWORD='your-postgres-password'
+cd fcms/db
+createdb fcms && ./migrate.sh test          # makes the roles; ends 101 | 0 | 101
+cd ..
+dropdb fcms && createdb fcms
+pg_restore --exit-on-error -d fcms db/sim/fcms_sim.dump      # the 90 demo days
+psql -d fcms -c "ALTER ROLE fcms_app PASSWORD 'FcmsLocal2026'"
+```
+
+The API (any terminal). Its first run makes `api/.env` from the example,
+with a fresh signing key. The database port and password in it
+are the Ubuntu ones: fix that one line, then run again:
+
+```bash
+cd api
+dotnet run                    # makes api/.env; stop it with Ctrl+C
+#  api/.env:  FCMS_DB="Host=localhost;Port=5432;Database=fcms;Username=fcms_app;Password=FcmsLocal2026;MaxPoolSize=25"
+dotnet run -- --set-password ALL 'ChangeMe123!'
+dotnet run                    # Now listening on: http://localhost:5000
+```
+
+The web app (a second terminal):
+
+```bash
+cd web
+npm install
+npm run dev                   # http://localhost:4028
+```
+
+Sign in as `HO01` with `ChangeMe123!`; it asks for a new password the first
+time.

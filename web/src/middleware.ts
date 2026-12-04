@@ -12,7 +12,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 export function middleware(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const dev = process.env.NODE_ENV !== 'production';
-  const api = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+  // The same default lib/api.ts calls when NEXT_PUBLIC_API_URL is unset. Without
+  // it a fresh clone's policy allowed only the page's own origin, and the
+  // browser blocked every call to the API -- sign-in failed with a bare network
+  // error.
+  const api = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000').replace(/\/$/, '');
   let apiOrigin = '';
   try { apiOrigin = api ? new URL(api).origin : ''; } catch { apiOrigin = ''; }
 

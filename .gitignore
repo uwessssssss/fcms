@@ -7,6 +7,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!.env.local.example
 # Real customer data: never committed
 db/sim/fcms_replay_*
 tools/replay/out/
