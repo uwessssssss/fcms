@@ -76,7 +76,7 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
         borderBottom: '1px solid rgb(var(--overlay-rgb) / 0.05)',
-        boxShadow: '0 1px 20px rgba(0,0,0,0.3)',
+        boxShadow: '0 1px 0 var(--border)',
       }}
     >
       {/* The menu, below laptop width (the sidebar is a drawer there). */}
@@ -126,8 +126,8 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
             style={{ color: 'var(--muted-foreground)' }}
           >
             <Icon name="MagnifyingGlassIcon" size={15} />
-            <span className="text-sm">Go to a screen…</span>
-            <span className="ml-2 px-1.5 py-0.5 rounded-md text-xs font-mono"
+            <span className="text-sm whitespace-nowrap">Go to a screen…</span>
+            <span className="hidden sm:inline ml-2 px-1.5 py-0.5 rounded-md text-xs font-mono whitespace-nowrap"
                   style={{ background: 'rgb(var(--overlay-rgb) / 0.06)', border: '1px solid rgb(var(--overlay-rgb) / 0.08)', color: 'var(--muted-foreground)' }}>
               Ctrl K
             </span>

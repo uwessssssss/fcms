@@ -146,7 +146,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
         width: collapsed ? 68 : 248,
         background: 'var(--card)',
         borderRight: '1px solid rgb(var(--overlay-rgb) / 0.05)',
-        boxShadow: '2px 0 20px rgba(0,0,0,0.4)',
+        boxShadow: '1px 0 0 var(--border)',
       }}
     >
       {/* Logo */}
