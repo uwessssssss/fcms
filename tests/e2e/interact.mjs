@@ -639,6 +639,33 @@ try {
     await ctx.close();
   }
 
+  // ---- light by default; dark on request, and it stays ----------------------------
+  {
+    const { ctx, page } = await signIn('HO01', '10.70.0.12');
+    await go(page, '/');
+    const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    const ground = async () => {
+      const rgb = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      const [r, g, b] = (rgb.match(/\d+/g) ?? ['0', '0', '0']).map(Number);
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    };
+    const t0 = await theme(), l0 = await ground();
+    check('a new device opens in light mode', t0 === 'light' && l0 > 0.8, `${t0}, page lightness ${l0.toFixed(2)}`);
+    await page.screenshot({ path: `${OUT}/theme-light.png` });
+    await page.getByRole('button', { name: 'Switch to dark mode' }).first().click();
+    await page.waitForTimeout(250);
+    const t1 = await theme(), l1 = await ground();
+    check('the sun and moon button switches to dark at once', t1 === 'dark' && l1 < 0.2, `${t1}, page lightness ${l1.toFixed(2)}`);
+    await go(page, '/losses');
+    const t2 = await theme(), l2 = await ground();
+    check('dark stays on the next page, served dark by the server', t2 === 'dark' && l2 < 0.2, `${t2}, page lightness ${l2.toFixed(2)}`);
+    await page.screenshot({ path: `${OUT}/theme-dark.png` });
+    await page.getByRole('button', { name: 'Switch to light mode' }).first().click();
+    await go(page, '/');
+    check('and switches back to light', (await theme()) === 'light');
+    await ctx.close();
+  }
+
   // ---- a station sees only its own site ----------------------------------------
   {
     const { ctx, page } = await signIn('MGR01', '10.70.0.2');

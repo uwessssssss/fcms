@@ -1,6 +1,6 @@
 'use client';
 import { api, ApiError } from '@/lib/api';
-import type { AuditRow, ChannelRef, ProductRow, SessionRow, SettingRow } from '@/types/api';
+import type { AuditRow, ProductRow, SessionRow, SettingRow } from '@/types/api';
 import React, { useState, useEffect, useCallback } from 'react';
 import Icon from '@/components/ui/AppIcon';
 import { useToast } from '@/components/ui/Toast';
@@ -20,14 +20,6 @@ interface FuelGrade {
   color: string;
   pricePerLitre: number;
   active: boolean;
-}
-
-interface MobileMoneyProvider {
-  id: string;
-  name: string;
-  country: string;
-  active: boolean;
-  color: string;
 }
 
 /**
@@ -64,21 +56,6 @@ function toFuelGrade(r: ProductRow): FuelGrade {
   } satisfies FuelGrade;
 }
 
-/**
- * Payment channels, from GET /api/setup/payment-channels.
- *
- * Each carries its merchant TILL NUMBER -- the figure an attendant reads to a
- * customer, and the one an accountant matches against the MTN statement.
- */
-function toProvider(r: ChannelRef): MobileMoneyProvider {
-  return {
-    id: r.id,
-    name: r.tillNumber ? `${r.name} · till ${r.tillNumber}` : r.name,
-    country: r.kind,
-    active: true,
-    color: /mtn/i.test(r.name) ? '#FFCC00' : /airtel/i.test(r.name) ? '#E40000' : 'var(--info-light)',
-  } satisfies MobileMoneyProvider;
-}
 
 const CATEGORIES = ['Operations', 'Inventory', 'Revenue', 'Finance', 'Reports'];
 
@@ -214,7 +191,7 @@ export default function SystemCustomisationContent() {
           ['A depot', 'Set up a depot and its tanks: Administration, under Depot', '/administration'],
           ['People and access', 'Who works where, and who may sign in', '/users'],
         ] as const).map(([what, how, href]) => (
-          <a key={what} href={href} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-white/[0.04]">
+          <a key={what} href={href} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-overlay/[0.04]">
             <span>
               <span className="text-sm font-medium text-foreground">{what}</span>
               <span className="block text-xs" style={{ color: 'var(--muted-foreground)' }}>{how}</span>

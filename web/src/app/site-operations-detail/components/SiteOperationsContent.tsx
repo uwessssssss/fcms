@@ -497,7 +497,7 @@ export default function SiteOperationsContent() {
                           <div
                             key={nozzle.id}
                             className="flex items-center justify-between px-3 py-2 rounded-lg"
-                            style={{ backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}
+                            style={{ backgroundColor: 'rgb(var(--overlay-rgb) / 0.03)', border: '1px solid rgb(var(--overlay-rgb) / 0.05)' }}
                           >
                             <div className="flex items-center gap-2">
                               <div
@@ -516,7 +516,7 @@ export default function SiteOperationsContent() {
                         );
                       })}
                     </div>
-                    <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
+                    <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: 'rgb(var(--overlay-rgb) / 0.05)' }}>
                       <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Today</span>
                       <span className="text-xs font-mono-nums font-semibold text-foreground">
                         {cur()} {fmt(pump.totalRevToday)} · {fmt(pump.totalLitresToday)} L
@@ -569,7 +569,7 @@ export default function SiteOperationsContent() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between text-xs pt-1 border-t" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
+                    <div className="flex items-center justify-between text-xs pt-1 border-t" style={{ borderColor: 'rgb(var(--overlay-rgb) / 0.05)' }}>
                       <span style={{ color: 'var(--muted-foreground)' }}>Last delivery: {tank.lastDelivery}</span>
                       <span style={{ color: tank.nextDelivery === 'Today' ? 'var(--primary)' : 'var(--muted-foreground)' }}>
                         Next: {tank.nextDelivery ?? 'Not scheduled'}
@@ -631,7 +631,7 @@ export default function SiteOperationsContent() {
                     onClick={() => acknowledgeAlert(alert.id)}
                       title="Resolve it in Shift Operations, with what was found"
                     className="text-xs px-3 py-1.5 rounded-lg shrink-0 transition-all hover:opacity-80"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.06)', color: 'var(--muted-foreground)', border: '1px solid rgba(255,255,255,0.08)' }}
+                    style={{ backgroundColor: 'rgb(var(--overlay-rgb) / 0.06)', color: 'var(--muted-foreground)', border: '1px solid rgb(var(--overlay-rgb) / 0.08)' }}
                   >Resolve</button>
                 )}
               </div>

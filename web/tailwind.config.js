@@ -34,6 +34,8 @@ module.exports = {
           foreground: 'var(--card-foreground)',
         },
         border: { DEFAULT: 'var(--border)' },
+        // Hover tints and hairlines: white on the dark theme, ink on the light.
+        overlay: 'rgb(var(--overlay-rgb) / <alpha-value>)',
         input: { DEFAULT: 'var(--input)' },
         ring: { DEFAULT: 'var(--ring)' },
         status: {

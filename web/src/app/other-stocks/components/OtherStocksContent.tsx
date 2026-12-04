@@ -275,7 +275,7 @@ export default function OtherStocksContent() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
-          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4 slide-up" style={{ background: 'var(--card)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="w-full max-w-lg rounded-2xl p-6 space-y-4 slide-up" style={{ background: 'var(--card)', border: '1px solid rgb(var(--overlay-rgb) / 0.08)' }}>
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-foreground">{editId ? 'Edit stock item' : 'Add stock item'}</h3>
               <button onClick={() => setShowModal(false)} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Close" title="Close">
@@ -405,7 +405,7 @@ export default function OtherStocksContent() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)' }}>
+              <tr style={{ borderBottom: '1px solid rgb(var(--overlay-rgb) / 0.06)', background: 'rgb(var(--overlay-rgb) / 0.02)' }}>
                 {/* Opening, received and sold were always 0 and cost always 0:
                     the API gives what is on hand now, and the selling price. (W3) */}
                 {['Product', 'Category', 'On hand', 'Reorder at', 'Sell price', 'Retail value', 'Actions']
@@ -439,10 +439,10 @@ export default function OtherStocksContent() {
                     <td className="px-4 py-3 text-xs font-mono-nums font-semibold text-foreground">{item.sellingPrice ? fmt(item.closingStock * item.sellingPrice) : '—'}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        {can('dry_stock.manage') && (<button onClick={() => openEdit(item)} className="p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors" title="Edit">
+                        {can('dry_stock.manage') && (<button onClick={() => openEdit(item)} className="p-1.5 rounded-lg hover:bg-overlay/[0.06] transition-colors" title="Edit">
                           <Icon name="PencilIcon" size={13} className="text-primary" />
                         </button>)}
-                        {can('dry_stock.manage') && (<button onClick={() => handleDelete(item.id)} className="p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors" title="Delete">
+                        {can('dry_stock.manage') && (<button onClick={() => handleDelete(item.id)} className="p-1.5 rounded-lg hover:bg-overlay/[0.06] transition-colors" title="Delete">
                           <Icon name="TrashIcon" size={13} style={{ color: 'var(--danger)' }} />
                         </button>)}
                       </div>

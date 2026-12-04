@@ -47,7 +47,7 @@ export default function ShiftSalesChart({ rows }: { rows: ShiftSalesPoint[] }) {
           <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false}
                  tickFormatter={(v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}k` : String(v))} width={44} />
           <Tooltip
-            cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+            cursor={{ fill: 'rgb(var(--overlay-rgb) / 0.03)' }}
             content={({ active, payload }: TooltipProps<number, string>) => {
               // recharts types each entry's payload loosely; it is our row.
               const d = active ? (payload?.[0]?.payload as (typeof data)[number] | undefined) : undefined;
@@ -67,7 +67,7 @@ export default function ShiftSalesChart({ rows }: { rows: ShiftSalesPoint[] }) {
       </ResponsiveContainer>
       <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))' }}>
         {data.map((d) => (
-          <div key={d.name + d.when} className="rounded-lg px-3 py-2 text-xs" style={{ background: 'rgba(255,255,255,0.03)' }}>
+          <div key={d.name + d.when} className="rounded-lg px-3 py-2 text-xs" style={{ background: 'rgb(var(--overlay-rgb) / 0.03)' }}>
             <p className="font-semibold text-foreground">{d.name}</p>
             <p style={{ color: 'var(--muted-foreground)' }}>{d.when}</p>
             {d.open

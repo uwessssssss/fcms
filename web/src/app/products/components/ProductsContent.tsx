@@ -252,7 +252,7 @@ export default function ProductsContent() {
   };
 
   const inputCls = 'w-full rounded-xl px-3 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-[var(--primary)]';
-  const inputStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' };
+  const inputStyle = { background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' };
 
   const lowStock = products.filter(p => p.stockQty <= p.reorderLevel).length;
   const totalValue = products.reduce((s, p) => s + p.stockQty * p.costPrice, 0);
@@ -322,7 +322,7 @@ export default function ProductsContent() {
           <h1 className="text-2xl font-bold text-foreground">Products</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Manage all products, fuel grades, and stock items</p>
         </div>
-        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold btn-primary">
           <Icon name="PlusIcon" size={16} />Add product
         </button>
       </div>
@@ -353,13 +353,13 @@ export default function ProductsContent() {
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-48">
           <Icon name="MagnifyingGlassIcon" size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--muted-foreground)' }} />
-          <input className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} placeholder="Search by name or SKU..." value={search} onChange={e => setSearch(e.target.value)} />
+          <input className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} placeholder="Search by name or SKU..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+        <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
           <option value="all">All categories</option>
           {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
-        <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+        <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
           <option value="all">All status</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
@@ -371,7 +371,7 @@ export default function ProductsContent() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
+              <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgb(var(--overlay-rgb) / 0.02)' }}>
                 {['Product', 'SKU', 'Category', 'Unit', 'Cost price', 'Selling price', 'Stock', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
@@ -379,12 +379,12 @@ export default function ProductsContent() {
               {sort.sorted.map((p, i) => {
                 const isLow = p.stockQty <= p.reorderLevel;
                 return (
-                  <tr key={p.id} {...rowOpen(() => setOpenRow(p), `Open ${p.name}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
+                  <tr key={p.id} {...rowOpen(() => setOpenRow(p), `Open ${p.name}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgb(var(--overlay-rgb) / 0.04)' : 'none' }}>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-foreground">{p.name}</p>
                       <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{p.supplier}</p>
                     </td>
-                    <td className="px-4 py-3"><span className="font-mono text-xs px-2 py-1 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--muted-foreground)' }}>{p.sku}</span></td>
+                    <td className="px-4 py-3"><span className="font-mono text-xs px-2 py-1 rounded-lg" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', color: 'var(--muted-foreground)' }}>{p.sku}</span></td>
                     <td className="px-4 py-3" style={{ color: 'var(--muted-foreground)' }}>{p.category}</td>
                     <td className="px-4 py-3" style={{ color: 'var(--muted-foreground)' }}>{p.unit}</td>
                     <td className="px-4 py-3 text-foreground">{fmtUGX(p.costPrice)}</td>
@@ -408,7 +408,7 @@ export default function ProductsContent() {
                         >
                           Price
                         </button>
-                        <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
+                        <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)' }} aria-label="Edit" title="Edit">
                           <Icon name="PencilIcon" size={14} className="text-foreground" />
                         </button>
                         <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
@@ -500,8 +500,8 @@ export default function ProductsContent() {
               </div>
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
-              <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-black" style={{ background: 'var(--primary)' }}>Save</button>
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
+              <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-primary">Save</button>
             </div>
           </div>
         </div>

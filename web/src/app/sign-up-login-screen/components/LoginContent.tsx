@@ -1,4 +1,5 @@
 'use client';
+import ThemeToggle from '@/components/ThemeToggle';
 import { setCurrency, cur } from '@/lib/currency';
 import { api, ApiError, setSignedIn } from '@/lib/api';
 import { isCompanyWide } from '@/lib/roles';
@@ -122,7 +123,8 @@ export default function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen flex" style={{ backgroundColor: 'var(--background)' }}>
+    <div className="min-h-screen flex relative" style={{ backgroundColor: 'var(--background)' }}>
+      <ThemeToggle className="absolute top-4 right-4 z-10" />
       {/* Brand panel */}
       <div
         className="hidden lg:flex flex-col justify-between w-[480px] xl:w-[520px] shrink-0 p-10"
@@ -254,7 +256,7 @@ export default function LoginContent() {
                 </button>
               </div>
               {forgotOpen && (
-                <p className="text-xs mb-2 rounded-lg p-2" style={{ color: 'var(--muted-foreground)', background: 'rgba(255,255,255,0.03)' }}>
+                <p className="text-xs mb-2 rounded-lg p-2" style={{ color: 'var(--muted-foreground)', background: 'rgb(var(--overlay-rgb) / 0.03)' }}>
                   Passwords are reset by your head office or the system administrator. They set a temporary
                   one, and you choose your own the next time you sign in.
                 </p>

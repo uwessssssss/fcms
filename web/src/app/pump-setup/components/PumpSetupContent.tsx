@@ -391,7 +391,7 @@ export default function PumpSetupContent() {
   const deleteTank = (id: string) => void setActive('TANK', id, false);
 
   const inputCls = 'w-full rounded-xl px-3 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-[var(--primary)]';
-  const inputStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' };
+  const inputStyle = { background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' };
 
   if (loading) {
     return (
@@ -424,12 +424,12 @@ export default function PumpSetupContent() {
         </div>
         <div className="flex gap-2">
           {activeTab === 'pumps' && (
-            <button onClick={openAddPump} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+            <button onClick={openAddPump} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold btn-primary">
               <Icon name="PlusIcon" size={16} />Add pump
             </button>
           )}
           {activeTab === 'tanks' && (
-            <button onClick={openAddTank} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+            <button onClick={openAddTank} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold btn-primary">
               <Icon name="PlusIcon" size={16} />Add tank
             </button>
           )}
@@ -437,7 +437,7 @@ export default function PumpSetupContent() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-xl w-fit" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+      <div className="flex gap-1 p-1 rounded-xl w-fit" style={{ background: 'rgb(var(--overlay-rgb) / 0.04)', border: '1px solid rgb(var(--overlay-rgb) / 0.08)' }}>
         {(['pumps', 'tanks'] as const).map(tab => (
           <button key={tab} onClick={() => setActiveTab(tab)}
             className="px-5 py-2 rounded-lg text-sm font-semibold capitalize transition-all"
@@ -466,7 +466,7 @@ export default function PumpSetupContent() {
                   <button onClick={() => openAddNozzle(pump.id)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--primary) 10%, transparent)', color: 'var(--primary)', border: '1px solid color-mix(in srgb, var(--primary) 20%, transparent)' }}>
                     <Icon name="PlusIcon" size={12} />Add nozzle
                   </button>
-                  <button onClick={() => openEditPump(pump)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
+                  <button onClick={() => openEditPump(pump)} className="p-1.5 rounded-lg" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)' }} aria-label="Edit" title="Edit">
                     <Icon name="PencilIcon" size={14} className="text-foreground" />
                   </button>
                   <button onClick={() => deletePump(pump.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
@@ -482,14 +482,14 @@ export default function PumpSetupContent() {
                   {pump.nozzles.map(nozzle => {
                     const tank = tanks.find(t => t.id === nozzle.tankId);
                     return (
-                      <div key={nozzle.id} className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                      <div key={nozzle.id} className="rounded-xl p-3" style={{ background: 'rgb(var(--overlay-rgb) / 0.03)', border: '1px solid rgb(var(--overlay-rgb) / 0.07)' }}>
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
                             <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: nozzle.gradeColor }} />
                             <span className="text-xs font-bold text-foreground">Nozzle {nozzle.nozzleNo}</span>
                           </div>
                           <div className="flex gap-1">
-                            <button onClick={() => openEditNozzle(pump.id, nozzle)} className="p-1 rounded" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
+                            <button onClick={() => openEditNozzle(pump.id, nozzle)} className="p-1 rounded" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)' }} aria-label="Edit" title="Edit">
                               <Icon name="PencilIcon" size={11} className="text-foreground" />
                             </button>
                             <button onClick={() => deleteNozzle(pump.id, nozzle.id)} className="p-1 rounded" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
@@ -522,7 +522,7 @@ export default function PumpSetupContent() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
+                <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgb(var(--overlay-rgb) / 0.02)' }}>
                   {['Tank', 'Grade', 'Capacity (L)', 'Linked nozzles', 'Actions'].map(h => (
                     <th key={h} className="px-4 py-3 text-left text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>{h}</th>
                   ))}
@@ -532,7 +532,7 @@ export default function PumpSetupContent() {
                 {tanks.map((tank, i) => {
                   const linkedNozzles = pumps.flatMap(p => p.nozzles.filter(n => n.tankId === tank.id).map(n => `${p.label} N${n.nozzleNo}`));
                   return (
-                    <tr key={tank.id} style={{ borderBottom: i < tanks.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}
+                    <tr key={tank.id} style={{ borderBottom: i < tanks.length - 1 ? '1px solid rgb(var(--overlay-rgb) / 0.04)' : 'none' }}
                         {...rowOpen(() => router.push(`/inventory/tanks?tank=${tank.id}`), 'Open this tank: its level and dips')}>
                       <td className="px-4 py-3 font-semibold text-foreground">{tank.label}</td>
                       <td className="px-4 py-3">
@@ -553,7 +553,7 @@ export default function PumpSetupContent() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex gap-2">
-                          <button onClick={() => openEditTank(tank)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
+                          <button onClick={() => openEditTank(tank)} className="p-1.5 rounded-lg" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)' }} aria-label="Edit" title="Edit">
                             <Icon name="PencilIcon" size={14} className="text-foreground" />
                           </button>
                           <button onClick={() => deleteTank(tank.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
@@ -586,8 +586,8 @@ export default function PumpSetupContent() {
               </div>
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowPumpModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
-              <button onClick={savePump} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-black" style={{ background: 'var(--primary)' }}>Save</button>
+              <button onClick={() => setShowPumpModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
+              <button onClick={savePump} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-primary">Save</button>
             </div>
           </div>
         </div>
@@ -617,9 +617,9 @@ export default function PumpSetupContent() {
               </div>
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowNozzleModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
+              <button onClick={() => setShowNozzleModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
               <FormProblem msg={problems.p0} />
-              <button onClick={saveNozzle} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-black" style={{ background: 'var(--primary)' }}>Save</button>
+              <button onClick={saveNozzle} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-primary">Save</button>
             </div>
           </div>
         </div>
@@ -647,9 +647,9 @@ export default function PumpSetupContent() {
               </div>
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowTankModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
+              <button onClick={() => setShowTankModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
               <FormProblem msg={problems.p1} />
-              <button onClick={saveTank} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-black" style={{ background: 'var(--primary)' }}>Save</button>
+              <button onClick={saveTank} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-primary">Save</button>
             </div>
           </div>
         </div>

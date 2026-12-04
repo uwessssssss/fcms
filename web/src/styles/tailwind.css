@@ -4,7 +4,77 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
+/* Light is the default: a forecourt screen is read in daylight, where a dark
+   screen turns into a mirror. Dark mode (below) keeps the colours the app was
+   designed with. Every text colour here reads at 4.5:1 or better on both the
+   page and a card (tools/check_contrast.py holds it there). */
 :root {
+  color-scheme: light;
+  --overlay-rgb: 15 23 42;     /* hover tints and hairlines: ink on the light ground */
+  --background: #F3F5F8;
+  --foreground: #0F172A;
+  --primary: #007864;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E4ECF8;
+  --secondary-foreground: #1E40AF;
+  --accent: #AA4F09;
+  --accent-foreground: #FFFFFF;
+  --muted: #EBEFF4;
+  --muted-foreground: #4B5A70;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --card-elevated: #FFFFFF;
+  --border: #D5DCE6;
+  --border-subtle: #E5E9F0;
+  --input: #FFFFFF;
+  --input-hover: #F6F8FB;
+  --ring: #007864;
+  --radius: 12px;
+  --font-sans: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --status-active: #007864;
+  --status-idle: #5B6B82;
+  --status-fault: #AA4F09;
+  --status-offline: #DC2626;
+  --status-maintenance: #6D28D9;
+  --tank-normal: #007864;
+  --tank-low: #AA4F09;
+  --tank-critical: #DC2626;
+  --tank-replenishing: #1D4ED8;
+
+  --danger: #C81E1E;
+  --danger-strong: #9F1239;
+  --destructive: var(--danger);
+  --warning: #AA4F09;
+  --warning-strong: #BC3F0C;
+  --warning-deep: #92400E;
+  --caution: #975C07;
+  --caution-deep: #854D0E;
+  --success: #137839;
+  --info: #1D4ED8;
+  --info-light: #2460E4;
+  --violet: #6D28D9;
+  --teal: #0F766E;
+  --primary-deep: #006252;
+  --text-secondary: #475569;
+  --chart-1: var(--primary);
+  --chart-2: var(--info);
+  --chart-3: var(--warning);
+  --chart-4: var(--violet);
+  --chart-5: var(--danger);
+  --chart-6: var(--teal);
+
+  --shadow-sm: 0 1px 2px rgba(15,23,42,0.06);
+  --shadow-md: 0 2px 8px rgba(15,23,42,0.08), 0 1px 2px rgba(15,23,42,0.05);
+  --shadow-lg: 0 8px 24px rgba(15,23,42,0.10), 0 2px 6px rgba(15,23,42,0.06);
+  --shadow-xl: 0 20px 48px rgba(15,23,42,0.14), 0 6px 16px rgba(15,23,42,0.08);
+  --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --overlay-rgb: 255 255 255;  /* hover tints and hairlines: white on the dark ground */
   --background: #080D18;
   --foreground: #EEF2FF;
   --primary: #00D4A0;
@@ -14,7 +84,7 @@
   --accent: #F59E0B;
   --accent-foreground: #1A0F00;
   --muted: #111827;
-  --muted-foreground: #64748B;
+  --muted-foreground: #768498;
   --card: #0D1525;
   --card-foreground: #EEF2FF;
   --card-elevated: #111E30;
@@ -29,7 +99,7 @@
 
   /* Semantic colours */
   --status-active: #00D4A0;
-  --status-idle: #64748B;
+  --status-idle: #768498;
   --status-fault: #F59E0B;
   --status-offline: #F43F5E;
   --status-maintenance: #A78BFA;
@@ -52,7 +122,7 @@
   --success: #22C55E;         /* agrees, paid, within tolerance */
   --info: #3B82F6;            /* neutral information, a link-like accent */
   --info-light: #60A5FA;
-  --violet: #8B5CF6;          /* a second series, a role */
+  --violet: #9469F6;          /* a second series, a role */
   --teal: #14B8A6;
   --primary-deep: #00B888;
   --text-secondary: #94A3B8;
@@ -68,7 +138,7 @@
   --shadow-md: 0 4px 16px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.3);
   --shadow-lg: 0 8px 32px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.4);
   --shadow-xl: 0 20px 60px rgba(0,0,0,0.7), 0 8px 24px rgba(0,0,0,0.5);
-  --shadow-glow: 0 0 0 1px rgba(0,212,160,0.2), 0 4px 24px rgba(0,212,160,0.12);
+  --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--primary) 20%, transparent), 0 4px 24px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 @layer base {
@@ -107,7 +177,7 @@
     border-radius: 10px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #2A3D58;
+    background: var(--muted-foreground);
   }
 }
 
@@ -135,16 +205,16 @@
   }
 
   .glow-primary {
-    box-shadow: 0 0 0 1px rgba(0,212,160,0.2), 0 4px 24px rgba(0,212,160,0.1);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 20%, transparent), 0 4px 24px color-mix(in srgb, var(--primary) 10%, transparent);
   }
 
   /* An alert card says so with a plain ring: a halo is decoration (CLAUDE.md). */
   .glow-warning {
-    box-shadow: inset 0 0 0 1px rgba(245,158,11,0.45);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 45%, transparent);
   }
 
   .glow-danger {
-    box-shadow: inset 0 0 0 1px rgba(244,63,94,0.5);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent);
   }
 
   .scrollbar-thin {
@@ -220,12 +290,12 @@
   }
 
   @keyframes number-highlight {
-    0% { background-color: rgba(0, 212, 160, 0.25); border-radius: 4px; }
+    0% { background-color: color-mix(in srgb, var(--primary) 25%, transparent); border-radius: 4px; }
     100% { background-color: transparent; }
   }
 
   .shimmer {
-    background: linear-gradient(90deg, var(--muted) 25%, #1a2840 50%, var(--muted) 75%);
+    background: linear-gradient(90deg, var(--muted) 25%, var(--border) 50%, var(--muted) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
   }
@@ -262,7 +332,7 @@
   .btn-primary:hover:not(:disabled) { background-color: var(--primary-deep); }
   .btn-secondary { background-color: var(--card-elevated); color: var(--foreground); border: 1px solid var(--border); }
   .btn-secondary:hover:not(:disabled) { background-color: var(--muted); }
-  .btn-danger { background-color: var(--danger); color: #fff; }
+  .btn-danger { background-color: var(--danger); color: #FFFFFF; }
   .btn-danger:hover:not(:disabled) { background-color: var(--danger-strong); }
   .btn-ghost { color: var(--muted-foreground); font-weight: 500; }
   .btn-ghost:hover:not(:disabled) { background-color: var(--muted); color: var(--foreground); }
@@ -282,10 +352,10 @@
   }
 
   .card-glass {
-    background: rgba(13, 21, 37, 0.8);
+    background: color-mix(in srgb, var(--card) 85%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255,255,255,0.06);
+    border: 1px solid rgb(var(--overlay-rgb) / 0.06);
     border-radius: var(--radius);
     box-shadow: var(--shadow-lg);
   }
@@ -324,39 +394,39 @@
   }
 
   .badge-active {
-    background: rgba(0,212,160,0.12);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
     color: var(--status-active);
-    border: 1px solid rgba(0,212,160,0.2);
+    border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
   }
 
   .badge-idle {
-    background: rgba(100,116,139,0.12);
+    background: color-mix(in srgb, var(--status-idle) 12%, transparent);
     color: var(--status-idle);
-    border: 1px solid rgba(100,116,139,0.2);
+    border: 1px solid color-mix(in srgb, var(--status-idle) 20%, transparent);
   }
 
   .badge-fault {
-    background: rgba(245,158,11,0.12);
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
     color: var(--status-fault);
-    border: 1px solid rgba(245,158,11,0.2);
+    border: 1px solid color-mix(in srgb, var(--warning) 20%, transparent);
   }
 
   .badge-offline {
-    background: rgba(244,63,94,0.12);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
     color: var(--status-offline);
-    border: 1px solid rgba(244,63,94,0.2);
+    border: 1px solid color-mix(in srgb, var(--danger) 20%, transparent);
   }
 
   .badge-maintenance {
-    background: rgba(167,139,250,0.12);
+    background: color-mix(in srgb, var(--status-maintenance) 12%, transparent);
     color: var(--status-maintenance);
-    border: 1px solid rgba(167,139,250,0.2);
+    border: 1px solid color-mix(in srgb, var(--status-maintenance) 20%, transparent);
   }
 
   .badge-replenishing {
-    background: rgba(96,165,250,0.12);
+    background: color-mix(in srgb, var(--info-light) 12%, transparent);
     color: var(--tank-replenishing);
-    border: 1px solid rgba(96,165,250,0.2);
+    border: 1px solid color-mix(in srgb, var(--info-light) 20%, transparent);
   }
 
   /* Premium table styles */
@@ -384,7 +454,7 @@
   }
 
   .table-premium tbody tr:hover {
-    background: rgba(255,255,255,0.025);
+    background: rgb(var(--overlay-rgb) / 0.025);
   }
 
   .table-premium tbody tr:last-child {

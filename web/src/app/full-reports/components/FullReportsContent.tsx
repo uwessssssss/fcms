@@ -112,7 +112,7 @@ function TableWrapper({ children }: { children: React.ReactNode }) {
       className="rounded-2xl overflow-hidden"
       style={{
         background: 'var(--card)',
-        border: '1px solid rgba(255,255,255,0.06)',
+        border: '1px solid rgb(var(--overlay-rgb) / 0.06)',
         boxShadow: '0 4px 24px rgba(0,0,0,0.4)',
       }}
     >
@@ -393,7 +393,7 @@ export default function FullReportsContent() {
             className="rounded-2xl p-4"
             style={{
               background: 'var(--card)',
-              border: '1px solid rgba(255,255,255,0.06)',
+              border: '1px solid rgb(var(--overlay-rgb) / 0.06)',
               boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
             }}
           >
@@ -777,7 +777,7 @@ export default function FullReportsContent() {
               className="rounded-2xl p-10 text-center"
               style={{
                 background: 'var(--card)',
-                border: '1px solid rgba(255,255,255,0.06)',
+                border: '1px solid rgb(var(--overlay-rgb) / 0.06)',
               }}
             >
               <div

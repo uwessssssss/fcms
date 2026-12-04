@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import Icon from '@/components/ui/AppIcon';
+import ThemeToggle from '@/components/ThemeToggle';
 import { useVisibleNav } from '@/components/Sidebar';
 import { useAuth } from '@/context/AuthContext';
 import { isCompanyWide } from '@/lib/roles';
@@ -17,6 +18,7 @@ import { useOpenAlerts } from '@/lib/useOpenAlerts';
  *   - the clock is the time now -- it said 16:57 forever;
  *   - the bell's dot is lit only when alerts are open, and opens them -- it
  *     did nothing and was always lit;
+ *   - the sun or moon switches between light and dark for this device;
  *   - the site and the business date are labels -- they wore dropdown arrows
  *     for menus that did not exist, and the date was fixed at 16/09/2026.
  */
@@ -73,7 +75,7 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
         background: 'color-mix(in srgb, var(--background) 90%, transparent)',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
-        borderBottom: '1px solid rgba(255,255,255,0.05)',
+        borderBottom: '1px solid rgb(var(--overlay-rgb) / 0.05)',
         boxShadow: '0 1px 20px rgba(0,0,0,0.3)',
       }}
     >
@@ -82,7 +84,7 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
         type="button"
         onClick={onMenu}
         aria-label="Open the menu"
-        className="lg:hidden -ml-1 p-2 rounded-lg hover:bg-white/[0.06]"
+        className="lg:hidden -ml-1 p-2 rounded-lg hover:bg-overlay/[0.06]"
         style={{ color: 'var(--foreground)' }}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -108,7 +110,7 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
                    style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
                 {matches.map((n) => (
                   <button key={n.key} onMouseDown={(e) => e.preventDefault()} onClick={() => go(n.href)}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-white/[0.04]">
+                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-overlay/[0.04]">
                     <Icon name={n.icon} size={14} className="text-muted-foreground" />
                     <span className="text-foreground">{n.label}</span>
                     <span className="ml-auto text-xs" style={{ color: 'var(--muted-foreground)' }}>{n.group}</span>
@@ -120,13 +122,13 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
         ) : (
           <button
             onClick={() => setSearchOpen(true)}
-            className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm transition-all duration-150 hover:bg-white/[0.04]"
+            className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm transition-all duration-150 hover:bg-overlay/[0.04]"
             style={{ color: 'var(--muted-foreground)' }}
           >
             <Icon name="MagnifyingGlassIcon" size={15} />
             <span className="text-sm">Go to a screen…</span>
             <span className="ml-2 px-1.5 py-0.5 rounded-md text-xs font-mono"
-                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: 'var(--muted-foreground)' }}>
+                  style={{ background: 'rgb(var(--overlay-rgb) / 0.06)', border: '1px solid rgb(var(--overlay-rgb) / 0.08)', color: 'var(--muted-foreground)' }}>
               Ctrl K
             </span>
           </button>
@@ -140,11 +142,14 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
         <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{time}</span>
       </div>
 
+      {/* Light or dark, for this device */}
+      <ThemeToggle />
+
       {/* Open alerts */}
       <button
         onClick={() => router.push('/#alerts')}
         title={openAlerts ? `${openAlerts} open alert(s)` : 'No open alerts'}
-        className="relative w-9 h-9 flex items-center justify-center rounded-xl transition-all duration-150 hover:bg-white/[0.04]"
+        className="relative w-9 h-9 flex items-center justify-center rounded-xl transition-all duration-150 hover:bg-overlay/[0.04]"
         style={{ color: 'var(--muted-foreground)' }}
       >
         <Icon name="BellIcon" size={18} />
@@ -163,7 +168,7 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
       {companyWide && siteOptions.length > 0 ? (
         <label className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl"
                title="The station or depot that pump, stock, loss and price screens show"
-               style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+               style={{ background: 'rgb(var(--overlay-rgb) / 0.03)', border: '1px solid rgb(var(--overlay-rgb) / 0.07)' }}>
           <Icon name="MapPinIcon" size={13} style={{ color: 'var(--primary)' }} />
           <select aria-label="Working site" className="bg-transparent text-sm font-medium text-foreground outline-none"
                   value={workingSite}
@@ -176,8 +181,8 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
       ) : (
         <div className="hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-xl"
              style={{
-               background: isSiteManager ? 'color-mix(in srgb, var(--info-light) 6%, transparent)' : 'rgba(255,255,255,0.03)',
-               border: isSiteManager ? '1px solid color-mix(in srgb, var(--info-light) 15%, transparent)' : '1px solid rgba(255,255,255,0.07)',
+               background: isSiteManager ? 'color-mix(in srgb, var(--info-light) 6%, transparent)' : 'rgb(var(--overlay-rgb) / 0.03)',
+               border: isSiteManager ? '1px solid color-mix(in srgb, var(--info-light) 15%, transparent)' : '1px solid rgb(var(--overlay-rgb) / 0.07)',
              }}>
           <Icon name="MapPinIcon" size={13} style={{ color: isSiteManager ? 'var(--info-light)' : 'var(--primary)' }} />
           <span className="text-sm font-medium" style={{ color: isSiteManager ? 'var(--info-light)' : 'var(--foreground)' }}>
@@ -189,7 +194,7 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
       {/* The business day: 06:00 to 06:00, so 02:00 belongs to yesterday */}
       <div className="hidden xl:flex items-center gap-2 px-3.5 py-2 rounded-xl"
            title="The business day runs from 06:00 to 06:00"
-           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+           style={{ background: 'rgb(var(--overlay-rgb) / 0.03)', border: '1px solid rgb(var(--overlay-rgb) / 0.07)' }}>
         <Icon name="CalendarDaysIcon" size={13} className="text-muted-foreground" />
         <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>Business day {bdayLabel}</span>
       </div>

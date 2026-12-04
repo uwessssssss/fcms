@@ -253,7 +253,7 @@ export default function AttendantShortsContent() {
   };
 
   const inputCls = 'w-full rounded-xl px-3 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-[var(--primary)]';
-  const inputStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' };
+  const inputStyle = { background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' };
 
   return (
     <div className="space-y-6">
@@ -264,7 +264,7 @@ export default function AttendantShortsContent() {
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Track and manage pump attendant cash shortages</p>
         </div>
         {can('shortage.approve') && (
-          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold btn-primary">
             <Icon name="PlusIcon" size={16} />Record short
           </button>
         )}
@@ -305,19 +305,19 @@ export default function AttendantShortsContent() {
             📍 {assignedSite}
           </span>
         ) : (
-          <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={siteFilter} onChange={e => setSiteFilter(e.target.value)}>
+          <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} value={siteFilter} onChange={e => setSiteFilter(e.target.value)}>
             <option value="all">All sites</option>
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
-        <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+        <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
           <option value="all">All status</option>
           <option value="pending">Pending</option>
           <option value="resolved">Resolved</option>
           <option value="written-off">Written off</option>
         </select>
-        <input aria-label="From" type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
-        <input aria-label="To" type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={dateTo} onChange={e => setDateTo(e.target.value)} />
+        <input aria-label="From" type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
+        <input aria-label="To" type="date" className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} value={dateTo} onChange={e => setDateTo(e.target.value)} />
       </div>
 
       {/* Table */}
@@ -325,13 +325,13 @@ export default function AttendantShortsContent() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
+              <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgb(var(--overlay-rgb) / 0.02)' }}>
                 {['Date/Shift', 'Attendant', 'Nozzle', 'Expected', 'Actual', 'Short', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
               {sort.sorted.map((s, i) => (
-                <tr key={s.id} {...rowOpen(() => setOpenRow(s), `Open ${s.attendantName}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
+                <tr key={s.id} {...rowOpen(() => setOpenRow(s), `Open ${s.attendantName}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgb(var(--overlay-rgb) / 0.04)' : 'none' }}>
                   <td className="px-4 py-3">
                     <p className="font-semibold text-foreground">{s.date}</p>
                     <p className="text-xs capitalize" style={{ color: 'var(--muted-foreground)' }}>{s.shift}</p>
@@ -362,7 +362,7 @@ export default function AttendantShortsContent() {
                           Recover
                         </button>
                       )}
-                      {can('shortage.approve') && (<button onClick={() => openEdit(s)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
+                      {can('shortage.approve') && (<button onClick={() => openEdit(s)} className="p-1.5 rounded-lg" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)' }} aria-label="Edit" title="Edit">
                         <Icon name="PencilIcon" size={14} className="text-foreground" />
                       </button>)}
                       {can('shortage.approve') && (<button onClick={() => handleDelete(s.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
@@ -506,8 +506,8 @@ export default function AttendantShortsContent() {
               </div>
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
-              <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-black" style={{ background: 'var(--primary)' }}>Save</button>
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
+              <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-primary">Save</button>
             </div>
           </div>
         </div>

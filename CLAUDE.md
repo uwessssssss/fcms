@@ -88,3 +88,9 @@ phone. Clarity and consistency beat expression.
 - Empty states say why it is empty and what to do next.
 - Check the result at 390 px wide as well as on a desktop; CI publishes both
   sets of screenshots to the audit-shots branch.
+- Light is the default theme (a forecourt screen is read in daylight); dark is
+  the switch in the top bar, kept per device in the fcms_theme cookie and set
+  on <html> by the server. Colours come only from the tokens in
+  styles/tailwind.css, defined for both themes; a hover tint or hairline is
+  the overlay colour (bg-overlay/[0.04], rgb(var(--overlay-rgb) / 0.06)), never
+  white. tools/check_contrast.py holds every text colour at 4.5:1 in both.

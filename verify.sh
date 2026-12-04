@@ -27,6 +27,7 @@ echo "-- arithmetic --"; python3 tools/check_arithmetic.py || fail=1
 echo "-- types --";    python3 tools/check_types.py     || fail=1
 echo "-- frontend --"; python3 tools/check_frontend.py || fail=1
 echo "-- colours --";  python3 tools/check_colours.py  || fail=1
+echo "-- contrast --";  python3 tools/check_contrast.py  || fail=1
 echo "-- tsx syntax --"
 # The compiler, run without dependencies. It cannot resolve imports or React
 # types, so those error classes are filtered -- but it parses every file, and

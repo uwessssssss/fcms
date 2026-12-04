@@ -60,7 +60,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             className="slide-in-right pointer-events-auto flex items-center gap-3 px-4 py-3.5 min-w-[280px] max-w-[380px]"
             style={{
               background: 'var(--card)',
-              border: '1px solid rgba(255,255,255,0.08)',
+              border: '1px solid rgb(var(--overlay-rgb) / 0.08)',
               borderLeft: `3px solid ${colorMap[t.type]}`,
               borderRadius: '14px',
               boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.4)',
@@ -80,7 +80,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <p className="text-sm font-medium text-foreground flex-1 leading-snug">{t.message}</p>
             <button
               onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
-              className="w-6 h-6 flex items-center justify-center rounded-md transition-colors hover:bg-white/10"
+              className="w-6 h-6 flex items-center justify-center rounded-md transition-colors hover:bg-overlay/10"
               style={{ color: 'var(--muted-foreground)' }}
              aria-label="Close" title="Close">
               <Icon name="XMarkIcon" size={13} />

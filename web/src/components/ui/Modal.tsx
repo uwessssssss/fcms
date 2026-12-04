@@ -58,7 +58,7 @@ export default function Modal({ isOpen, open, onClose, title, subtitle, children
         className={`w-full ${widthClass} slide-up`}
         style={{
           background: 'var(--card)',
-          border: '1px solid rgba(255,255,255,0.08)',
+          border: '1px solid rgb(var(--overlay-rgb) / 0.08)',
           borderRadius: '16px',
           boxShadow: '0 24px 80px rgba(0,0,0,0.8), 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px color-mix(in srgb, var(--primary) 6%, transparent)',
           maxHeight: '90vh',
@@ -73,7 +73,7 @@ export default function Modal({ isOpen, open, onClose, title, subtitle, children
         {/* Header */}
         <div
           className="flex items-start justify-between px-6 py-5 shrink-0"
-          style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
+          style={{ borderBottom: '1px solid rgb(var(--overlay-rgb) / 0.06)' }}
         >
           <div className="flex-1 min-w-0 pr-4">
             <h2 id="modal-title" className="text-base font-bold text-foreground tracking-tight">
@@ -89,7 +89,7 @@ export default function Modal({ isOpen, open, onClose, title, subtitle, children
             onClick={onClose}
             className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg transition-all duration-150 hover:scale-105"
             style={{
-              backgroundColor: 'rgba(255,255,255,0.06)',
+              backgroundColor: 'rgb(var(--overlay-rgb) / 0.06)',
               color: 'var(--muted-foreground)',
             }}
             aria-label="Close modal"
@@ -107,7 +107,7 @@ export default function Modal({ isOpen, open, onClose, title, subtitle, children
         {footer && (
           <div
             className="px-6 py-4 shrink-0 flex items-center justify-end gap-3"
-            style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
+            style={{ borderTop: '1px solid rgb(var(--overlay-rgb) / 0.06)' }}
           >
             {footer}
           </div>

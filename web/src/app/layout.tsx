@@ -4,7 +4,8 @@ import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import '../styles/tailwind.css';
 import { AuthProvider } from '@/context/AuthContext';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { THEME_COOKIE, themeFromCookie } from '@/lib/theme';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -27,8 +28,12 @@ export default async function RootLayout({
   // the nonce of its own content security policy (src/middleware.ts). A page
   // built ahead of time would carry none, and its scripts would be refused.
   await headers();
+  // Light unless this device chose dark (lib/theme.ts). Set here, on the
+  // server, so the first paint is already the right theme.
+  const theme = themeFromCookie((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" data-theme={theme} style={{ colorScheme: theme }}
+          className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className={GeistSans.className}>
         <AuthProvider>
           {children}

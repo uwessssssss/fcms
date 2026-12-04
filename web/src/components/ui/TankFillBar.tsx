@@ -49,7 +49,7 @@ export default function TankFillBar({ percentage, fillPct, status, height = 8, s
         className="w-full rounded-full overflow-hidden"
         style={{
           height,
-          backgroundColor: 'rgba(255,255,255,0.06)',
+          backgroundColor: 'rgb(var(--overlay-rgb) / 0.06)',
           boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.4)',
         }}
       >

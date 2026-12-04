@@ -41,7 +41,7 @@ export default function MetricCard({
     ? 'color-mix(in srgb, var(--status-offline) 25%, transparent)'
     : warning
     ? 'color-mix(in srgb, var(--warning) 25%, transparent)'
-    : 'rgba(255,255,255,0.06)';
+    : 'rgb(var(--overlay-rgb) / 0.06)';
 
   const glowClass = alert ? 'glow-danger' : warning ? 'glow-warning' : '';
 

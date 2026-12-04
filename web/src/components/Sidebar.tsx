@@ -145,7 +145,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
       style={{
         width: collapsed ? 68 : 248,
         background: 'var(--card)',
-        borderRight: '1px solid rgba(255,255,255,0.05)',
+        borderRight: '1px solid rgb(var(--overlay-rgb) / 0.05)',
         boxShadow: '2px 0 20px rgba(0,0,0,0.4)',
       }}
     >
@@ -153,7 +153,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
       <div
         className="flex items-center gap-3 px-4 py-4 shrink-0"
         style={{
-          borderBottom: '1px solid rgba(255,255,255,0.05)',
+          borderBottom: '1px solid rgb(var(--overlay-rgb) / 0.05)',
           minHeight: 64,
         }}
       >
@@ -230,7 +230,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
                     onClick={onNavigate}
                     title={collapsed ? item.label : undefined}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group relative mb-0.5 ${
-                      isActive ? '' : 'hover:bg-white/[0.04]'
+                      isActive ? '' : 'hover:bg-overlay/[0.04]'
                     }`}
                     style={
                       isActive
@@ -287,11 +287,11 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
       {/* User + collapse toggle */}
       <div
         className="p-3 space-y-1.5"
-        style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
+        style={{ borderTop: '1px solid rgb(var(--overlay-rgb) / 0.05)' }}
       >
         {!collapsed && (
           <div
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 hover:bg-white/[0.04]"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 hover:bg-overlay/[0.04]"
           >
             <div
               className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0"
@@ -326,7 +326,7 @@ export default function Sidebar({ currentPath = '/', mobileOpen = false, onNavig
 
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="flex items-center gap-2 w-full px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 hover:bg-white/[0.04]"
+          className="flex items-center gap-2 w-full px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 hover:bg-overlay/[0.04]"
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           style={{ color: 'var(--muted-foreground)' }}
         >

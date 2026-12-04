@@ -209,7 +209,7 @@ export default function PumpAttendantsContent() {
   };
 
   const inputCls = 'w-full rounded-xl px-3 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-[var(--primary)]';
-  const inputStyle = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' };
+  const inputStyle = { background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' };
 
   if (loading) {
     return (
@@ -238,7 +238,7 @@ export default function PumpAttendantsContent() {
           <h1 className="text-2xl font-bold text-foreground">Pump attendants</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Manage attendants and assign them to specific nozzles</p>
         </div>
-        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white" style={{ background: 'var(--primary)' }}>
+        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold btn-primary">
           <Icon name="PlusIcon" size={16} />Add attendant
         </button>
       </div>
@@ -269,19 +269,19 @@ export default function PumpAttendantsContent() {
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-48">
           <Icon name="MagnifyingGlassIcon" size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--muted-foreground)' }} />
-          <input className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} placeholder="Search by name or badge..." value={search} onChange={e => setSearch(e.target.value)} />
+          <input className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} placeholder="Search by name or badge..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         {isSiteManager && assignedSite ? (
           <span className="px-3 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
             📍 {assignedSite}
           </span>
         ) : (
-          <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={siteFilter} onChange={e => setSiteFilter(e.target.value)}>
+          <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} value={siteFilter} onChange={e => setSiteFilter(e.target.value)}>
             <option value="all">All sites</option>
             {SITES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
-        <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+        <select className="px-3 py-2.5 rounded-xl text-sm text-foreground outline-none" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', border: '1px solid rgb(var(--overlay-rgb) / 0.1)' }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
           <option value="all">All status</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
@@ -293,13 +293,13 @@ export default function PumpAttendantsContent() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
+              <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgb(var(--overlay-rgb) / 0.02)' }}>
                 {['Attendant', 'Badge', 'Phone', 'Site', 'Assigned nozzles', 'Status', 'Actions'].map(h => sort.th(h, "px-4 py-3 text-left text-xs font-semibold", { color: 'var(--muted-foreground)' }))}
               </tr>
             </thead>
             <tbody>
               {sort.sorted.map((a, i) => (
-                <tr key={a.id} {...rowOpen(() => setOpenRow(a), `Open ${a.name}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
+                <tr key={a.id} {...rowOpen(() => setOpenRow(a), `Open ${a.name}`)} style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgb(var(--overlay-rgb) / 0.04)' : 'none' }}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: 'color-mix(in srgb, var(--primary) 15%, transparent)', color: 'var(--primary)' }}>
@@ -308,7 +308,7 @@ export default function PumpAttendantsContent() {
                       <span className="font-semibold text-foreground">{a.name}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3"><span className="font-mono text-xs px-2 py-1 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--muted-foreground)' }}>{a.badge}</span></td>
+                  <td className="px-4 py-3"><span className="font-mono text-xs px-2 py-1 rounded-lg" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', color: 'var(--muted-foreground)' }}>{a.badge}</span></td>
                   <td className="px-4 py-3 text-foreground">{a.phone}</td>
                   <td className="px-4 py-3" style={{ color: 'var(--muted-foreground)' }}>{a.site}</td>
                   <td className="px-4 py-3">
@@ -327,7 +327,7 @@ export default function PumpAttendantsContent() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
-                      <button onClick={() => openEdit(a)} className="p-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.05)' }} aria-label="Edit" title="Edit">
+                      <button onClick={() => openEdit(a)} className="p-1.5 rounded-lg" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)' }} aria-label="Edit" title="Edit">
                         <Icon name="PencilIcon" size={14} className="text-foreground" />
                       </button>
                       <button onClick={() => handleDelete(a.id)} className="p-1.5 rounded-lg" style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)' }} aria-label="Delete" title="Delete">
@@ -399,7 +399,7 @@ export default function PumpAttendantsContent() {
                 <label className="block text-xs font-semibold mb-2" style={{ color: 'var(--muted-foreground)' }}>Assigned Nozzles (select all that apply)</label>
                 <div className="grid grid-cols-2 gap-2">
                   {NOZZLE_OPTIONS.map(nozzle => (
-                    <label key={nozzle} className="flex items-center gap-2 p-2 rounded-lg cursor-pointer" style={{ background: form.assignedNozzles.includes(nozzle) ? 'color-mix(in srgb, var(--primary) 10%, transparent)' : 'rgba(255,255,255,0.03)', border: `1px solid ${form.assignedNozzles.includes(nozzle) ? 'color-mix(in srgb, var(--primary) 30%, transparent)' : 'rgba(255,255,255,0.07)'}` }}>
+                    <label key={nozzle} className="flex items-center gap-2 p-2 rounded-lg cursor-pointer" style={{ background: form.assignedNozzles.includes(nozzle) ? 'color-mix(in srgb, var(--primary) 10%, transparent)' : 'rgb(var(--overlay-rgb) / 0.03)', border: `1px solid ${form.assignedNozzles.includes(nozzle) ? 'color-mix(in srgb, var(--primary) 30%, transparent)' : 'rgb(var(--overlay-rgb) / 0.07)'}` }}>
                       <input type="checkbox" checked={form.assignedNozzles.includes(nozzle)} onChange={() => toggleNozzle(nozzle)} className="accent-[var(--primary)]" />
                       <span className="text-xs text-foreground">{nozzle}</span>
                     </label>
@@ -408,9 +408,9 @@ export default function PumpAttendantsContent() {
               </div>
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
               <FormProblem msg={problems.p0} />
-              <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-black" style={{ background: 'var(--primary)' }}>Save</button>
+              <button onClick={handleSave} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-primary">Save</button>
             </div>
           </div>
         </div>
