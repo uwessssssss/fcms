@@ -51,7 +51,12 @@ const [nzA, nzB] = sql(`SELECT n.id FROM nozzle n JOIN tank t ON t.id = n.tank_i
                          WHERE n.site_id = '${site}' AND n.is_active ORDER BY n.code LIMIT 2`).split('\n');
 const [att1, att2, att3] = sql(`SELECT id FROM staff WHERE site_id = '${site}' AND role = 'ATTENDANT' AND is_active
                                  ORDER BY employee_no LIMIT 3`).split('\n');
-const book = (t) => Number(sql(`SELECT fn_book_stock('${t}')`));
+// What is in the ground: each tank's last closing dip, as a supervisor dips it.
+// Not the book stock: after months of small losses the two differ, and dipping
+// at book wiped that history out and showed it on the loss screen as a gain.
+const lastDip = (t) => Number(sql(`SELECT round(product_litres, 1) FROM dip_reading WHERE tank_id = '${t}'
+                                   AND context = 'SHIFT_CLOSE' ORDER BY captured_at DESC, id DESC LIMIT 1`));
+const ground = Object.fromEntries(tanks.map((t) => [t, lastDip(t)]));
 const lastClose = (nz) => sql(`SELECT volume_totalizer || '|' || electronic_totalizer FROM meter_reading
                                 WHERE nozzle_id = '${nz}' AND NOT is_opening ORDER BY captured_at DESC, id DESC LIMIT 1`).split('|').map(Number);
 
@@ -60,7 +65,7 @@ const today = sql(`SELECT (now() AT TIME ZONE 'Africa/Kampala')::date`);
 const [aManual, aElec] = lastClose(nzA);
 const opened = await sup.post('/api/shifts/open', {
   label: 'MID', businessDate: today,
-  openingDips: tanks.map((t) => ({ tankId: t, productLitres: book(t), waterLitres: 0 })),
+  openingDips: tanks.map((t) => ({ tankId: t, productLitres: ground[t], waterLitres: 0 })),
   roster: [
     { nozzleId: nzA, attendantId: att1, volumeTotalizer: null, electronicTotalizer: null, photoUrl: null },
     { nozzleId: nzB, attendantId: att2, volumeTotalizer: null, electronicTotalizer: null, photoUrl: null },
@@ -109,7 +114,7 @@ const body = (apartB, reasonB, shortReason) => ({
   dips: tanks.map((t) => {
     const out = [nzA, nzB].filter((n) => sql(`SELECT tank_id FROM nozzle WHERE id = '${n}'`) === t).length * 20;
     const extra = sql(`SELECT tank_id FROM nozzle WHERE id = '${nzA}'`) === t ? 20 : 0;   // the first holder's 20 L
-    return { tankId: t, productLitres: book(t) - out - extra, waterLitres: 0, dipMm: null, waterDipMm: null, temperatureC: null, photoUrl: null, capturedAt: null };
+    return { tankId: t, productLitres: Math.round((ground[t] - out - extra) * 10) / 10, waterLitres: 0, dipMm: null, waterDipMm: null, temperatureC: null, photoUrl: null, capturedAt: null };
   }),
   cashUps: [att1, att2, att3].map((a) => ({ attendantId: a, cash: 0, tenders: [], shortageReason: shortReason, notes: null })),
 });
@@ -132,6 +137,12 @@ r = await sup.post(`/api/shifts/${shiftId}/close`, body(3, null, 'Flow test: not
 check('a close with the meters 3 L apart and no reason is refused', r.status === 422 && r.code === 'METER_PAIR_DISAGREES', `${r.status} ${r.code}`);
 r = await sup.post(`/api/shifts/${shiftId}/close`, body(3, 'Electronic head sticking, technician called', 'Flow test: nothing handed in'));
 check('with the reasons given, it closes', r.status === 200, `${r.status} ${r.code ?? ''} ${r.data?.message ?? ''}`);
+// The dips fell by what the meters let out, so the loss screen shows this
+// shift's own few litres -- not the tank's history since the demo began.
+const dayLoss = sql(`SELECT string_agg(tank_code || ' ' || round(loss_litres, 1), ', ' ORDER BY tank_code)
+                       FROM fn_daily_stock_loss('${today}', '${today}') WHERE site_id = '${site}'`);
+check('the loss screen shows this shift\'s litres, not months of history',
+  !!dayLoss && dayLoss.split(', ').every((x) => Math.abs(Number(x.split(' ').pop())) < 25), dayLoss);
 const flag = sql(`SELECT level || '|' || (detail->>'divergence') || '|' || (detail->>'reason') FROM exception_flag
                    WHERE shift_id = '${shiftId}' AND code = 'METER_DIVERGENCE'`).split('|');
 check('the 3 L goes to the manager, CRITICAL, with its reason', flag[0] === 'CRITICAL' && near(flag[1], 3, 0.001) && flag[2]?.startsWith('Electronic head'), flag.join(' / '));
