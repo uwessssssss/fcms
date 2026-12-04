@@ -210,6 +210,9 @@ jobs:
           PGDATABASE: fcms
         run: |
           npm install --no-audit --no-fund
+          # the runner image can carry a stale package index; refresh it or the browser's
+          # system libraries fail to install ("Unable to locate package fonts-...")
+          sudo apt-get update -qq
           npx playwright install --with-deps chromium
           # what each screen expects of each call, from the real TypeScript
           node contracts.cjs ../../web > contracts.json
