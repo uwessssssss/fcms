@@ -831,6 +831,10 @@ export default function ShiftClosureContent() {
           A shift has to be opened, with its nozzles rostered to attendants, before
           it can be closed. There is nothing to reconcile yet.
         </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Link href="/shift-operations" className="btn-primary px-4 py-2 rounded-lg text-sm font-medium">Open a shift</Link>
+          <Link href="/shift-closure/reports" className="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">See closed shifts</Link>
+        </div>
       </div>
     );
   }
@@ -1012,7 +1016,10 @@ export default function ShiftClosureContent() {
           {([
             { label: 'Litres sold', to: 'meters', value: allRead ? `${fmt(totalMetered, 1)} L` : '\u2014', note: allRead ? 'manual meters, less returns' : `${nozzlesRead} of ${allNozzles.length} nozzles read`, color: 'var(--foreground)' },
             { label: 'Owed by attendants', to: 'sales', value: allRead ? fmtUGX(expectedShown) : '\u2014', note: preview ? 'checked with the server' : allRead ? 'estimate until checked' : 'after the meters', color: 'var(--foreground)' },
-            { label: 'Tank gain or loss', to: 'gainloss', value: allRead && !dipsPending ? `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 1)} L` : '\u2014', note: allRead && !dipsPending ? (totalGainLoss >= 0 ? 'gain' : 'loss') : 'after the meters and dips', color: allRead && !dipsPending ? (totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)') : 'var(--foreground)' },
+            // The server's figure or none. The screen's own estimate cannot see
+            // litres sold by someone who handed over: it showed -15.0 L "loss"
+            // on a shift the server then put at 0.0.
+            { label: 'Tank gain or loss', to: 'gainloss', value: preview ? `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 1)} L` : '\u2014', note: preview ? (totalGainLoss >= 0 ? 'gain' : 'loss') : allRead && !dipsPending ? 'after the check' : 'after the meters and dips', color: preview ? (totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)') : 'var(--foreground)' },
             { label: 'Cash short', to: 'sales', value: preview ? fmtUGX(cashShort) : '\u2014', note: preview ? (isShort ? 'raised against attendants' : 'every attendant balances') : 'after the check', color: preview ? (isShort ? 'var(--danger)' : 'var(--success)') : 'var(--foreground)' },
           ] as { label: string; to: StepKey; value: string; note: string; color: string }[]).map(card => (
             <div key={card.label} className="rounded-xl p-3 sm:p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
@@ -1064,6 +1071,8 @@ export default function ShiftClosureContent() {
           </div>
         </nav>
 
+        {/* Once closed, the steps are read, not edited. */}
+        <fieldset disabled={shiftStatus === 'closed'} className="min-w-0 m-0 p-0 border-0 space-y-6">
         {/* Tab: Attendant Allocation */}
         {activeTab === 'attendants' && (
           <div className="space-y-4">
@@ -1521,7 +1530,7 @@ export default function ShiftClosureContent() {
               </div>
             </div>
 
-            <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
+            <div className="rounded-xl border overflow-hidden self-start lg:sticky lg:top-20" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="ExclamationTriangleIcon" size={16} style={{ color: 'var(--danger)' } as React.CSSProperties} />
                 <h2 className="text-sm font-semibold text-foreground">What is owed and what was handed in</h2>
@@ -1652,7 +1661,7 @@ export default function ShiftClosureContent() {
                   // what attendants are billed on. It was labelled "Electronic".
                   { label: 'Litres through the meters', to: 'meters', value: allRead ? `${fmt(totalMetered, 1)} L` : '\u2014', color: 'var(--foreground)' },
                   { label: 'Dipping consumed total', to: 'dippings', value: dipsPending ? '\u2014' : `${fmt(totalDipConsumed, 1)} L`, color: 'var(--foreground)' },
-                  { label: 'Gain or loss (litres)', to: 'dippings', term: 'variance' as const, value: dipsPending ? '\u2014 (dip every tank)' : `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L`, color: totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)' },
+                  { label: preview ? 'Gain or loss (litres), checked' : 'Gain or loss (litres), estimate', to: 'dippings', term: 'variance' as const, value: dipsPending ? '\u2014 (dip every tank)' : `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L`, color: totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)' },
                   { label: 'Gain or loss (value)', to: 'dippings', value: dipsPending ? '\u2014' : `${totalGainLossValue < 0 ? '-' : '+'}${cur()} ${fmt(Math.abs(totalGainLossValue), moneyPlaces())}`, color: totalGainLossValue >= 0 ? 'var(--success)' : 'var(--danger)' },
                 ].map((row: { label: string; to?: string; term?: 'variance'; value: string; color: string }) => (
                   <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}
@@ -1693,6 +1702,8 @@ export default function ShiftClosureContent() {
           </div>
           </div>
         )}
+
+        </fieldset>
 
         {/* Next step, at the foot of each step's work. */}
         {shiftStatus === 'open' && (() => {

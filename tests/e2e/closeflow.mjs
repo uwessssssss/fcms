@@ -36,6 +36,12 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const settle = async () => { try { await page.waitForLoadState('networkidle', { timeout: 15000 }); } catch { /* polls */ } await page.waitForTimeout(700); };
 const shot = (n) => page.screenshot({ path: path.join(OUT, `shots/close-flow-${n}.png`), fullPage: true }).catch(() => {});
+// The same moment at phone width: supervisors close on phones.
+const phoneShot = async (n) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400);
+  await shot(`phone-${n}`);
+  await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(200);
+};
 const toast = async (re) => { try { await page.getByText(re).first().waitFor({ timeout: 15000 }); return true; } catch { return false; } };
 
 try {
@@ -167,7 +173,7 @@ try {
   const meterStep = await page.locator('[data-step="meters"]').innerText();
   check('the meter step says every nozzle is read', /All read/.test(meterStep), meterStep.replace(/\s+/g, ' '));
   check('the tank gain or loss waits for the dips', /after the meters and dips/.test(await page.locator('main').innerText()));
-  await shot('4-meters');
+  await shot('4-meters'); await phoneShot('4-meters');
 
   // ---- close: who held what, and figures that open their cause -----------------
   await page.locator('[data-step="attendants"]').click(); await page.waitForTimeout(300);
@@ -202,7 +208,11 @@ try {
   await page.waitForTimeout(300);
   const dipStep = await page.locator('[data-step="dippings"]').innerText();
   check('the dip step says every tank is dipped', /All dipped/.test(dipStep), dipStep.replace(/\s+/g, ' '));
-  await shot('5-dips');
+  // Meters and dips in, but no verdict until the server has checked: the
+  // screen's own estimate cannot see a handed-over attendant's litres.
+  const glCard = await page.locator('main').getByText('Tank gain or loss', { exact: true }).locator('..').innerText().catch(() => '');
+  check('no gain or loss is shown before the server has checked', /after the check/.test(glCard), glCard.replace(/\s+/g, ' '));
+  await shot('5-dips'); await phoneShot('5-dips');
 
   // ---- close: cash --------------------------------------------------------------
   await page.locator('[data-step="sales"]').click(); await settle();
@@ -219,7 +229,7 @@ try {
   check('each attendant\'s statement shows the cash expected', names.every((n) => Number.isFinite(expected[n]) && expected[n] > 0),
     names.map((n) => `${n}: ${expected[n]}`).join('; '));
   check('handing in nothing reads as short, not balanced', await page.locator('main [data-statement]', { hasText: 'Short' }).count() === names.length);
-  await shot('6-statements-short');
+  await shot('6-statements-short'); await phoneShot('6-statements-short');
   for (const nm of names) await card(nm).getByLabel(/Cash still held/).fill(String(expected[nm]));
   await page.getByRole('button', { name: 'Check the numbers with the server' }).click(); await settle();
   const balanced = await page.locator('main [data-statement]', { hasText: 'Balances' }).count();
@@ -240,7 +250,7 @@ try {
   const gl = glLine ? Number(glLine[1].replace(/,/g, '')) : NaN;
   check('the confirm shows the server\'s gain/loss, handover included', Math.abs(gl) < 1, glLine ? glLine[0] : 'no gain/loss line');
   await dialog.getByRole('button', { name: 'Close shift' }).click();
-  await page.waitForTimeout(4000); await settle(); await shot('8-closed');
+  await page.waitForTimeout(4000); await settle(); await shot('8-closed'); await phoneShot('8-closed');
   const state = sql(`SELECT state FROM shift WHERE id = '${shiftId}'`);
   check('the shift closes from the screen', state === 'DECLARED', state);
   // After the close: the screen says what happened and links to where it lives.
@@ -248,6 +258,8 @@ try {
   const href = (await report.count()) ? await report.getAttribute('href') : '';
   check('after the close, a link opens this shift\'s own report', !!href && href.includes(`shift=${shiftId}`), href || 'no link');
   check('the closure screen keeps no expense form that is never saved', await page.getByRole('button', { name: 'Add' }).count() === 0);
+  const editable = await page.locator('main input[type="number"]:not([disabled])').count();
+  check('a closed shift is read, not edited', editable === 0, `${editable} boxes still take typing`);
   check('nobody is short or over', sql(`SELECT count(*) FROM money_movement WHERE shift_id = '${shiftId}' AND settlement IN ('SHORTAGE','OVERAGE')`) === '0');
   const div = sql(`SELECT string_agg(divergence_litres::text, ',' ORDER BY id) FROM meter_event WHERE shift_id = '${shiftId}'`);
   check('every holding records both meters, within 1 L', div.split(',').length === 3 && div.split(',').every((x) => Math.abs(Number(x)) <= 1), div);
