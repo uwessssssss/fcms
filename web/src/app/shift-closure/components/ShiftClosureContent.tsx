@@ -902,15 +902,13 @@ export default function ShiftClosureContent() {
       <div className="space-y-6 fade-in">
         <ShiftJourney at="close" />
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Shift closure</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-foreground">Shift closure</h1>
             <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Four steps: read the meters, dip the tanks, count each attendant&apos;s cash, then check and close.</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <Link href="/shift-closure/reports" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border transition-colors hover:bg-muted" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>
-              <Icon name="DocumentChartBarIcon" size={15} />Reports
-            </Link>
+            {/* Past shifts are one tap away in the shift bar above. */}
             <button onClick={handlePrint} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border transition-colors hover:bg-muted" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>
               <Icon name="PrinterIcon" size={15} />Print
             </button>
@@ -927,7 +925,7 @@ export default function ShiftClosureContent() {
         </div>
 
         {/* Shift info bar */}
-        <div className="rounded-xl border p-4 flex flex-wrap items-center gap-4 no-print" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
+        <div className="rounded-xl border p-3 sm:p-4 flex flex-wrap items-center gap-x-4 gap-y-2 no-print" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
           <div className="flex items-center gap-2">
             <Icon name="CalendarDaysIcon" size={15} style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
             <span className="px-3 py-1.5 rounded-lg text-sm font-mono-nums" style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>{shiftDate}</span>
@@ -1015,7 +1013,9 @@ export default function ShiftClosureContent() {
         {/* The four figures, each shown only once it means something. "Daily
             gain/loss 15.0 L LOSS" appeared after one dip; "Net sales UGX 0" sat
             beside UGX 81,750 owed. Each opens the step it comes from. */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+        {/* Not on a phone: there the steps and their work come first, and each
+            figure is in its own step. */}
+        <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
           {([
             { label: 'Litres sold', to: 'meters', value: allRead ? `${fmt(totalMetered, 1)} L` : '\u2014', note: allRead ? 'manual meters, less returns' : `${nozzlesRead} of ${allNozzles.length} nozzles read`, color: 'var(--foreground)' },
             { label: 'Owed by attendants', to: 'sales', value: allRead ? fmtUGX(expectedShown) : '\u2014', note: preview ? 'checked with the server' : allRead ? 'estimate until checked' : 'after the meters', color: 'var(--foreground)' },
