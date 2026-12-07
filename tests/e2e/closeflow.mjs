@@ -264,7 +264,9 @@ try {
   const href = (await report.count()) ? await report.getAttribute('href') : '';
   check('after the close, a link opens this shift\'s own report', !!href && href.includes(`shift=${shiftId}`), href || 'no link');
   check('the closure screen keeps no expense form that is never saved', await page.getByRole('button', { name: 'Add' }).count() === 0);
-  const editable = await page.locator('main input[type="number"]:not([disabled])').count();
+  // :enabled, not :not([disabled]): a disabled fieldset disables its inputs
+  // without giving each one the attribute.
+  const editable = await page.locator('main input[type="number"]:enabled').count();
   check('a closed shift is read, not edited', editable === 0, `${editable} boxes still take typing`);
   check('nobody is short or over', sql(`SELECT count(*) FROM money_movement WHERE shift_id = '${shiftId}' AND settlement IN ('SHORTAGE','OVERAGE')`) === '0');
   const div = sql(`SELECT string_agg(divergence_litres::text, ',' ORDER BY id) FROM meter_event WHERE shift_id = '${shiftId}'`);
