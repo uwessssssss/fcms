@@ -9,15 +9,18 @@ import React, { useEffect, useRef } from 'react';
  *
  * fields: label and value pairs, shown in the order given. A null or empty
  * value is shown as a dash, never left out: an empty field is information.
+ * wide: for a record with tables in it (a shift's meters and tanks), which
+ * do not fit the usual 420 px.
  */
 export default function DetailDrawer({
-  title, subtitle, fields, children, onClose,
+  title, subtitle, fields, children, onClose, wide = false,
 }: {
   title: string;
   subtitle?: string;
   fields: [string, React.ReactNode][];
   children?: React.ReactNode;
   onClose: () => void;
+  wide?: boolean;
 }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -31,7 +34,7 @@ export default function DetailDrawer({
     <div className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end"
          style={{ background: 'rgba(0,0,0,0.45)' }} onClick={onClose} data-drawer="">
       <div role="dialog" aria-modal="true" aria-label={title}
-           className="w-full sm:w-[420px] max-h-[85vh] sm:max-h-none overflow-y-auto rounded-t-2xl sm:rounded-none border-t sm:border-t-0 sm:border-l p-5 space-y-4"
+           className={`w-full ${wide ? 'sm:w-[min(760px,92vw)]' : 'sm:w-[420px]'} max-h-[85vh] sm:max-h-none overflow-y-auto rounded-t-2xl sm:rounded-none border-t sm:border-t-0 sm:border-l p-5 space-y-4`}
            style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
            onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">

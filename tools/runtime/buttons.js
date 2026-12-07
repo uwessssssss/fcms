@@ -14,7 +14,7 @@ const files = []; (function w(d) { for (const e of fs.readdirSync(d, { withFileT
 const routes = new Set(); (function w(d, base) { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
   if (e.isDirectory()) w(path.join(d, e.name), base + '/' + e.name);
   else if (e.name === 'page.tsx') routes.add(base || '/'); } })(path.join(SRC, 'app'), '');
-const EFFECT = /(history\??\.back|router\??\.(push|replace|back)|downloadCsv|revoke\w*\(|accessAction|\bapi\.|run\(|void run|set[A-Z]\w*\(|router\.(push|replace|back)|window\.(print|open|location)|navigator\.|URL\.createObjectURL|\.click\(\)|logout|signOut|login|download|export\w*\(|handle\w+\(|on[A-Z]\w*\(|refresh|reload|load\w*\(|submit|save\w*\(|approve|close\w*\(|open\w*\(|toggle|remove|delete|add\w*\(|confirm\w*\(|apply\w*\(|take\w*\(|record\w*\(|bank\w*\(|execute\w*\(|preview|tryForm|gate|flagProblem|copy|print)/;
+const EFFECT = /(history\??\.back|router\??\.(push|replace|back)|downloadCsv|revoke\w*\(|accessAction|\bapi\.|run\(|void run|set[A-Z]\w*\(|router\.(push|replace|back)|window\.(print|open|location)|navigator\.|URL\.createObjectURL|\.click\(\)|logout|signOut|login|download|export\w*\(|handle\w+\(|on[A-Z]\w*\(|refresh|reload|load\w*\(|submit|save\w*\(|approve|close\w*\(|open\w*\(|toggle|remove|delete|add\w*\(|confirm\w*\(|apply\w*\(|take\w*\(|record\w*\(|bank\w*\(|execute\w*\(|preview|tryForm|gate|flagProblem|copy|print|scrollIntoView|scrollTo)/;
 const stats = { buttons: 0, links: 0 }; const out = [];
 for (const file of files) {
   const src = fs.readFileSync(file, 'utf8');

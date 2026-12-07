@@ -12,6 +12,7 @@ import { shiftLabelName } from '@/lib/shiftLabel';
 import React, { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/ui/AppIcon';
+import ShiftView from './ShiftView';
 import { useToast } from '@/components/ui/Toast';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -133,6 +134,9 @@ export default function ShiftReportsContent() {
     ]).then(([x, t]) => { setActivity(x); setTenders(t); }).catch(() => undefined);
     void api.get<ShiftDetail>(`/api/shifts/${detailFor}`).then(setDetail).catch(() => undefined);
   }, [detailFor]);
+  // Stable, so the drawer does not re-run its focus and key handling each
+  // time the shift's figures arrive.
+  const closeDetail = useCallback(() => setDetailFor(null), []);
   // Esc closes the shift, as every opened record does.
   useEffect(() => {
     if (!detailFor) return;
@@ -747,114 +751,17 @@ export default function ShiftReportsContent() {
           </div>
         </div>
       )}
+      {/* The shift, read whole: the same parts the close works through, and
+          links to where each one's consequences live (ShiftView). */}
       {detailFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}
-             onClick={() => setDetailFor(null)}>
-          <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl border p-5 space-y-4"
-               style={{ background: 'var(--card)', borderColor: 'var(--border)' }} onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-base font-semibold text-foreground">The shift, opened</h2>
-            {(() => { const r = shiftRecords.find((x) => x.id === detailFor); return r ? (
-              <p className="text-sm text-foreground -mt-3">{r.shift} shift, {r.date.slice(0, 10)}, {r.site}</p>) : null; })()}
-            {!activity && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Loading...</p>}
-            {activity && (
-              <>
-                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                  {activity.pumpTests} pump test(s), {activity.pumpTestLitres.toLocaleString()} L ·
-                  {' '}{activity.ownUseDraws} own-use draw(s), {activity.ownUseLitres.toLocaleString()} L ·
-                  {' '}{activity.creditSales} credit sale(s), {cur()} {activity.creditValue.toLocaleString()} ·
-                  {' '}{activity.drySales} shop sale(s), {cur()} {activity.dryValue.toLocaleString()} ·
-                  {' '}{activity.handovers} handover(s)
-                </p>
-              </>
-            )}
-            {detail && detail.tanks.length > 0 && (
-              <div className="overflow-x-auto" data-shift-tanks="">
-                <h3 className="text-sm font-semibold text-foreground mb-1">Tanks: dipped at open and close</h3>
-                <table className="w-full text-xs">
-                  <thead><tr style={{ color: 'var(--muted-foreground)' }}>
-                    {['Tank', 'Fuel', 'Opening dip', 'Received', 'Closing dip', 'Book', 'Gain / loss'].map((h) => <th key={h} className="text-left p-2">{h === 'Closing dip' ? <Term k="dip">{h}</Term> : h === 'Book' ? <Term k="book">{h}</Term> : h === 'Gain / loss' ? <Term k="variance">{h}</Term> : h}</th>)}
-                  </tr></thead>
-                  <tbody>
-                    {detail.tanks.map((t) => (
-                      <tr key={t.tankId} className="border-t" style={{ borderColor: 'var(--border)' }}>
-                        <td className="p-2">{t.code}</td>
-                        <td className="p-2">{t.productCode}</td>
-                        <td className="p-2 font-mono-nums">{t.openingLitres === null ? '\u2014' : `${t.openingLitres.toLocaleString()} L`}</td>
-                        <td className="p-2 font-mono-nums">{t.receivedLitres.toLocaleString()} L</td>
-                        <td className="p-2 font-mono-nums">{t.actualLitres === null ? '\u2014' : `${t.actualLitres.toLocaleString()} L`}</td>
-                        <td className="p-2 font-mono-nums">{t.bookLitres.toLocaleString()} L</td>
-                        <td className="p-2 font-mono-nums" style={{ color: (t.varianceLitres ?? 0) < 0 ? 'var(--danger)' : undefined }}>
-                          {t.varianceLitres === null ? '\u2014' : `${t.varianceLitres > 0 ? '+' : ''}${t.varianceLitres.toLocaleString()} L`}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {detail && detail.assignments.length > 0 && (
-              <div className="overflow-x-auto" data-shift-meters="">
-                <h3 className="text-sm font-semibold text-foreground mb-1">Meters: both read at open and close</h3>
-                <table className="w-full text-xs">
-                  <thead><tr style={{ color: 'var(--muted-foreground)' }}>
-                    {['Nozzle', 'Attendant', 'Manual open', 'Manual close', 'Electronic open', 'Electronic close', 'Litres'].map((h) => <th key={h} className="text-left p-2">{h === 'Manual open' ? <Term k="manual">{h}</Term> : h === 'Electronic open' ? <Term k="electronic">{h}</Term> : h}</th>)}
-                  </tr></thead>
-                  <tbody>
-                    {detail.assignments.map((a) => (
-                      <tr key={a.id} className="border-t" style={{ borderColor: 'var(--border)' }}>
-                        <td className="p-2">{a.nozzleCode}</td>
-                        <td className="p-2">{a.attendantName}</td>
-                        <td className="p-2 font-mono-nums">{a.openingTotalizer?.toLocaleString() ?? '\u2014'}</td>
-                        <td className="p-2 font-mono-nums">{a.closingTotalizer?.toLocaleString() ?? '\u2014'}</td>
-                        <td className="p-2 font-mono-nums">{a.openingElectronic?.toLocaleString() ?? '\u2014'}</td>
-                        <td className="p-2 font-mono-nums">{a.closingElectronic?.toLocaleString() ?? '\u2014'}</td>
-                        <td className="p-2 font-mono-nums">{a.grossLitres === null ? '\u2014' : `${a.grossLitres.toLocaleString()} L`}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {tenders.length > 0 && (
-              <div className="overflow-x-auto">
-                <h3 className="text-sm font-semibold text-foreground mb-1">How it was paid</h3>
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr style={{ color: 'var(--muted-foreground)' }}>
-                      {['Attendant', 'How', 'Channel', 'Till', `Amount (${cur()})`, 'Reference'].map((h) => <th key={h} className={h.startsWith('Amount') ? 'text-right p-2' : 'text-left p-2'}>{h}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tenders.map((t, i) => (
-                      <tr key={i} className="border-t" style={{ borderColor: 'var(--border)' }}>
-                        <td className="p-2">{t.attendantName}</td>
-                        <td className="p-2">{t.settlement.toLowerCase().replace('_', ' ')}</td>
-                        <td className="p-2">{t.channelName ?? ''}</td>
-                        <td className="p-2">{t.tillNumber ?? ''}</td>
-                        <td className="p-2 text-right font-mono-nums">{fmt(t.amount, moneyPlaces())}</td>
-                        <td className="p-2">{t.reference ?? ''}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {activity && activity.items.length > 0 && (
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-foreground mb-1">What happened, in order</h3>
-                  {activity.items.map((it, i) => (
-                    <p key={i} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                      <span className="text-foreground">{new Date(it.at).toLocaleTimeString()}</span> · {it.kind.toLowerCase().replace(/_/g, ' ')}
-                      {' '}· {it.description}{it.litres !== null ? ` · ${it.litres.toLocaleString()} L` : ''}
-                      {it.amount !== null ? ` · ${cur()} ${it.amount.toLocaleString()}` : ''} · {it.recordedBy}
-                    </p>
-                  ))}
-              </div>
-            )}
-            <button onClick={() => setDetailFor(null)} className="px-3 py-2 rounded-xl text-sm"
-                    style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Close</button>
-          </div>
-        </div>
+        <ShiftView
+          id={detailFor}
+          site={shiftRecords.find((x) => x.id === detailFor)?.site ?? null}
+          detail={detail}
+          activity={activity}
+          tenders={tenders}
+          onClose={closeDetail}
+        />
       )}
     </div>
   );

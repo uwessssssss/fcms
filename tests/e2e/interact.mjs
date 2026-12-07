@@ -83,7 +83,7 @@ try {
       await shiftAlert.click();
       await settle(page);
       const url = page.url();
-      const opened = url.includes('/shift-closure/reports?shift=') ? await page.getByText('The shift, opened').count()
+      const opened = url.includes('/shift-closure/reports?shift=') ? await page.locator('[data-shift-view]').count()
                    : url.includes('/credit-customers?customer=') ? await page.getByText(/^Statement - /).count()
                    : url.includes('/inventory/deliveries?delivery=') ? await page.locator('[data-drawer]').count()
                    : url.includes('/inventory/tanks?tank=') ? await page.locator('[data-linked]').count() : 0;
@@ -298,10 +298,14 @@ try {
     await page.locator('[data-shift-tanks]').waitFor({ timeout: 8000 }).catch(() => undefined);
     check('an opened shift shows its tank dips', await page.locator('[data-shift-tanks] tbody tr').count() > 0);
     check('an opened shift shows both meters per nozzle', await page.locator('[data-shift-meters] tbody tr').count() > 0);
+    // Its money too: each attendant's statement, as the close made it.
+    const stmts = await page.locator('[data-shift-cash] [data-statement]').count();
+    const dbCashUps = Number(sql(`SELECT count(*) FROM cash_up WHERE shift_id = '${shift}'`));
+    check('an opened shift shows each attendant\'s statement', stmts > 0 && stmts === dbCashUps, `${stmts} on screen, ${dbCashUps} in the database`);
     await page.screenshot({ path: `${OUT}/shift-dips-meters.png`, fullPage: true });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
-    check('Esc closes the opened shift', await page.getByText('The shift, opened').count() === 0);
+    check('Esc closes the opened shift', await page.locator('[data-shift-view]').count() === 0);
 
     // The dips and meters come before the payments: they explain the figures.
     await go(page, `/shift-closure/reports?shift=${shift}`);
