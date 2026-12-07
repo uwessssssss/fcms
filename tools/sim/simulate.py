@@ -763,6 +763,16 @@ SELECT {q(T)}, {q(DEPOT)}, {q(str(d))}, {round(self.depot_cash, 2)}, t.base_curr
             if litres < 3000 or self.dphys[p] - litres < 30000 or self.rng.random() >= 0.4:
                 continue
             self.db.at(self.local(d, 7.5))
+            # The database's count, not ours: fn_transfer_stock moves only what the
+            # depot's BOOK holds above dead stock, into what the station's book can
+            # take below its safe fill. dphys is physical and can run ahead of the
+            # book -- a delivery due at the same 07:30 -- and on the window
+            # ending 2026-12-07 a 15,000 L move met a depot holding 11,551.
+            fits = self.db.one(DEPOT_SUP, f"""SELECT (fn_book_stock(f.id) - f.dead_stock >= {litres} + 1000
+                                                  AND fn_book_stock(t.id) + {litres} <= t.safe_fill)::text
+                                                FROM tank f, tank t WHERE f.id = {q(DEPOT_TANKS[p])} AND t.id = {q(TANKS[p])};""")
+            if fits != 'true':
+                continue
             self.db.run(DEPOT_SUP, f"""SELECT fn_transfer_stock({q(f'TRF-{self.transfer_no:04d}')}, {q(DEPOT_TANKS[p])},
                 {q(TANKS[p])}, {litres}, {q(DEPOT_SUP)}, 'UAX 001A', now());""")
             self.transfer_no += 1
