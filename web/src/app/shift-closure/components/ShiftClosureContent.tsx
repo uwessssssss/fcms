@@ -23,6 +23,7 @@ import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
 import { Checker, errorCount, fieldStyle, hasErrors } from '@/lib/checks';
 import { IssueSummary } from '@/components/ui/Issues';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import ShiftJourney from '@/components/ShiftJourney';
 import Link from 'next/link';
 import Icon from '@/components/ui/AppIcon';
 import { useToast } from '@/components/ui/Toast';
@@ -826,6 +827,7 @@ export default function ShiftClosureContent() {
     // nozzles", which is a different and alarming claim.
     return (
       <div className="max-w-md mx-auto mt-16 text-center">
+        <div className="mb-8 text-left"><ShiftJourney at="close" /></div>
         <p className="text-sm font-semibold text-foreground">No shift is open</p>
         <p className="text-sm mt-2" style={{ color: 'var(--muted-foreground)' }}>
           A shift has to be opened, with its nozzles rostered to attendants, before
@@ -898,6 +900,7 @@ export default function ShiftClosureContent() {
       )}
 
       <div className="space-y-6 fade-in">
+        <ShiftJourney at="close" />
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
           <div>

@@ -10,7 +10,7 @@ import type { AttendantTenderRow, GradeFigure, ShiftActivity, ShiftDetail, Shift
 import { localDate } from '@/lib/dates';
 import { shiftLabelName } from '@/lib/shiftLabel';
 import React, { useState, useCallback, useEffect } from 'react';
-import Link from 'next/link';
+import ShiftJourney from '@/components/ShiftJourney';
 import Icon from '@/components/ui/AppIcon';
 import ShiftView from './ShiftView';
 import { useToast } from '@/components/ui/Toast';
@@ -262,14 +262,10 @@ export default function ShiftReportsContent() {
 
   return (
     <div className="space-y-6 fade-in">
+      <ShiftJourney at="past" />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Link href="/shift-closure" className="text-sm hover:underline" style={{ color: 'var(--muted-foreground)' }}>Shift closure</Link>
-            <Icon name="ChevronRightIcon" size={14} style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
-            <span className="text-sm font-medium text-foreground">Reports</span>
-          </div>
           <h1 className="text-2xl font-bold text-foreground">Shift closure reports</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>
             Full statements, gain/loss analysis, variances and payment breakdowns

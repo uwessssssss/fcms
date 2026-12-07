@@ -7,6 +7,7 @@ import { Checker, blank, errorCount, fieldStyle, hasErrors } from '@/lib/checks'
 import type { Issue } from '@/lib/checks';
 import { FieldIssues, IssueSummary } from '@/components/ui/Issues';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import ShiftJourney from '@/components/ShiftJourney';
 
 import { useToast } from '@/components/ui/Toast';
 import CashDropsPanel from '@/components/CashDropsPanel';
@@ -376,6 +377,7 @@ export default function ShiftOperationsContent() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-5xl mx-auto">
+      <ShiftJourney at="during" />
       <div>
         <h1 className="text-xl font-semibold text-foreground">Shift operations</h1>
         <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>

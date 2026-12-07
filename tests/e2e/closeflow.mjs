@@ -170,6 +170,12 @@ try {
   const firstBadge = nRows ? await rows.nth(0).locator('td').nth(9).innerText() : '';
   check('the meter difference shows on screen, inside 1 L', /\+0\.30\s*L/.test(firstBadge), firstBadge || badges.join(','));
   // The step says it is done, and the figures it feeds appear only now.
+  // One journey across the three shift screens: this one is "close", and the
+  // bar names the shift that is open.
+  const bar = page.locator('[data-shift-journey]');
+  check('the shift bar marks this screen as closing the shift', (await bar.getAttribute('data-shift-journey').catch(() => null)) === 'close');
+  check('the shift bar names the open shift', (await page.locator('[data-shift-open]').getAttribute('data-shift-open').catch(() => '')) === shiftId);
+  check('the shift bar links to the other two', await bar.locator('a[href="/shift-operations"]').count() === 1 && await bar.locator('a[href="/shift-closure/reports"]').count() === 1);
   const meterStep = await page.locator('[data-step="meters"]').innerText();
   check('the meter step says every nozzle is read', /All read/.test(meterStep), meterStep.replace(/\s+/g, ' '));
   check('the tank gain or loss waits for the dips', /after the meters and dips/.test(await page.locator('main').innerText()));
