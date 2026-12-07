@@ -38,7 +38,7 @@ const ALL_ROUTES = fs.readFileSync(new URL('./routes.txt', import.meta.url), 'ut
   .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 const TABS = {   // screen -> tab labels, opened by head office
   '/books': ['Bank & mobile money', 'Receivables', 'Profit & loss', 'Journals', 'Account ledger'],
-  '/shift-closure': ['Attendants', 'Dippings', 'Sales & payments', 'Expenses & discounts', 'Gain / loss'],
+  '/shift-closure': ['Tank dips', 'Cash from attendants', 'Check and close', 'Who held each nozzle', 'Discounts and expenses'],
   '/shift-closure/reports': ['Gain / loss', 'Sales & payments', 'Variances', 'Statement'],
   '/administration': ['Payment channels', 'Tank calibration', 'Depot'],
   '/management-reports': ['Loss trend', 'Attendants', 'Stock card', 'Depot vs station', 'Duty periods', 'By shift'],

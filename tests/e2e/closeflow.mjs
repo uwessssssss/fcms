@@ -163,24 +163,35 @@ try {
   const badges = await rows.locator('td').nth(9).allInnerTexts().catch(() => []);
   const firstBadge = nRows ? await rows.nth(0).locator('td').nth(9).innerText() : '';
   check('the meter difference shows on screen, inside 1 L', /\+0\.30\s*L/.test(firstBadge), firstBadge || badges.join(','));
+  // The step says it is done, and the figures it feeds appear only now.
+  const meterStep = await page.locator('[data-step="meters"]').innerText();
+  check('the meter step says every nozzle is read', /All read/.test(meterStep), meterStep.replace(/\s+/g, ' '));
+  check('the tank gain or loss waits for the dips', /after the meters and dips/.test(await page.locator('main').innerText()));
   await shot('4-meters');
 
   // ---- close: who held what, and figures that open their cause -----------------
-  await page.getByRole('button', { name: 'Attendants' }).click(); await page.waitForTimeout(300);
+  await page.locator('[data-step="attendants"]').click(); await page.waitForTimeout(300);
   const holders = await page.locator('[data-holder]').allInnerTexts();
   const dbHolders = sql(`SELECT s.full_name FROM nozzle_assignment na JOIN staff s ON s.id = na.attendant_id JOIN nozzle n ON n.id = na.nozzle_id
                           WHERE na.shift_id = '${shiftId}' AND na.state = 'ACTIVE' ORDER BY n.code`).split('\n');
   check('each nozzle names its own holder, after a handover too',
     holders.length === dbHolders.length && dbHolders.every((h) => holders.includes(h)), `${holders.join(', ')} vs ${dbHolders.join(', ')}`);
   check('the allocation offers no change it would not save', await page.locator('main select').filter({ hasText: 'Select Attendant' }).count() === 0);
-  await page.getByRole('button', { name: 'Gain / loss' }).click(); await page.waitForTimeout(300);
-  await page.locator('[data-opens][aria-label^="Electronic meter total"]').click();
+  await page.locator('[data-step="gainloss"]').click(); await page.waitForTimeout(300);
+  // Every line of what is left opens the step that does it.
+  const left = await page.locator('[data-close-checklist] li button').count();
+  check('the close lists what is left, each line a way to do it', left === 6, `${left} lines`);
+  await page.locator('[data-opens][aria-label^="Litres through the meters"]').click();
   await page.waitForTimeout(300);
   check('the meter total opens the meters behind it', await page.locator('main table th', { hasText: 'Close manual' }).count() > 0);
   await shot('4b-holders');
 
   // ---- close: dips --------------------------------------------------------------
-  await page.getByRole('button', { name: 'Dippings' }).click(); await settle();
+  // Close pressed too early is not a dead button: it goes to the first thing left.
+  await page.getByRole('button', { name: 'Close shift' }).first().click(); await page.waitForTimeout(400);
+  const nowAt = await page.locator('[data-step][aria-current="step"]').getAttribute('data-step').catch(() => null);
+  check('Close pressed too early goes to the first thing left (the dips)', nowAt === 'dippings', String(nowAt));
+  if (nowAt !== 'dippings') { await page.locator('[data-step="dippings"]').click(); await settle(); }
   for (const [id, code] of tanks) {
     const out = Number(sql(`SELECT COALESCE(SUM(15), 0) FROM nozzle_assignment na JOIN nozzle n ON n.id = na.nozzle_id
                               WHERE na.shift_id = '${shiftId}' AND n.tank_id = '${id}'`));   // 15 L per holding
@@ -188,10 +199,13 @@ try {
     const dip = Math.round((lastDip(id) - out + (id === truckTank ? 4970 : 0)) * 10) / 10;
     await page.locator('main tr', { hasText: code }).locator('input[type="number"]').first().fill(String(dip));
   }
+  await page.waitForTimeout(300);
+  const dipStep = await page.locator('[data-step="dippings"]').innerText();
+  check('the dip step says every tank is dipped', /All dipped/.test(dipStep), dipStep.replace(/\s+/g, ' '));
   await shot('5-dips');
 
   // ---- close: cash --------------------------------------------------------------
-  await page.getByRole('button', { name: 'Sales & payments' }).click(); await settle();
+  await page.locator('[data-step="sales"]').click(); await settle();
   const names = sql(`SELECT string_agg(full_name, '|' ORDER BY full_name) FROM staff WHERE id IN ('${atts.join("','")}')`).split('|');
   const card = (name) => page.locator('main div.rounded-lg.border.p-3', { hasText: name }).first();
   for (const nm of names) await card(nm).getByLabel(/Cash still held/).fill('0');
@@ -210,6 +224,8 @@ try {
   await page.getByRole('button', { name: 'Check the numbers with the server' }).click(); await settle();
   const balanced = await page.locator('main [data-statement]', { hasText: 'Balances' }).count();
   check('handing in exactly the expected cash balances every attendant', balanced === names.length, `${balanced} of ${names.length}`);
+  const progress = await page.locator('[data-close-progress]').innerText().catch(() => '');
+  check('with everything in, the screen says the shift can close', /The shift can close/.test(progress), progress.slice(0, 80));
   await shot('7-statements-balanced');
 
   // ---- close ----------------------------------------------------------------------
@@ -220,13 +236,18 @@ try {
   // The dips fell by exactly what the meters let out, handover included, so the
   // gain/loss the supervisor confirms is about nothing. The screen's own
   // estimate, blind to the first holder's litres, said -15 L.
-  const glLine = (await dialog.innerText()).match(/Gain\/Loss\s*([+-]?[\d.,]+)/);
+  const glLine = (await dialog.innerText()).match(/Tank gain or loss\s*([+-]?[\d.,]+)/);
   const gl = glLine ? Number(glLine[1].replace(/,/g, '')) : NaN;
   check('the confirm shows the server\'s gain/loss, handover included', Math.abs(gl) < 1, glLine ? glLine[0] : 'no gain/loss line');
   await dialog.getByRole('button', { name: 'Close shift' }).click();
   await page.waitForTimeout(4000); await settle(); await shot('8-closed');
   const state = sql(`SELECT state FROM shift WHERE id = '${shiftId}'`);
   check('the shift closes from the screen', state === 'DECLARED', state);
+  // After the close: the screen says what happened and links to where it lives.
+  const report = page.locator('[data-after-close] a', { hasText: "Open this shift's report" });
+  const href = (await report.count()) ? await report.getAttribute('href') : '';
+  check('after the close, a link opens this shift\'s own report', !!href && href.includes(`shift=${shiftId}`), href || 'no link');
+  check('the closure screen keeps no expense form that is never saved', await page.getByRole('button', { name: 'Add' }).count() === 0);
   check('nobody is short or over', sql(`SELECT count(*) FROM money_movement WHERE shift_id = '${shiftId}' AND settlement IN ('SHORTAGE','OVERAGE')`) === '0');
   const div = sql(`SELECT string_agg(divergence_litres::text, ',' ORDER BY id) FROM meter_event WHERE shift_id = '${shiftId}'`);
   check('every holding records both meters, within 1 L', div.split(',').length === 3 && div.split(',').every((x) => Math.abs(Number(x)) <= 1), div);

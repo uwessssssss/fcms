@@ -17,7 +17,6 @@ import type {
   ShiftSummary,
   TankView,
 } from '@/types/api';
-import { useSites } from '@/lib/useSites';
 import { businessToday } from '@/lib/dates';
 import { shiftLabelName } from '@/lib/shiftLabel';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
@@ -79,20 +78,6 @@ interface Attendant {
   badge: string;
 }
 
-interface Expense {
-  id: string;
-  description: string;
-  amount: number;
-  category: string;
-}
-
-interface Discount {
-  id: string;
-  description: string;
-  amount: number;
-  authorisedBy: string;
-}
-
 // ─── Initial Data ─────────────────────────────────────────────────────────────
 
 
@@ -102,26 +87,8 @@ interface Discount {
  */
 const INIT_PUMPS: Pump[] = [];
 
-/**
- * Expenses start EMPTY, and that is correct rather than missing.
- *
- * This list was pre-filled with plausible expenses -- a generator service, a
- * water bill -- on every shift. But a shift has no expenses until the
- * supervisor records one, and a form that arrives already filled in invites
- * somebody to close the shift with figures they never entered. The totals
- * below would then include money nobody spent.
- */
-const INIT_EXPENSES: Expense[] = [];
-
-/**
- * Discounts start empty for the same reason as expenses: a shift has given
- * none away until somebody records one. A pre-filled discount would reduce
- * the declared revenue by an amount no customer ever received.
- */
-const INIT_DISCOUNTS: Discount[] = [];
 
 // FUEL_PRICES (a hardcoded price table) was here. Prices now come from the shift, via fn_shift_price.
-const EXPENSE_CATEGORIES = ['Utilities', 'Cleaning', 'Maintenance', 'Stationery', 'Other'];
 
 function fmt(n: number, dec = 0) { return n.toLocaleString('en-UG', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
 function fmtUGX(n: number) { return `${cur()} ` + fmt(n, moneyPlaces()); }
@@ -191,25 +158,37 @@ function toShiftTank(t: TankView): Tank {
   };
 }
 
+// The work of closing a shift, in the order it is done. The other two are
+// reference: who held what, and where discounts and expenses are kept.
+type StepKey = 'meters' | 'dippings' | 'sales' | 'gainloss' | 'attendants' | 'expenses';
+const MAIN_STEPS: { key: StepKey; label: string }[] = [
+  { key: 'meters', label: 'Meter readings' },
+  { key: 'dippings', label: 'Tank dips' },
+  { key: 'sales', label: 'Cash from attendants' },
+  { key: 'gainloss', label: 'Check and close' },
+];
+const MORE_STEPS: { key: StepKey; label: string }[] = [
+  { key: 'attendants', label: 'Who held each nozzle' },
+  { key: 'expenses', label: 'Discounts and expenses' },
+];
+
 export default function ShiftClosureContent() {
   const [partial, setPartial] = useState<string[]>([]);
-  const SITES = useSites();
   const { isSiteManager, assignedSite } = useAuth();
-  const [activeTab, setActiveTab] = useState<'meters' | 'dippings' | 'sales' | 'expenses' | 'gainloss' | 'attendants'>('meters');
+  const [activeTab, setActiveTab] = useState<StepKey>('meters');
+  // Where the steps start: going to a step scrolls them back into view, so a
+  // supervisor at the bottom of a long meter table sees what changed.
+  const stepsRef = useRef<HTMLElement | null>(null);
+  const goStep = (k: StepKey) => {
+    setActiveTab(k);
+    stepsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const [shiftDate, setShiftDate] = useState(businessToday());
   // The open shift's own label (DAY / NIGHT). This was a Morning / Afternoon /
   // Night picker that loaded nothing -- the screen always closes the current
   // shift -- but it, the date picker and the site picker headed the PRINTED
   // closure sheet, so a sheet could name the wrong shift, day and site. (W6)
   const [shiftLabelCode, setShiftLabelCode] = useState('');
-  // The site's NAME, from the real site list. This defaulted to "Kampala
-  // Central", a station that does not exist, and for a site manager it used
-  // assignedSite -- which is an id, so the printed report header would have
-  // shown a uuid where the station name belongs.
-  const [site, setSite] = useState('');
-  useEffect(() => {
-    if (!site && SITES.length > 0) setSite(SITES[0]);
-  }, [SITES, site]);
   const [pumps, setPumps] = useState<Pump[]>(INIT_PUMPS);
   const [tanks, setTanks] = useState<Tank[]>([]);
   const [attendants, setAttendants] = useState<Attendant[]>([]);
@@ -296,8 +275,6 @@ export default function ShiftClosureContent() {
       cancelled = true;
     };
   }, [loadClosure]);
-  const [expenses, setExpenses] = useState<Expense[]>(INIT_EXPENSES);
-  const [discounts, setDiscounts] = useState<Discount[]>(INIT_DISCOUNTS);
   // ── CASH-UP, PER ATTENDANT ──
   //
   // These were six constants -- cash 1,250,000, MTN 680,000, Airtel 320,000,
@@ -331,16 +308,12 @@ export default function ShiftClosureContent() {
   const droppedFor = (id: string) => dropList?.byAttendant.find((t) => t.attendantId === id);
   const droppedTotal = (dropList?.byAttendant ?? []).reduce((t, x) => t + x.dropped, 0);
   const cashPhysical = Object.values(declared).reduce((t, d) => t + (d.cash || 0), 0) + droppedTotal;
-  const mtnMM = sumTender(/MTN/i);
-  const airtelMM = sumTender(/AIRTEL/i);
-  const mpesaMM = sumTender(/MPESA|M-PESA/i);
-  const tigoPesa = sumTender(/TIGO/i);
-  const visaAmount = sumTender(/VISA|CARD|MASTER/i);
-  const creditSales = 0; // credit is recorded as credit sales during the shift, not re-typed here
-
-  // Everything declared, cash and electronic. It used to be a separately typed
-  // "counted" figure that nothing reconciled against anything.
-  const actualCashCounted = cashPhysical + mtnMM + airtelMM + mpesaMM + tigoPesa + visaAmount;
+  // Everything declared, cash and every channel. It added five channels picked
+  // by name (MTN, Airtel, M-Pesa, Tigo, Visa), so a voucher or any channel
+  // named otherwise was typed in and then left out of "counted".
+  const actualCashCounted = cashPhysical + sumTender(/./);
+  // Each channel's total, for the printed sheet.
+  const tenderTotal = (code: string) => Object.values(declared).reduce((t, d) => t + (d.tenders[code] || 0), 0);
 
   // What the SERVER says, once the supervisor has run the check. Null until
   // then -- and the close is not offered until it has run.
@@ -359,6 +332,8 @@ export default function ShiftClosureContent() {
   const [rttLitres, setRttLitres] = useState('');
   const [rttReason, setRttReason] = useState('');
   const [shiftStatus, setShiftStatus] = useState<'open' | 'closed'>('open');
+  // What the close produced, for the links shown after it.
+  const [closedAs, setClosedAs] = useState<{ id: string; exceptions: number; shorts: number } | null>(null);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const printRef = useRef<HTMLDivElement | null>(null);
   const { showToast } = useToast();
@@ -448,13 +423,12 @@ export default function ShiftClosureContent() {
   // whole tank as lost before anyone had dipped it.
   const dipsPending = tanks.some((t) => t.closingDip === null);
 
-  // ── Computed: Sales ──
-  const totalMobileMoney = mtnMM + airtelMM + mpesaMM + tigoPesa;
-  const totalCash = cashPhysical + totalMobileMoney + visaAmount;
-  const totalSales = totalCash + creditSales;
-  const totalExpenses = expenses.reduce((s, e) => s + e.amount, 0);
-  const totalDiscounts = discounts.reduce((s, d) => s + d.amount, 0);
-  const netSales = totalSales - totalDiscounts;
+  // ── Computed: cash ──
+  // Discounts are recorded during the shift against the attendant who gave
+  // them, and the server takes them off what that attendant owes. This screen
+  // had its own discount and expense lists that were never saved: what was
+  // typed there changed "net sales" on screen and then vanished.
+  const discountsGiven = preview ? preview.cashUps.reduce((t, c) => t + c.discountTotal, 0) : null;
   const cashShort = preview ? preview.cashUps.reduce((t, c) => t + Math.max(0, c.unallocated), 0) : 0;
   const isShort = cashShort > 0;
 
@@ -502,18 +476,73 @@ export default function ShiftClosureContent() {
   // only) cannot see. The estimate showed UGX 153,600 against 231,150 owed.
   const expectedShown = preview ? preview.cashUps.reduce((t, c) => t + c.fuelValue, 0) : expectedFromMeters;
   const totalRtt = allNozzles.reduce((t, n) => t + n.rtt, 0);
-  const accountingItems = [
-    { label: 'Meter readings entered', ok: totalManualSold > 0 },
-    { label: 'Dipping records entered', ok: tanks.length > 0 && !dipsPending },
-    { label: 'Every attendant has declared', ok: attendants.length > 0 && attendants.every((a) => declared[a.id] !== undefined) },
-    { label: 'Checked against the server', ok: preview !== null },
-    { label: 'Attendants allocated to all pumps', ok: pumps.every(p => p.attendantId !== '') },
+  // Litres the attendants answer for: the manual meters, less returns to tank.
+  const totalMetered = allNozzles.reduce((t, n) => t + Math.max(0, n.manualSold - n.rtt), 0);
+
+  // ── How far the close has got ──
+  // "Meter readings entered" was ticked by ONE reading anywhere; the close
+  // needs both meters on every nozzle (730), so the tick now says that.
+  const nozzlesRead = allNozzles.filter((n) => n.closeManual > 0 && n.closeElec > 0).length;
+  const allRead = allNozzles.length > 0 && nozzlesRead === allNozzles.length;
+  const errorsOn = (prefix: string) => closeIssues.filter((x) => x.level === 'error' && x.field.startsWith(prefix)).length;
+  const readErrors = errorsOn('read:');
+  const dipErrors = errorsOn('dip:');
+  const tanksDipped = tanks.filter((t) => t.closingDip !== null).length;
+  const counted = attendants.filter((a) => declared[a.id] !== undefined).length;
+  const unexplained = preview
+    ? preview.cashUps.filter((c) => c.unallocated > 0 && decl(c.staffId).shortageReason.trim().length < 5).length
+    : 0;
+
+  // Each item says what is done (label) and what to do (action), and which step
+  // does it. The list only said what was missing, and could not be pressed.
+  const accountingItems: { label: string; action: string; ok: boolean; step: StepKey }[] = [
+    { label: 'Both meters read on every nozzle', action: 'Read both meters on every nozzle', ok: allRead && readErrors === 0, step: 'meters' },
+    { label: 'Every tank dipped', action: 'Dip every tank (0 if empty)', ok: tanks.length > 0 && !dipsPending && dipErrors === 0, step: 'dippings' },
+    { label: "Every attendant's cash counted", action: "Count each attendant's cash", ok: attendants.length > 0 && counted === attendants.length, step: 'sales' },
+    { label: 'Checked with the server', action: 'Check the numbers with the server', ok: preview !== null, step: 'sales' },
     // Every unallocated shilling is either zero or a named shortage with a
-    // reason -- the server's rule, read from the server's answer. The old
-    // check compared two constants and could not fail.
-    { label: 'Every shortage explained', ok: preview !== null && preview.cashUps.every((c) => c.unallocated <= 0 || (decl(c.staffId).shortageReason.trim().length >= 5)) },
+    // reason -- the server's rule, read from the server's answer.
+    { label: 'Every shortage explained', action: 'Give a reason for each shortage', ok: preview !== null && unexplained === 0, step: 'sales' },
+    { label: 'Every nozzle held by someone', action: 'Put someone on every nozzle', ok: pumps.every(p => p.attendantId !== ''), step: 'attendants' },
   ];
   const canCloseShift = accountingItems.every(i => i.ok);
+  const firstMissing = accountingItems.find((i) => !i.ok) ?? null;
+  const doneCount = accountingItems.filter((i) => i.ok).length;
+
+  // ── The steps, in the order the work is done ──
+  const stepState: Record<StepKey, { done: boolean; note: string; bad?: boolean }> = {
+    meters: {
+      done: allRead && readErrors === 0,
+      bad: allRead && readErrors > 0,
+      note: allNozzles.length === 0 ? 'No nozzles'
+        : !allRead ? `${nozzlesRead} of ${allNozzles.length} read`
+        : readErrors > 0 ? `${readErrors} to fix` : 'All read',
+    },
+    dippings: {
+      done: tanks.length > 0 && !dipsPending && dipErrors === 0,
+      bad: !dipsPending && dipErrors > 0,
+      note: tanks.length === 0 ? 'No tanks'
+        : dipsPending ? `${tanksDipped} of ${tanks.length} dipped`
+        : dipErrors > 0 ? `${dipErrors} to fix` : 'All dipped',
+    },
+    sales: {
+      done: attendants.length > 0 && counted === attendants.length && preview !== null && unexplained === 0,
+      bad: unexplained > 0,
+      note: attendants.length === 0 ? 'Nobody to cash up'
+        : counted < attendants.length ? `${counted} of ${attendants.length} counted`
+        : !preview ? 'Check with the server'
+        : unexplained > 0 ? `${unexplained} short: say why` : 'Checked',
+    },
+    gainloss: {
+      done: canCloseShift,
+      note: canCloseShift ? 'Ready to close' : `${accountingItems.length - doneCount} left`,
+    },
+    attendants: {
+      done: pumps.every(p => p.attendantId !== ''),
+      note: `${pumps.filter(p => p.attendantId).length} of ${pumps.length} pumps held`,
+    },
+    expenses: { done: true, note: discountsGiven === null ? 'After the check' : `${cur()} ${fmt(discountsGiven, moneyPlaces())} discounts` },
+  };
 
   // ── Handlers ──
   const updateNozzle = (pumpId: string, nozzleId: string, field: keyof Nozzle, value: number | string) => {
@@ -529,16 +558,17 @@ export default function ShiftClosureContent() {
     setPreview(null);   // a changed dip voids the server's last verdict
   };
 
-  const addExpense = () => setExpenses(prev => [...prev, { id: `ex${Date.now()}`, description: '', amount: 0, category: 'Other' }]);
-  const updateExpense = (id: string, field: keyof Expense, value: string | number) => setExpenses(prev => prev.map(e => e.id === id ? { ...e, [field]: value } : e));
-  const removeExpense = (id: string) => setExpenses(prev => prev.filter(e => e.id !== id));
 
-  const addDiscount = () => setDiscounts(prev => [...prev, { id: `dc${Date.now()}`, description: '', amount: 0, authorisedBy: '' }]);
-  const updateDiscount = (id: string, field: keyof Discount, value: string | number) => setDiscounts(prev => prev.map(d => d.id === id ? { ...d, [field]: value } : d));
-  const removeDiscount = (id: string) => setDiscounts(prev => prev.filter(d => d.id !== id));
 
   const handleCloseShift = () => {
-    if (!canCloseShift) { showToast('Please resolve all accounting items before closing the shift', 'error'); return; }
+    // Not a dead button: it takes the supervisor to the first thing left.
+    if (!canCloseShift) {
+      if (firstMissing) {
+        goStep(firstMissing.step);
+        showToast(`Before closing: ${firstMissing.action.toLowerCase()}`, 'error');
+      }
+      return;
+    }
     setShowCloseConfirm(true);
   };
 
@@ -648,11 +678,11 @@ export default function ShiftClosureContent() {
         { idempotencyKey: `break-${pendingPrice.id}-${shiftId}` },
       );
       setShiftStatus('closed');
+      setClosedAs({ id: r.closedShiftId, exceptions: 0, shorts: preview ? preview.cashUps.filter((c) => c.unallocated > 0).length : 0 });
       showToast(
         `Closed at the old price and reopened at ${pendingPrice.newPrice.toLocaleString()} for ${pendingPrice.productCode}`,
         'success',
       );
-      void r;
     } catch (e) {
       showToast((e as ApiError).message, 'error');
     } finally {
@@ -699,6 +729,7 @@ export default function ShiftClosureContent() {
         idempotencyKey: `close-${shiftId}`,
       });
       setShiftStatus('closed');
+      setClosedAs({ id: shiftId, exceptions: r.exceptions, shorts: preview ? preview.cashUps.filter((c) => c.unallocated > 0).length : 0 });
       setShowCloseConfirm(false);
       showToast(
         `Shift closed: ${r.meterEvents} meters, ${r.tanksReconciled} tanks, ${r.cashUps} cash-ups` +
@@ -747,14 +778,6 @@ export default function ShiftClosureContent() {
 
   const handlePrint = () => { window.print(); showToast('Printing shift report...', 'success'); };
 
-  const tabs = [
-    { key: 'meters', label: 'Meter readings', icon: 'CalculatorIcon' },
-    { key: 'attendants', label: 'Attendants', icon: 'UserGroupIcon' },
-    { key: 'dippings', label: 'Dippings', icon: 'BeakerIcon' },
-    { key: 'sales', label: 'Sales & payments', icon: 'CreditCardIcon' },
-    { key: 'expenses', label: 'Expenses & discounts', icon: 'BanknotesIcon' },
-    { key: 'gainloss', label: 'Gain / loss', icon: 'ArrowTrendingUpIcon' },
-  ] as const;
 
 
 
@@ -846,15 +869,15 @@ export default function ShiftClosureContent() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-foreground">Close this shift?</h3>
-                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>All items are balanced. This action cannot be undone.</p>
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Everything is in. A closed shift cannot be reopened.</p>
               </div>
             </div>
             <div className="space-y-2 mb-5">
               {[
-                { label: 'Total sales', value: fmtUGX(totalSales) },
-                { label: 'Total expenses', value: fmtUGX(totalExpenses) },
-                { label: 'Cash short', value: fmtUGX(cashShort), color: cashShort > 0 ? 'var(--danger)' : 'var(--success)' },
-                { label: 'Gain/Loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L` },
+                { label: 'Owed by the attendants', value: fmtUGX(expectedShown) },
+                { label: 'Handed in', value: fmtUGX(actualCashCounted) },
+                { label: 'Short, raised against attendants', value: fmtUGX(cashShort), color: cashShort > 0 ? 'var(--danger)' : 'var(--success)' },
+                { label: 'Tank gain or loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L` },
               ].map(row => (
                 <div key={row.label} className="flex justify-between text-xs py-1.5 border-b" style={{ borderColor: 'var(--border)' }}>
                   <span style={{ color: 'var(--muted-foreground)' }}>{row.label}</span>
@@ -875,7 +898,7 @@ export default function ShiftClosureContent() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Shift closure</h1>
-            <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Record meter readings, dippings, attendant allocation and reconcile every cent</p>
+            <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Four steps: read the meters, dip the tanks, count each attendant&apos;s cash, then check and close.</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <Link href="/shift-closure/reports" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border transition-colors hover:bg-muted" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>
@@ -910,81 +933,136 @@ export default function ShiftClosureContent() {
           </div>
           <div className="flex items-center gap-2">
             <Icon name="BuildingStorefrontIcon" size={15} style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />
+            {/* Only a station's own staff are shown its name here. For head office
+                this was a site picker that changed nothing but the printed
+                header: the screen closes the shift that is open. */}
             {isSiteManager && assignedSite ? (
               <span className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--info-light) 10%, transparent)', color: 'var(--info-light)', border: '1px solid color-mix(in srgb, var(--info-light) 20%, transparent)' }}>
-                📍 {assignedSite}
+                {assignedSite}
               </span>
             ) : (
-              <select value={site} onChange={e => setSite(e.target.value)} className="input-field py-1.5 px-3 text-sm rounded-lg">
-                {SITES.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>The shift open now</span>
             )}
           </div>
           <div className="ml-auto">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: shiftStatus === 'open' ? 'color-mix(in srgb, var(--warning) 15%, transparent)' : 'color-mix(in srgb, var(--success) 15%, transparent)', color: shiftStatus === 'open' ? 'var(--warning)' : 'var(--success)' }}>
               <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: shiftStatus === 'open' ? 'var(--warning)' : 'var(--success)' }} />
-              {shiftStatus === 'open' ? 'In Progress' : 'Closed'}
+              {shiftStatus === 'open' ? 'Open' : 'Closed'}
             </span>
           </div>
         </div>
 
-        {/* Accounting checklist */}
-        <div className="rounded-xl border p-4 no-print" style={{ backgroundColor: canCloseShift ? 'color-mix(in srgb, var(--success) 5%, transparent)' : 'color-mix(in srgb, var(--warning) 5%, transparent)', borderColor: canCloseShift ? 'color-mix(in srgb, var(--success) 20%, transparent)' : 'color-mix(in srgb, var(--warning) 20%, transparent)' }}>
-          <div className="flex items-center gap-2 mb-3">
-            <Icon name={canCloseShift ? 'CheckCircleIcon' : 'ClipboardDocumentCheckIcon'} size={16} style={{ color: canCloseShift ? 'var(--success)' : 'var(--warning)' } as React.CSSProperties} />
-            <span className="text-sm font-semibold" style={{ color: canCloseShift ? 'var(--success)' : 'var(--warning)' }}>
-              {canCloseShift ? 'All items balanced — ready to close shift' : 'Complete all items before closing shift'}
-            </span>
+        {/* After the close: what it produced, and where each part now lives.
+            The screen used to say "Shift closed" and stop there. */}
+        {shiftStatus === 'closed' && closedAs && (
+          <div data-after-close className="rounded-xl border p-4 space-y-3 no-print" style={{ borderColor: 'color-mix(in srgb, var(--success) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--success) 6%, transparent)' }}>
+            <div>
+              <p className="text-sm font-semibold" style={{ color: 'var(--success)' }}>This shift is closed</p>
+              <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>
+                {closedAs.shorts > 0
+                  ? `${closedAs.shorts} shortage${closedAs.shorts === 1 ? ' was' : 's were'} raised against ${closedAs.shorts === 1 ? 'an attendant' : 'attendants'}. `
+                  : 'Every attendant balanced. '}
+                {closedAs.exceptions > 0
+                  ? `${closedAs.exceptions} matter${closedAs.exceptions === 1 ? '' : 's'} went to a manager to look at.`
+                  : 'Nothing went to a manager.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/shift-closure/reports?shift=${closedAs.id}`} className="btn-primary px-3 py-2 rounded-lg text-sm font-medium">Open this shift&apos;s report</Link>
+              {closedAs.shorts > 0 && (
+                <Link href="/attendant-shorts" className="btn-secondary px-3 py-2 rounded-lg text-sm font-medium">See the shortages raised</Link>
+              )}
+              <Link href="/losses" className="btn-secondary px-3 py-2 rounded-lg text-sm font-medium">Tank losses</Link>
+              <button onClick={handlePrint} className="btn-secondary px-3 py-2 rounded-lg text-sm font-medium">Print the closure sheet</button>
+              <Link href="/shift-operations" className="btn-secondary px-3 py-2 rounded-lg text-sm font-medium">Open the next shift</Link>
+            </div>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {accountingItems.map(item => (
-              <div key={item.label} className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: item.ok ? 'color-mix(in srgb, var(--success) 20%, transparent)' : 'color-mix(in srgb, var(--danger) 20%, transparent)' }}>
-                  <Icon name={item.ok ? 'CheckIcon' : 'XMarkIcon'} size={10} style={{ color: item.ok ? 'var(--success)' : 'var(--danger)' } as React.CSSProperties} />
-                </div>
-                <span className="text-xs" style={{ color: item.ok ? 'var(--foreground)' : 'var(--muted-foreground)' }}>{item.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        )}
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 no-print">
-          {[
-            { label: 'Total Elec. Sales', value: `${fmt(totalElecSold, 1)} L`, icon: 'BoltIcon', color: 'var(--primary)' },
-            { label: 'Net sales', value: fmtUGX(netSales), icon: 'BanknotesIcon', color: 'var(--success)' },
-            { label: 'Daily gain/loss', value: dipsPending ? '\u2014' : `${fmt(Math.abs(totalGainLoss), 1)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: dipsPending ? 'var(--muted-foreground)' : totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)', suffix: dipsPending ? 'dip every tank' : totalGainLoss >= 0 ? 'GAIN' : 'LOSS' },
-            { label: 'Total expenses', value: fmtUGX(totalExpenses), icon: 'ReceiptRefundIcon', color: 'var(--warning)' },
-            { label: 'Cash short', value: fmtUGX(Math.abs(cashShort)), icon: 'ExclamationTriangleIcon', color: isShort ? 'var(--danger)' : 'var(--success)', suffix: isShort ? 'SHORT' : 'OK' },
-          ].map(card => (
-            <div key={card.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `color-mix(in srgb, ${card.color} 13%, transparent)` }}>
-                  <Icon name={card.icon as Parameters<typeof Icon>[0]['name']} size={14} style={{ color: card.color } as React.CSSProperties} />
-                </div>
-                <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{card.label}</span>
+        {/* How far the close has got, and the one thing to do next. It was a
+            grid of red crosses that could not be pressed. */}
+        {shiftStatus === 'open' && (
+          <div data-close-progress className="rounded-xl border p-4 no-print flex flex-col sm:flex-row sm:items-center gap-3" style={{ backgroundColor: 'var(--card)', borderColor: canCloseShift ? 'color-mix(in srgb, var(--success) 35%, transparent)' : 'var(--border)' }}>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">
+                {canCloseShift ? 'Everything is in. The shift can close.' : `${doneCount} of ${accountingItems.length} done before this shift can close`}
+              </p>
+              {firstMissing && (
+                <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Next: {firstMissing.action}</p>
+              )}
+              <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--muted)' }} aria-hidden="true">
+                <div className="h-full rounded-full transition-all" style={{ width: `${(doneCount / accountingItems.length) * 100}%`, backgroundColor: canCloseShift ? 'var(--success)' : 'var(--primary)' }} />
               </div>
-              <div className="flex items-end gap-1.5">
-                <p className="text-base font-bold font-mono-nums text-foreground">{card.value}</p>
-                {card.suffix && <span className="text-xs font-bold mb-0.5" style={{ color: card.color }}>{card.suffix}</span>}
-              </div>
+            </div>
+            {canCloseShift ? (
+              <button onClick={handleCloseShift} className="btn-primary px-4 py-2 rounded-lg text-sm font-semibold">Close the shift</button>
+            ) : firstMissing && (
+              <button onClick={() => goStep(firstMissing.step)} className="btn-secondary px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-1.5">
+                Go to {[...MAIN_STEPS, ...MORE_STEPS].find((x) => x.key === firstMissing.step)?.label.toLowerCase()}
+                <Icon name="ArrowRightIcon" size={14} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* The four figures, each shown only once it means something. "Daily
+            gain/loss 15.0 L LOSS" appeared after one dip; "Net sales UGX 0" sat
+            beside UGX 81,750 owed. Each opens the step it comes from. */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+          {([
+            { label: 'Litres sold', to: 'meters', value: allRead ? `${fmt(totalMetered, 1)} L` : '\u2014', note: allRead ? 'manual meters, less returns' : `${nozzlesRead} of ${allNozzles.length} nozzles read`, color: 'var(--foreground)' },
+            { label: 'Owed by attendants', to: 'sales', value: allRead ? fmtUGX(expectedShown) : '\u2014', note: preview ? 'checked with the server' : allRead ? 'estimate until checked' : 'after the meters', color: 'var(--foreground)' },
+            { label: 'Tank gain or loss', to: 'gainloss', value: allRead && !dipsPending ? `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 1)} L` : '\u2014', note: allRead && !dipsPending ? (totalGainLoss >= 0 ? 'gain' : 'loss') : 'after the meters and dips', color: allRead && !dipsPending ? (totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)') : 'var(--foreground)' },
+            { label: 'Cash short', to: 'sales', value: preview ? fmtUGX(cashShort) : '\u2014', note: preview ? (isShort ? 'raised against attendants' : 'every attendant balances') : 'after the check', color: preview ? (isShort ? 'var(--danger)' : 'var(--success)') : 'var(--foreground)' },
+          ] as { label: string; to: StepKey; value: string; note: string; color: string }[]).map(card => (
+            <div key={card.label} className="rounded-xl p-3 sm:p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                 {...rowOpen(() => goStep(card.to), `${card.label}: open the step behind it`)}>
+              <p className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{card.label}</p>
+              <p className="text-base sm:text-lg font-bold font-mono-nums mt-1" style={{ color: card.color }}>{card.value}</p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>{card.note}</p>
             </div>
           ))}
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-1 p-1 rounded-xl overflow-x-auto no-print" style={{ backgroundColor: 'var(--muted)', border: '1px solid var(--border)' }}>
-          {tabs.map(tab => (
-            <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-              className="flex items-center gap-2 flex-none sm:flex-1 justify-center px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap"
-              style={{ backgroundColor: activeTab === tab.key ? 'var(--card)' : 'transparent', color: activeTab === tab.key ? 'var(--primary)' : 'var(--muted-foreground)', boxShadow: activeTab === tab.key ? '0 1px 3px rgba(0,0,0,0.1)' : 'none' }}>
-              <Icon name={tab.icon as Parameters<typeof Icon>[0]['name']} size={13} />
-              {/* Labelled on phones too: six unlabelled icons were a guess. The
-                  bar scrolls sideways instead. (D3) */}
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
+        {/* The steps. Numbered in the order the work is done, each saying how
+            far it has got; on a phone they scroll sideways. */}
+        <nav ref={stepsRef} aria-label="Steps to close the shift" className="no-print space-y-2 scroll-mt-20">
+          <ol className="flex gap-2 overflow-x-auto pb-1">
+            {MAIN_STEPS.map((st, i) => {
+              const state = stepState[st.key];
+              const on = activeTab === st.key;
+              return (
+                <li key={st.key} className="flex-none sm:flex-1 min-w-[10.5rem]">
+                  <button data-step={st.key} aria-current={on ? 'step' : undefined} onClick={() => goStep(st.key)}
+                    className="w-full text-left rounded-xl border px-3 py-2.5 flex items-center gap-3 transition-colors hover:bg-overlay/[0.04]"
+                    style={{ backgroundColor: on ? 'var(--card)' : 'transparent', borderColor: on ? 'var(--primary)' : 'var(--border)' }}>
+                    <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                      style={{
+                        backgroundColor: state.done ? 'var(--success)' : state.bad ? 'var(--danger)' : on ? 'var(--primary)' : 'var(--muted)',
+                        color: state.done || state.bad ? '#fff' : on ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+                      }}>
+                      {state.done ? <Icon name="CheckIcon" size={14} /> : i + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-foreground truncate">{st.label}</span>
+                      <span className="block text-xs truncate" style={{ color: state.bad ? 'var(--danger)' : 'var(--muted-foreground)' }}>{state.note}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span style={{ color: 'var(--muted-foreground)' }}>Also:</span>
+            {MORE_STEPS.map((st) => (
+              <button key={st.key} data-step={st.key} aria-current={activeTab === st.key ? 'step' : undefined} onClick={() => goStep(st.key)}
+                className="px-3 py-1.5 rounded-full border transition-colors hover:bg-overlay/[0.04]"
+                style={{ borderColor: activeTab === st.key ? 'var(--primary)' : 'var(--border)', color: activeTab === st.key ? 'var(--primary)' : 'var(--foreground)' }}>
+                <span>{st.label}</span> <span style={{ color: 'var(--muted-foreground)' }}>· {stepState[st.key].note}</span>
+              </button>
+            ))}
+          </div>
+        </nav>
 
         {/* Tab: Attendant Allocation */}
         {activeTab === 'attendants' && (
@@ -1440,113 +1518,94 @@ export default function ShiftClosureContent() {
                   className="btn-primary w-full py-2 rounded-lg text-sm font-semibold">
                   {previewing ? 'Checking against the server…' : 'Check the numbers with the server'}
                 </button>
-                <div className="pt-3 border-t space-y-2" style={{ borderColor: 'var(--border)' }}>
-                  {[
-                    { label: 'Total mobile money', value: totalMobileMoney, color: 'var(--warning)' },
-                    { label: 'Total Cash (incl. MM + Visa)', value: totalCash, color: 'var(--success)' },
-                    { label: 'Total Sales (incl. Credit)', value: totalSales, color: 'var(--primary)' },
-                  ].map(row => (
-                    <div key={row.label} className="flex justify-between items-center">
-                      <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.label}</span>
-                      <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>{cur()} {fmt(row.value, moneyPlaces())}</span>
-                    </div>
-                  ))}
-                </div>
               </div>
             </div>
 
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
                 <Icon name="ExclamationTriangleIcon" size={16} style={{ color: 'var(--danger)' } as React.CSSProperties} />
-                <h2 className="text-sm font-semibold text-foreground">Cash reconciliation and shorts</h2>
+                <h2 className="text-sm font-semibold text-foreground">What is owed and what was handed in</h2>
               </div>
               <div className="p-5 space-y-3">
                 {[
-                  { label: preview ? 'Expected (meters, net of RTT)' : 'Expected so far (check with the server)', term: 'expected' as const, value: expectedShown, color: 'var(--foreground)' },
-                  { label: 'Actual cash counted', value: actualCashCounted, color: 'var(--foreground)' },
-                  { label: cashShort >= 0 ? 'Cash short' : 'Cash over', term: 'short' as const, value: Math.abs(cashShort), color: cashShort > 0 ? 'var(--danger)' : 'var(--success)' },
-                  { label: 'Total discounts given', value: totalDiscounts, color: 'var(--warning)' },
-                  { label: 'Total expenses', value: totalExpenses, color: 'var(--warning)' },
-                  { label: 'Net sales (after discounts)', value: netSales, color: 'var(--success)' },
-                ].map((row: { label: string; term?: 'expected' | 'short'; value: number; color: string }) => (
-                  <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}>
+                  { label: preview ? 'Owed by the attendants (checked)' : 'Owed so far (an estimate until checked)', term: 'expected' as const, value: fmtUGX(expectedShown), color: 'var(--foreground)' },
+                  { label: 'Handed in: cash, drops and every payment channel', value: fmtUGX(actualCashCounted), color: 'var(--foreground)' },
+                  { label: cashShort >= 0 ? 'Cash short' : 'Cash over', term: 'short' as const, value: preview ? fmtUGX(Math.abs(cashShort)) : '\u2014', color: preview && cashShort > 0 ? 'var(--danger)' : 'var(--foreground)' },
+                  { label: 'Discounts given, already off what each owes', value: discountsGiven === null ? '\u2014' : fmtUGX(discountsGiven), color: 'var(--foreground)' },
+                ].map((row: { label: string; term?: 'expected' | 'short'; value: string; color: string }) => (
+                  <div key={row.label} className="flex justify-between items-center gap-3 py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}>
                     <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.term ? <Term k={row.term}>{row.label}</Term> : row.label}</span>
-                    <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>{cur()} {fmt(row.value, moneyPlaces())}</span>
+                    <span className="text-sm font-bold font-mono-nums whitespace-nowrap" style={{ color: row.color }}>{row.value}</span>
                   </div>
                 ))}
-                <div className="p-3 rounded-lg mt-2" style={{ backgroundColor: isShort ? 'color-mix(in srgb, var(--danger) 8%, transparent)' : 'color-mix(in srgb, var(--success) 8%, transparent)', border: `1px solid ${isShort ? 'color-mix(in srgb, var(--danger) 20%, transparent)' : 'color-mix(in srgb, var(--success) 20%, transparent)'}` }}>
-                  <div className="flex items-center gap-2">
-                    <Icon name={isShort ? 'ExclamationTriangleIcon' : 'CheckCircleIcon'} size={14} style={{ color: isShort ? 'var(--danger)' : 'var(--success)' } as React.CSSProperties} />
-                    <span className="text-xs font-semibold" style={{ color: isShort ? 'var(--danger)' : 'var(--success)' }}>
-                      {isShort ? `SHORT: ${cur()} ${fmt(cashShort, moneyPlaces())} — Requires investigation` : 'Cash balanced — No short'}
-                    </span>
+                {/* The verdict only once the server has given it: before the
+                    check this said "Cash balanced" with nothing counted. */}
+                {preview ? (
+                  <div className="p-3 rounded-lg mt-2" style={{ backgroundColor: isShort ? 'color-mix(in srgb, var(--danger) 8%, transparent)' : 'color-mix(in srgb, var(--success) 8%, transparent)', border: `1px solid ${isShort ? 'color-mix(in srgb, var(--danger) 20%, transparent)' : 'color-mix(in srgb, var(--success) 20%, transparent)'}` }}>
+                    <div className="flex items-center gap-2">
+                      <Icon name={isShort ? 'ExclamationTriangleIcon' : 'CheckCircleIcon'} size={14} style={{ color: isShort ? 'var(--danger)' : 'var(--success)' } as React.CSSProperties} />
+                      <span className="text-xs font-semibold" style={{ color: isShort ? 'var(--danger)' : 'var(--success)' }}>
+                        {isShort ? `Short by ${cur()} ${fmt(cashShort, moneyPlaces())}: each shortage needs a reason, and becomes owed by that attendant` : 'Every attendant balances'}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <p className="text-xs pt-1" style={{ color: 'var(--muted-foreground)' }}>
+                    Count each attendant&apos;s cash on the left, then check the numbers with the server. Its answer, attendant by attendant, decides who is short.
+                  </p>
+                )}
               </div>
             </div>
           </div>
         )}
 
-        {/* Tab: Expenses & Discounts */}
+        {/* Discounts and expenses. This tab had forms for both that were never
+            saved: typed entries changed the totals on screen and vanished. */}
         {activeTab === 'expenses' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-              <div className="px-5 py-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-                <div className="flex items-center gap-2">
-                  <Icon name="ReceiptRefundIcon" size={16} style={{ color: 'var(--warning)' } as React.CSSProperties} />
-                  <h2 className="text-sm font-semibold text-foreground">Shift expenses</h2>
-                </div>
-                <button onClick={addExpense} className="btn-primary flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium">
-                  <Icon name="PlusIcon" size={12} />Add
-                </button>
+              <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
+                <Icon name="ReceiptPercentIcon" size={16} style={{ color: 'var(--violet)' } as React.CSSProperties} />
+                <h2 className="text-sm font-semibold text-foreground">Discounts given this shift</h2>
               </div>
-              <div className="p-4 space-y-3">
-                {expenses.map(e => (
-                  <div key={e.id} className="flex items-center gap-2">
-                    <input type="text" value={e.description} onChange={ev => updateExpense(e.id, 'description', ev.target.value)} className="input-field py-1.5 px-2 text-xs flex-1 rounded-lg" placeholder="Description" />
-                    <select value={e.category} onChange={ev => updateExpense(e.id, 'category', ev.target.value)} className="input-field py-1.5 px-2 text-xs w-28 rounded-lg">
-                      {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                    <input type="number" value={e.amount || ''} onChange={ev => updateExpense(e.id, 'amount', Number(ev.target.value))} className="input-field py-1.5 px-2 text-xs w-28 font-mono-nums rounded-lg" placeholder="Amount" min="0" />
-                    <button onClick={() => removeExpense(e.id)} className="p-1 rounded hover:bg-muted" aria-label="Close" title="Close">
-                      <Icon name="XMarkIcon" size={13} style={{ color: 'var(--danger)' } as React.CSSProperties} />
-                    </button>
-                  </div>
-                ))}
-                {expenses.length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No expenses recorded</p>}
-                <div className="flex justify-between items-center pt-2 border-t font-semibold" style={{ borderColor: 'var(--border)' }}>
-                  <span className="text-xs text-foreground">Total expenses</span>
-                  <span className="text-sm font-bold font-mono-nums" style={{ color: 'var(--warning)' }}>{cur()} {fmt(totalExpenses, moneyPlaces())}</span>
-                </div>
+              <div className="p-5 space-y-3 text-sm">
+                {preview === null ? (
+                  <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                    Shown once the numbers are checked with the server, on{' '}
+                    <button type="button" onClick={() => goStep('sales')} className="font-semibold" style={{ color: 'var(--primary)' }}>cash from attendants</button>.
+                  </p>
+                ) : preview.cashUps.filter((c) => c.discountTotal > 0).length === 0 ? (
+                  <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>No discounts were given this shift.</p>
+                ) : (
+                  preview.cashUps.filter((c) => c.discountTotal > 0).map((c) => (
+                    <div key={c.staffId} className="flex justify-between items-center gap-3 py-1.5 border-b last:border-0" style={{ borderColor: 'var(--border)' }}>
+                      <span className="text-xs text-foreground">{c.fullName}</span>
+                      <span className="text-sm font-mono-nums font-semibold">{fmtUGX(c.discountTotal)}</span>
+                    </div>
+                  ))
+                )}
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                  A discount is recorded during the shift, against the attendant who gave it, on{' '}
+                  <Link href="/shift-operations" className="font-semibold" style={{ color: 'var(--primary)' }}>Shift operations</Link>.
+                  It comes off what that attendant owes, in their statement.
+                </p>
               </div>
             </div>
 
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-              <div className="px-5 py-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-                <div className="flex items-center gap-2">
-                  <Icon name="ReceiptPercentIcon" size={16} style={{ color: 'var(--violet)' } as React.CSSProperties} />
-                  <h2 className="text-sm font-semibold text-foreground">Discounts given</h2>
-                </div>
-                <button onClick={addDiscount} className="btn-primary flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium">
-                  <Icon name="PlusIcon" size={12} />Add
-                </button>
+              <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
+                <Icon name="ReceiptRefundIcon" size={16} style={{ color: 'var(--warning)' } as React.CSSProperties} />
+                <h2 className="text-sm font-semibold text-foreground">Expenses</h2>
               </div>
-              <div className="p-4 space-y-3">
-                {discounts.map(d => (
-                  <div key={d.id} className="flex items-center gap-2">
-                    <input type="text" value={d.description} onChange={ev => updateDiscount(d.id, 'description', ev.target.value)} className="input-field py-1.5 px-2 text-xs flex-1 rounded-lg" placeholder="Description" />
-                    <input type="number" value={d.amount || ''} onChange={ev => updateDiscount(d.id, 'amount', Number(ev.target.value))} className="input-field py-1.5 px-2 text-xs w-24 font-mono-nums rounded-lg" placeholder="Amount" min="0" />
-                    <input type="text" value={d.authorisedBy} onChange={ev => updateDiscount(d.id, 'authorisedBy', ev.target.value)} className="input-field py-1.5 px-2 text-xs w-24 rounded-lg" placeholder="Auth by" />
-                    <button onClick={() => removeDiscount(d.id)} className="p-1 rounded hover:bg-muted" aria-label="Close" title="Close">
-                      <Icon name="XMarkIcon" size={13} style={{ color: 'var(--danger)' } as React.CSSProperties} />
-                    </button>
-                  </div>
-                ))}
-                {discounts.length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No discounts recorded</p>}
-                <div className="flex justify-between items-center pt-2 border-t font-semibold" style={{ borderColor: 'var(--border)' }}>
-                  <span className="text-xs text-foreground">Total discounts</span>
-                  <span className="text-sm font-bold font-mono-nums" style={{ color: 'var(--violet)' }}>{cur()} {fmt(totalDiscounts, moneyPlaces())}</span>
-                </div>
+              <div className="p-5 space-y-3">
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                  Expenses are kept by day and station, not by shift, so they are not part of any attendant&apos;s cash.
+                  Record them, and approve them, on Expenses.
+                </p>
+                <Link href={`/expenses?from=${shiftDate}`} className="btn-secondary inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium">
+                  Expenses for {shiftDate}
+                  <Icon name="ArrowRightIcon" size={14} />
+                </Link>
               </div>
             </div>
           </div>
@@ -1554,6 +1613,33 @@ export default function ShiftClosureContent() {
 
         {/* Tab: Gain/Loss */}
         {activeTab === 'gainloss' && (
+          <div className="space-y-6">
+          {shiftStatus === 'open' && (
+            <div data-close-checklist className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
+              <div className="px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
+                <h2 className="text-sm font-semibold text-foreground">Before the shift can close</h2>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Each line opens the step that does it.</p>
+              </div>
+              <ul className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                {accountingItems.map((item) => (
+                  <li key={item.label}>
+                    <button type="button" onClick={() => goStep(item.step)} className="w-full flex items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-overlay/[0.04]">
+                      <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: item.ok ? 'color-mix(in srgb, var(--success) 18%, transparent)' : 'color-mix(in srgb, var(--danger) 14%, transparent)' }}>
+                        <Icon name={item.ok ? 'CheckIcon' : 'XMarkIcon'} size={11} style={{ color: item.ok ? 'var(--success)' : 'var(--danger)' } as React.CSSProperties} />
+                      </span>
+                      <span className="flex-1 text-sm" style={{ color: item.ok ? 'var(--muted-foreground)' : 'var(--foreground)' }}>{item.ok ? item.label : item.action}</span>
+                      {!item.ok && <Icon name="ChevronRightIcon" size={14} style={{ color: 'var(--muted-foreground)' } as React.CSSProperties} />}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="px-5 py-4 border-t" style={{ borderColor: 'var(--border)' }}>
+                <button onClick={handleCloseShift} disabled={!canCloseShift} className="btn-primary w-full py-2.5 rounded-lg text-sm font-semibold">
+                  {canCloseShift ? 'Close the shift' : `${accountingItems.length - doneCount} left before closing`}
+                </button>
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="rounded-xl border overflow-hidden" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
               <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
@@ -1562,13 +1648,15 @@ export default function ShiftClosureContent() {
               </div>
               <div className="p-5 space-y-3">
                 {[
-                  { label: 'Electronic meter total', to: 'meters', value: `${fmt(totalElecSold, 1)} L`, color: 'var(--primary)' },
+                  // The manual meters, less returns: what the loss is worked from and
+                  // what attendants are billed on. It was labelled "Electronic".
+                  { label: 'Litres through the meters', to: 'meters', value: allRead ? `${fmt(totalMetered, 1)} L` : '\u2014', color: 'var(--foreground)' },
                   { label: 'Dipping consumed total', to: 'dippings', value: dipsPending ? '\u2014' : `${fmt(totalDipConsumed, 1)} L`, color: 'var(--foreground)' },
                   { label: 'Gain or loss (litres)', to: 'dippings', term: 'variance' as const, value: dipsPending ? '\u2014 (dip every tank)' : `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss, 2)} L`, color: totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)' },
                   { label: 'Gain or loss (value)', to: 'dippings', value: dipsPending ? '\u2014' : `${totalGainLossValue < 0 ? '-' : '+'}${cur()} ${fmt(Math.abs(totalGainLossValue), moneyPlaces())}`, color: totalGainLossValue >= 0 ? 'var(--success)' : 'var(--danger)' },
                 ].map((row: { label: string; to?: string; term?: 'variance'; value: string; color: string }) => (
                   <div key={row.label} className="flex justify-between items-center py-2 border-b last:border-0" style={{ borderColor: 'var(--border)' }}
-                       {...(row.to ? rowOpen(() => setActiveTab(row.to as typeof activeTab), `${row.label}: open the ${row.to === 'meters' ? 'meter readings' : 'dips'} behind it`) : {})}>
+                       {...(row.to ? rowOpen(() => goStep(row.to as StepKey), `${row.label}: open the ${row.to === 'meters' ? 'meter readings' : 'dips'} behind it`) : {})}>
                     <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{row.term ? <Term k={row.term}>{row.label}</Term> : row.label}</span>
                     <span className="text-sm font-bold font-mono-nums" style={{ color: row.color }}>{row.value}</span>
                   </div>
@@ -1585,13 +1673,13 @@ export default function ShiftClosureContent() {
                 {gradeGainLoss.map(g => {
                   const gradeColor = tanks.find(t => t.grade === g.grade)?.gradeColor || 'var(--success)';
                   return (
-                    <div key={g.grade} className="space-y-1.5 rounded-lg p-1 -m-1" {...rowOpen(() => setActiveTab('dippings'), `${g.grade}: open the tank dips behind it`)}>
+                    <div key={g.grade} className="space-y-1.5 rounded-lg p-1 -m-1" {...rowOpen(() => goStep('dippings'), `${g.grade}: open the tank dips behind it`)}>
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `color-mix(in srgb, ${gradeColor} 13%, transparent)`, color: gradeColor }}>{g.grade}</span>
                         <span className="text-sm font-bold font-mono-nums" style={{ color: g.gl >= 0 ? 'var(--success)' : 'var(--danger)' }}>{g.gl >= 0 ? '+' : ''}{fmt(g.gl, 2)} L</span>
                       </div>
                       <div className="flex justify-between text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                        <span>Elec: {fmt(g.elecTotal, 1)} L | Dip: {fmt(g.dipConsumed, 1)} L</span>
+                        <span>Meters: {fmt(g.elecTotal, 1)} L · Dips: {fmt(g.dipConsumed, 1)} L</span>
                         <span style={{ color: g.glValue >= 0 ? 'var(--success)' : 'var(--danger)' }}>{g.glValue >= 0 ? '+' : '-'}{cur()} {fmt(Math.abs(g.glValue), moneyPlaces())}</span>
                       </div>
                       <div className="w-full h-2 rounded-full" style={{ backgroundColor: 'var(--muted)' }}>
@@ -1603,13 +1691,28 @@ export default function ShiftClosureContent() {
               </div>
             </div>
           </div>
+          </div>
         )}
+
+        {/* Next step, at the foot of each step's work. */}
+        {shiftStatus === 'open' && (() => {
+          const at = MAIN_STEPS.findIndex((x) => x.key === activeTab);
+          const next = at >= 0 ? MAIN_STEPS[at + 1] : undefined;
+          return next ? (
+            <div className="flex justify-end no-print">
+              <button onClick={() => goStep(next.key)} className="btn-secondary px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-1.5">
+                Next: {next.label.toLowerCase()}
+                <Icon name="ArrowRightIcon" size={14} />
+              </button>
+            </div>
+          ) : null;
+        })()}
 
         {/* Printable statement */}
         <div id="shift-print-area" ref={printRef} className="hidden print:block p-8 bg-white text-black">
           <div className="text-center mb-6 border-b-2 border-black pb-4">
             <h1 className="text-xl font-bold">Shift closure statement</h1>
-            <p className="text-sm">{(isSiteManager && assignedSite) || site} | Date: {shiftDate} | Shift: {shiftLabelCode ? shiftLabelName(shiftLabelCode) : '—'}</p>
+            <p className="text-sm">{isSiteManager && assignedSite ? `${assignedSite} | ` : ''}Date: {shiftDate} | Shift: {shiftLabelCode ? shiftLabelName(shiftLabelCode) : '—'}</p>
           </div>
           <div className="mb-4">
             <h2 className="font-bold text-sm mb-2 border-b">Pump attendant allocation</h2>
@@ -1624,14 +1727,14 @@ export default function ShiftClosureContent() {
           </div>
           <div className="grid grid-cols-2 gap-8 mb-4">
             <div>
-              <h2 className="font-bold text-sm mb-2 border-b">Meter readings</h2>
+              <h2 className="font-bold text-sm mb-2 border-b">Meter readings (manual, less returns)</h2>
               {allNozzles.map(n => (
                 <div key={n.id} className="flex justify-between text-xs py-0.5">
-                  <span>{n.pumpLabel} N{n.nozzleNo} ({n.grade})</span><span>{fmt(n.elecSold, 1)} L</span>
+                  <span>{n.pumpLabel} N{n.nozzleNo} ({n.grade})</span><span>{fmt(Math.max(0, n.manualSold - n.rtt), 1)} L</span>
                 </div>
               ))}
               <div className="flex justify-between text-sm font-bold border-t mt-1 pt-1">
-                <span>Total</span><span>{fmt(totalElecSold, 1)} L</span>
+                <span>Total</span><span>{fmt(totalMetered, 1)} L</span>
               </div>
             </div>
             <div>
@@ -1647,20 +1750,16 @@ export default function ShiftClosureContent() {
             </div>
           </div>
           <div className="mb-4">
-            <h2 className="font-bold text-sm mb-2 border-b">Sales & payments</h2>
+            <h2 className="font-bold text-sm mb-2 border-b">Handed in</h2>
             <div className="grid grid-cols-2 gap-4">
-              {[['Physical cash', cashPhysical], ['Actual counted', actualCashCounted], ['MTN MM', mtnMM], ['Airtel Money', airtelMM], ['M-Pesa', mpesaMM], ['Visa/Card', visaAmount], ['Credit sales', creditSales]].map(([l, v]) => (
-                <div key={String(l)} className="flex justify-between text-xs py-0.5"><span>{l}</span><span>{cur()} {fmt(Number(v), moneyPlaces())}</span></div>
+              {([['Cash and safe drops', cashPhysical], ...channels.map((ch) => [ch.name, tenderTotal(ch.code)])] as [string, number][]).map(([l, v]) => (
+                <div key={l} className="flex justify-between text-xs py-0.5"><span>{l}</span><span>{cur()} {fmt(v, moneyPlaces())}</span></div>
               ))}
-              <div className="flex justify-between text-sm font-bold border-t pt-1 col-span-2"><span>Total sales</span><span>{cur()} {fmt(totalSales, moneyPlaces())}</span></div>
+              <div className="flex justify-between text-sm font-bold border-t pt-1 col-span-2"><span>Total handed in</span><span>{cur()} {fmt(actualCashCounted, moneyPlaces())}</span></div>
+              <div className="flex justify-between text-xs py-0.5 col-span-2"><span>Owed by the attendants</span><span>{cur()} {fmt(expectedShown, moneyPlaces())}</span></div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-8 mb-4">
-            <div>
-              <h2 className="font-bold text-sm mb-2 border-b">Expenses</h2>
-              {expenses.map(e => <div key={e.id} className="flex justify-between text-xs py-0.5"><span>{e.description}</span><span>{cur()} {fmt(e.amount, moneyPlaces())}</span></div>)}
-              <div className="flex justify-between text-sm font-bold border-t mt-1 pt-1"><span>Total</span><span>{cur()} {fmt(totalExpenses, moneyPlaces())}</span></div>
-            </div>
             <div>
               <h2 className="font-bold text-sm mb-2 border-b">Gain / loss</h2>
               {gradeGainLoss.map(g => <div key={g.grade} className="flex justify-between text-xs py-0.5"><span>{g.grade}</span><span>{g.gl >= 0 ? '+' : ''}{fmt(g.gl, 2)} L</span></div>)}
