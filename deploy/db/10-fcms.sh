@@ -39,6 +39,20 @@ CREATE ROLE fcms_ledger NOLOGIN BYPASSRLS;   -- owns the books' posting function
 CREATE DATABASE fcms;
 SQL
 
+# Every migration not yet applied. Over the local socket inside the container:
+# while this script runs, PostgreSQL's setup server listens on nothing else,
+# and migrate.sh would otherwise try localhost:5432.
+migrate_up() {
+  local dir="${FCMS_DB_DIR:-}"
+  if [ -z "$dir" ]; then
+    for d in /fcms/db "$(cd "$(dirname "$0")/../../db" 2>/dev/null && pwd)"; do
+      [ -n "$d" ] && [ -f "$d/migrate.sh" ] && { dir="$d"; break; }
+    done
+  fi
+  [ -n "$dir" ] || { echo "fcms: db/migrate.sh not found; set FCMS_DB_DIR" >&2; exit 1; }
+  ( cd "$dir" && PGHOST="${PGHOST:-/var/run/postgresql}" PGUSER="$POSTGRES_USER" PGDATABASE=fcms bash ./migrate.sh up )
+}
+
 case "$MODE" in
 
 demo)
@@ -47,6 +61,9 @@ demo)
   # With owners: SECURITY DEFINER functions belong to fcms_auth / fcms_platform,
   # and must stay theirs.
   pg_restore --exit-on-error --username "$POSTGRES_USER" -d fcms "$DUMP"
+  # A dump made before the latest migrations is brought up to date, so the
+  # demo always has every table the API expects.
+  migrate_up
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" -d fcms -v pw="$DEMO_PASSWORD" <<'SQL'
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- bcrypt, cost 12, as the API's own --set-password makes them.
@@ -65,10 +82,7 @@ production)
   : "${FIRST_PASSWORD:?set FIRST_PASSWORD (changed at first sign-in)}"
   if [ "${#FIRST_PASSWORD}" -lt 8 ]; then echo "FIRST_PASSWORD needs at least 8 characters" >&2; exit 1; fi
   # The schema, every migration in order, as on any machine.
-  # Over the local socket: while this script runs, PostgreSQL's setup server
-  # listens on nothing else, and migrate.sh would otherwise try localhost:5432.
-  ( cd "${FCMS_DB_DIR:-/fcms/db}" && PGHOST="${PGHOST:-/var/run/postgresql}" \
-      PGUSER="$POSTGRES_USER" PGDATABASE=fcms ./migrate.sh up )
+  migrate_up
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" -d fcms \
        -v company="$COMPANY_NAME" -v currency="${COMPANY_CURRENCY:-UGX}" \
        -v country="${COMPANY_COUNTRY:-UG}" -v tz="${COMPANY_TIMEZONE:-Africa/Kampala}" \
