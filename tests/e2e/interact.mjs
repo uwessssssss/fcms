@@ -839,7 +839,13 @@ try {
       return { name: dl.suggestedFilename(), rows: parseCsv(fs.readFileSync(file, 'utf8')) };
     };
     const { ctx, page } = await signIn('HO01', '10.70.0.11');
-    for (const route of ['/', '/site-operations-detail', '/reports', '/full-reports', '/shift-closure/reports', '/expenses']) {
+    // Site operations exports the chosen site's shifts TODAY: it may rightly be
+    // empty, so it must have exactly the database's count (the first run
+    // expected rows, and head office's first site was the depot, idle today).
+    const stationId = sql(`SELECT id FROM site WHERE code = 'KIB01'`);
+    const todaysShifts = () => Number(sql(`SELECT count(*) FROM shift WHERE site_id = '${stationId}' AND state <> 'VOID'
+                                             AND business_date = fn_business_date('${stationId}', now())`));
+    for (const route of ['/', `/site-operations-detail?site=${stationId}`, '/reports', '/full-reports', '/shift-closure/reports', '/expenses']) {
       await go(page, route);
       const x = await exportOf(page).catch((e) => ({ error: String(e).slice(0, 120) }));
       if (!x) { check(`export ${route}: the screen offers an export`, false); continue; }
@@ -847,8 +853,9 @@ try {
       const [head, ...data] = x.rows;
       const ragged = data.filter((r) => r.length !== head.length).length;
       const broken = data.flat().filter((c) => /^(NaN|undefined|null|Invalid Date)$|\[object Object\]/.test(c)).length;
-      check(`export ${route}: ${x.name} has rows, every row as wide as its header, no broken cells`,
-        /\.csv$/.test(x.name) && data.length > 0 && ragged === 0 && broken === 0,
+      const expected = route.startsWith('/site-operations-detail') ? todaysShifts() : null;
+      check(`export ${route}: ${x.name} has ${expected === null ? 'rows' : `the database's ${expected} shift(s) today`}, every row as wide as its header, no broken cells`,
+        /\.csv$/.test(x.name) && (expected === null ? data.length > 0 : data.length === expected) && ragged === 0 && broken === 0,
         `${data.length} rows, ${head.length} columns, ${ragged} ragged, ${broken} broken`);
     }
 
