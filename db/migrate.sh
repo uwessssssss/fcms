@@ -138,6 +138,7 @@ MIGRATIONS=(
   990_running_stock_and_cost.sql    # stock and average cost kept running: one lookup, not the whole history
   995_loss_value_once.sql           # the loss value found once for the range, not per row
   1000_first_company.sql            # the first company on an empty install, once, by the database owner
+  1005_views_read_as_the_reader.sql  # views and the controls filter by company as their reader
 )
 
 ensure_ledger() {

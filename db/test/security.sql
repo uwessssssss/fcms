@@ -113,7 +113,15 @@ BEGIN
     ('S6c the audit log is rewritten', a_tenant, a_ho,
        'UPDATE audit_log SET action = ''rewritten'' WHERE action = ''probe'''),
     ('S6d an account''s type is changed after it has postings', a_tenant, a_acc,
-       'UPDATE gl_account SET type = ''EXPENSE'' WHERE code = ''4000''')
+       'UPDATE gl_account SET type = ''EXPENSE'' WHERE code = ''4000'''),
+    -- S8 (1005): reading another company's figures. Each divides by zero
+    -- unless company B can see something of company A's.
+    ('S8 company B reads company A''s customers through a view', b_tenant, b_acc,
+       'SELECT 1 / (SELECT count(*) FROM v_credit_ageing)::int'),
+    ('S8b company B sees company A''s books in its reconciliation', b_tenant, b_acc,
+       'SELECT 1 / (SELECT count(*) FROM fn_gl_controls_checked(current_date) WHERE coalesce(ledger, 0) <> 0 OR coalesce(record, 0) <> 0)::int'),
+    ('S8c a view reads with its owner''s rights, not its reader''s', a_tenant, a_acc,
+       'SELECT 1 / (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = ''public'' AND c.relkind = ''v'' AND NOT coalesce(c.reloptions, ''{}'') && ARRAY[''security_invoker=on'', ''security_invoker=true''])::int')
   ) v(name, tenant, staff, stmt) LOOP
     BEGIN
       PERFORM set_config('app.tenant_id', att.tenant::text, true);
