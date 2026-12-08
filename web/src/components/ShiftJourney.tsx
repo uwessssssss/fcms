@@ -37,9 +37,9 @@ export default function ShiftJourney({ at }: { at: JourneyStep }) {
   ];
 
   return (
-    <nav aria-label="Shifts" data-shift-journey={at} className="no-print rounded-xl border p-2 flex flex-col xl:flex-row xl:items-center gap-2"
+    <nav aria-label="Shifts" data-shift-journey={at} className="no-print rounded-xl border p-2 flex flex-col gap-1"
          style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
-      <div className="flex items-center gap-2 px-2 py-1 xl:w-56 shrink-0">
+      <div className="flex items-center gap-2 px-2 py-1">
         <span className="w-2 h-2 rounded-full shrink-0" aria-hidden="true"
               style={{ backgroundColor: open ? 'var(--success)' : 'var(--muted-foreground)' }} />
         <span className="text-sm font-semibold text-foreground truncate" data-shift-open={open ? open.id : ''}>

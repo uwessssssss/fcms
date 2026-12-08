@@ -827,8 +827,11 @@ export default function ShiftClosureContent() {
     // Said plainly. An empty meter table would read as "this shift has no
     // nozzles", which is a different and alarming claim.
     return (
-      <div className="max-w-md mx-auto mt-16 text-center">
-        <div className="mb-8 text-left"><ShiftJourney at="close" /></div>
+      <div className="space-y-6">
+        {/* Full width, as on the other two shift screens: inside the narrow
+            message box below it squeezed its steps to a word a line. */}
+        <ShiftJourney at="close" />
+        <div className="max-w-md mx-auto mt-10 text-center">
         <p className="text-sm font-semibold text-foreground">No shift is open</p>
         <p className="text-sm mt-2" style={{ color: 'var(--muted-foreground)' }}>
           A shift has to be opened, with its nozzles rostered to attendants, before
@@ -837,6 +840,7 @@ export default function ShiftClosureContent() {
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Link href="/shift-operations" className="btn-primary px-4 py-2 rounded-lg text-sm font-medium">Open a shift</Link>
           <Link href="/shift-closure/reports" className="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">See closed shifts</Link>
+        </div>
         </div>
       </div>
     );
