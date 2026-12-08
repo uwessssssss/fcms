@@ -209,6 +209,13 @@ public sealed class AccountsService
                 SELECT p.paid_on, 2, 'Payment', COALESCE(p.reference, p.method), 0, p.amount, NULL
                   FROM supplier_payment p
                  WHERE p.supplier_id = @supplierId AND (@site::uuid IS NULL OR p.site_id = @site)
+                UNION ALL
+                -- (1010) owed, or paid ahead, when the company started in FCMS
+                SELECT ob.as_of, 0, 'Brought forward', ob.reference,
+                       GREATEST(ob.amount, 0), GREATEST(-ob.amount, 0), NULL
+                  FROM opening_balance ob
+                 WHERE ob.supplier_id = @supplierId AND ob.kind = 'SUPPLIER' AND ob.voided_at IS NULL
+                   AND (@site::uuid IS NULL OR ob.site_id = @site)
               ) x
              ORDER BY x.on_date, x.seq, x.reference
             """, new { supplierId, site }, transaction: _uow.Transaction, cancellationToken: ct))).ToList());

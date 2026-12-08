@@ -10,6 +10,7 @@ import { isCompanyWide } from '@/lib/roles';
 import { getWorkingSite } from '@/lib/workingSite';
 import { FormProblem } from '@/components/ui/Issues';
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import Icon from '@/components/ui/AppIcon';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
@@ -208,7 +209,7 @@ export default function OtherStocksContent() {
             itemId: created.itemId,
             qty: form.openingStock,
             unitCost: form.costPrice > 0 ? form.costPrice : null,
-            note: 'Opening stock when the item was created',
+            note: 'Received when the item was created',
           }, { submission: `dry-open:${created.itemId}` });
         }
 
@@ -322,9 +323,17 @@ export default function OtherStocksContent() {
                 <label className="block text-xs font-medium text-foreground mb-1">Selling Price ({cur()})</label>
                 <input aria-label="Selling price" className="input-field" type="number" value={form.sellingPrice} onChange={e => updateForm('sellingPrice', Number(e.target.value))} />
               </div>
+              {/* A purchase from a supplier, booked as received-not-invoiced. Stock
+                  already on the shelf when the company started in FCMS is an
+                  opening balance (equity), not a purchase: it has its own screen. */}
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Opening stock</label>
-                <input aria-label="Opening stock" className="input-field" type="number" value={form.openingStock} onChange={e => updateForm('openingStock', Number(e.target.value))} />
+                <label className="block text-xs font-medium text-foreground mb-1">Received now, from a supplier</label>
+                <input aria-label="Received now" className="input-field" type="number" value={form.openingStock} onChange={e => updateForm('openingStock', Number(e.target.value))} />
+                {!editId && can('opening_balance.record') && (
+                  <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>
+                    Already on the shelf before you started in FCMS? Enter it in <Link href="/opening-balances" className="underline">opening balances</Link>.
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Received</label>

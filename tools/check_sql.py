@@ -113,10 +113,13 @@ for m in re.finditer(r"ALTER TABLE (?:IF EXISTS )?(\w+)\s+(ADD COLUMN.*?);", ALL
 
 # --- views, and the columns they expose ------------------------------------
 VIEWS: dict[str, set[str]] = {}
-for m in re.finditer(r"CREATE (?:OR REPLACE )?VIEW (\w+) AS(.*?)(?=\n(?:CREATE|COMMENT|ALTER|--|$))",
+# (1010) WITH (security_invoker = on) may stand between the name and AS.
+for m in re.finditer(r"CREATE (?:OR REPLACE )?VIEW (\w+)(?:\s+WITH\s*\([^)]*\))? AS(.*?)(?=\n(?:CREATE|COMMENT|ALTER|--|$))",
                      ALL_SQL, re.S | re.I):
     name, body = m.group(1).lower(), m.group(2)
-    # take the LAST top-level SELECT list (after any CTEs)
+    # Take the FIRST top-level SELECT list: CTEs sit inside parentheses, and
+    # in a UNION PostgreSQL names the columns from the first branch (1010:
+    # taking the last branch read v_customer_receipt's unnamed columns).
     depth, last_select = 0, None
     for sm in re.finditer(r"\bSELECT\b|\(|\)", body, re.I):
         tok = sm.group(0)
@@ -124,7 +127,7 @@ for m in re.finditer(r"CREATE (?:OR REPLACE )?VIEW (\w+) AS(.*?)(?=\n(?:CREATE|C
             depth += 1
         elif tok == ")":
             depth -= 1
-        elif depth == 0:
+        elif depth == 0 and last_select is None:
             last_select = sm.end()
     cols: set[str] = set()
     if last_select is not None:

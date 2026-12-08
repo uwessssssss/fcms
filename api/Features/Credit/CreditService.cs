@@ -266,6 +266,22 @@ public sealed class CreditService
               FROM credit_payment cp
              WHERE cp.customer_id = @customerId
 
+            UNION ALL
+
+            -- (1010) The balance brought in at go-live: positive is owed,
+            -- negative was paid ahead.
+            SELECT 'O' || ob.id::text     AS Id,
+                   ob.customer_id         AS CustomerId,
+                   ob.effective_at        AS At,
+                   ob.as_of               AS BusinessDate,
+                   'Brought forward: ' || ob.reference AS Description,
+                   0                      AS Litres,
+                   ob.amount              AS Amount,
+                   'opening'              AS Kind,
+                   ''                     AS Shift
+              FROM opening_balance ob
+             WHERE ob.customer_id = @customerId AND ob.kind = 'CUSTOMER' AND ob.voided_at IS NULL
+
              ORDER BY 4 DESC, 3 DESC
              LIMIT 200
             """,
@@ -586,9 +602,11 @@ public sealed class CreditService
                      SUM(s.amount) OVER (ORDER BY s.recorded_at, s.credit_sale_id) AS billed_through
                 FROM v_credit_sale_settlement s WHERE s.customer_id = @customer
             ), receipts AS (
+              -- (1010) every receipt, an opening paid ahead included, in the
+              -- order the account settles them (v_credit_sale_settlement)
               SELECT p.id, p.amount,
-                     SUM(p.amount) OVER (ORDER BY p.received_at, p.id) AS paid_through
-                FROM credit_payment p WHERE p.customer_id = @customer
+                     SUM(p.amount) OVER (ORDER BY p.at, p.id) AS paid_through
+                FROM v_customer_receipt p WHERE p.customer_id = @customer
             ), mine AS (
               SELECT paid_through - amount AS lo, paid_through AS hi FROM receipts WHERE id = @id
             )
@@ -598,6 +616,7 @@ public sealed class CreditService
                    LEAST(m.hi, c.billed_through) - GREATEST(m.lo, c.billed_through - c.amount) AS AppliedAmount,
                    CASE c.source
                      WHEN 'DEPOT' THEN '/depot?load=' || c.id || '&from=' || fn_business_date(c.site_id, c.recorded_at)
+                     WHEN 'OPENING' THEN '/opening-balances?customer=' || @customer
                      ELSE (SELECT '/shift-closure/reports?shift=' || cs.shift_id FROM credit_sale cs WHERE cs.id = c.id)
                    END AS Link
               FROM charges c CROSS JOIN mine m

@@ -1510,3 +1510,75 @@ export interface DryCardLine {
   shiftId: string | null;
   note: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// Opening balances (/api/opening-balances): what the company had on the day
+// before it started in FCMS.
+// ---------------------------------------------------------------------------
+export interface OpeningSite {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface OpeningTank {
+  tankId: string;
+  siteId: string;
+  siteName: string;
+  tankCode: string;
+  productName: string;
+  nominalLitres: number;
+  /** The tank already has stock movements: correct it with a stock count. */
+  hasHistory: boolean;
+  litres: number | null;
+  unitCost: number | null;
+  asOf: string | null;
+  recordedByName: string | null;
+}
+
+export interface OpeningItem {
+  itemId: string;
+  sku: string;
+  name: string;
+  hasHistory: boolean;
+  qty: number | null;
+  unitCost: number | null;
+  asOf: string | null;
+}
+
+export interface OpeningParty {
+  partyId: string;
+  code: string;
+  name: string;
+  siteId: string | null;
+  siteName: string | null;
+}
+
+export interface OpeningAccount {
+  id: string;
+  kind: 'CUSTOMER' | 'SUPPLIER';
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  siteId: string;
+  siteName: string;
+  asOf: string;
+  /** Positive: owed (to us by a customer, by us to a supplier). Negative: paid ahead. */
+  amount: number;
+  reference: string;
+  recordedByName: string;
+  recordedAt: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+
+export interface OpeningOverview {
+  sites: OpeningSite[];
+  /** The site whose shop stock is listed; null when head office has not chosen one. */
+  shopSiteId: string | null;
+  tanks: OpeningTank[];
+  items: OpeningItem[];
+  customers: OpeningParty[];
+  suppliers: OpeningParty[];
+  accounts: OpeningAccount[];
+}

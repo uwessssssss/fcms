@@ -442,7 +442,8 @@ try {
       const id = await st.getAttribute('data-supplier-statement').catch(() => null);
       const last = (await st.locator('p', { hasText: /^owed / }).last().innerText().catch(() => '')).replace('owed ', '');
       const db = Number(sql(`SELECT COALESCE((SELECT SUM(amount) FROM supplier_invoice WHERE supplier_id = '${id}'), 0)
-                                   - COALESCE((SELECT SUM(amount) FROM supplier_payment WHERE supplier_id = '${id}'), 0)`));
+                                   - COALESCE((SELECT SUM(amount) FROM supplier_payment WHERE supplier_id = '${id}'), 0)
+                                   + COALESCE((SELECT SUM(amount) FROM opening_balance WHERE supplier_id = '${id}' AND voided_at IS NULL), 0)`));
       check('a supplier opens its account, ending at the balance owed', Math.abs(num(last) - db) < 1 && Math.abs(owedInList - db) < 1,
         `statement ${last}, list ${owedInList}, database ${db}`);
       await page.screenshot({ path: `${OUT}/supplier-statement.png`, fullPage: true });
@@ -735,6 +736,78 @@ try {
       } else check('the pump has holdings to show', false);
     } else check('site operations draws pump cards that open', false);
     await ctx.close();
+  }
+
+  // ---- 8. opening balances: recorded on the screen, on the account, in the books, voided ----
+  {
+    // A customer with no history, as a company starting in FCMS has.
+    const [siteId, tenantId] = sql(`SELECT id, tenant_id FROM site WHERE code = 'KIB01'`).split('|');
+    const code = 'OB' + Date.now().toString().slice(-6);
+    const custId = sql(`INSERT INTO credit_customer (tenant_id, site_id, code, name, credit_limit, payment_terms_days, is_active)
+                        VALUES ('${tenantId}', '${siteId}', '${code}', 'Opening test ${code}', 2000000, 30, true) RETURNING id`).split('\n')[0];
+    const busy = sql(`SELECT c.code FROM credit_customer c WHERE c.site_id = '${siteId}' AND c.is_active
+                        AND EXISTS (SELECT 1 FROM credit_sale s WHERE s.customer_id = c.id) ORDER BY c.code LIMIT 1`);
+
+    const { ctx, page } = await signIn('HO01', '10.70.0.8');
+    await go(page, '/opening-balances');
+    check('opening balances: head office is offered the screen', await page.locator('aside a[href="/opening-balances"]').count() > 0);
+    await page.locator('[data-opening-tab="customers"]').click();
+    const row = page.locator(`[data-opening-customer="${code}"]`);
+    await row.locator('input').nth(0).fill('750000');
+    await row.locator('input').nth(1).fill('Debtors list from the old system');
+    await row.getByRole('button', { name: 'Record' }).click();
+    await page.locator(`[data-opening-customer="${code}"][data-opens]`).waitFor({ timeout: 10000 }).catch(() => undefined);
+    const bal = Number(sql(`SELECT balance FROM v_credit_ageing WHERE customer_id = '${custId}'`));
+    const gl = Number(sql(`SELECT COALESCE(SUM(l.amount), 0) FROM gl_line l JOIN gl_account a ON a.id = l.account_id
+                            WHERE a.code = '1100' AND l.customer_id = '${custId}'`));
+    check('opening balances: a customer opening recorded on the screen is on the account and in the books',
+      bal === 750000 && gl === 750000, `account ${bal}, books ${gl}`);
+    await page.screenshot({ path: `${OUT}/opening-balances.png`, fullPage: true });
+
+    // The server's rule, in its own words, beside the button.
+    if (busy) {
+      const b = page.locator(`[data-opening-customer="${busy}"]`);
+      await b.locator('input').nth(0).fill('1000');
+      await b.locator('input').nth(1).fill('test');
+      await b.getByRole('button', { name: 'Record' }).click();
+      await settle(page);
+      const said = await b.innerText();
+      check('opening balances: an account that already moved is refused, saying why', /already has entries/.test(said), said.slice(0, 160));
+    }
+
+    // The customer's statement starts with the balance brought forward.
+    await go(page, `/credit-customers?customer=${custId}`);
+    const stmtText = await page.locator('main').innerText();
+    check('opening balances: the statement shows the balance brought forward', /brought forward/i.test(stmtText));
+
+    // Void: out of the account and out of the books.
+    await go(page, `/opening-balances?customer=${custId}`);
+    const drawer = page.locator('[data-opening-void]');
+    await drawer.waitFor({ timeout: 8000 }).catch(() => undefined);
+    await drawer.locator('textarea').fill('Taken from the wrong month');
+    await drawer.getByRole('button', { name: 'Void this opening' }).click();
+    await settle(page);
+    const after = Number(sql(`SELECT balance FROM v_credit_ageing WHERE customer_id = '${custId}'`));
+    const glAfter = Number(sql(`SELECT COALESCE(SUM(l.amount), 0) FROM gl_line l JOIN gl_account a ON a.id = l.account_id
+                                 WHERE a.code = '1100' AND l.customer_id = '${custId}'`));
+    check('opening balances: a void takes it out of the account and the books', after === 0 && glAfter === 0, `account ${after}, books ${glAfter}`);
+    await ctx.close();
+
+    // On a phone: the work is reachable without sideways scrolling of the page.
+    const phone = await signIn('HO01', '10.70.0.9', { width: 390, height: 844 });
+    await go(phone.page, '/opening-balances');
+    const wide = await phone.page.evaluate(() => document.documentElement.scrollWidth);
+    check('opening balances: fits a phone (390 px)', wide <= 392, `page ${wide} px wide`);
+    await phone.page.screenshot({ path: `${OUT}/opening-balances-phone.png`, fullPage: true });
+    await phone.ctx.close();
+
+    // A supervisor is not offered it, and the screen says who does it.
+    const sup = await signIn('SUP01', '10.70.0.10');
+    await go(sup.page, '/opening-balances');
+    check('opening balances: a supervisor is not offered the screen, and is told who records them',
+      await sup.page.locator('aside a[href="/opening-balances"]').count() === 0
+      && /head office or an accountant/.test(await sup.page.locator('main').innerText()));
+    await sup.ctx.close();
   }
 } finally {
   await browser.close();

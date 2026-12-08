@@ -41,7 +41,9 @@ interface CreditTransaction {
   description: string;
   litres: number;
   amount: number;
-  type: 'purchase' | 'payment';
+  type: 'purchase' | 'payment' | 'opening';
+  /** Adds to what the customer owes: a purchase, or an opening owed. */
+  owes: boolean;
   shift: string;
 }
 
@@ -92,6 +94,7 @@ function toTransaction(r: CustomerLedgerRow): CreditTransaction {
     litres: r.litres,
     amount: Math.abs(r.amount),
     type: r.kind as CreditTransaction['type'],
+    owes: r.amount > 0,
     shift: shiftLabelName(r.shift),
   };
 }
@@ -104,7 +107,7 @@ const emptyCustomer: Omit<CreditCustomer, 'id'> = {
 
 const emptyTx: Omit<CreditTransaction, 'id' | 'customerId'> = {
   date: businessToday(),
-  description: '', litres: 0, amount: 0, type: 'purchase', shift: 'Day',
+  description: '', litres: 0, amount: 0, type: 'purchase', owes: true, shift: 'Day',
 };
 
 // Whole shillings, or two places -- never one ("164,993,729.1").
@@ -575,14 +578,14 @@ export default function CreditCustomersContent() {
                       <td className="px-4 py-3 text-xs text-foreground">{t.date}</td>
                       <td className="px-4 py-3 text-xs font-medium text-foreground">{cust?.name ?? '—'}</td>
                       <td className="px-4 py-3">
-                        <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: t.type === 'purchase' ? 'color-mix(in srgb, var(--danger) 10%, transparent)' : 'color-mix(in srgb, var(--success) 10%, transparent)', color: t.type === 'purchase' ? 'var(--danger)' : 'var(--success)' }}>
-                          {t.type === 'purchase' ? 'Purchase' : 'Payment'}
+                        <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: t.owes ? 'color-mix(in srgb, var(--danger) 10%, transparent)' : 'color-mix(in srgb, var(--success) 10%, transparent)', color: t.owes ? 'var(--danger)' : 'var(--success)' }}>
+                          {t.type === 'purchase' ? 'Purchase' : t.type === 'opening' ? 'Brought forward' : 'Payment'}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-foreground">{t.description}</td>
                       <td className="px-4 py-3 font-mono-nums text-xs text-foreground">{t.litres > 0 ? `${t.litres} L` : '—'}</td>
-                      <td className="px-4 py-3 font-mono-nums text-xs font-semibold" style={{ color: t.type === 'purchase' ? 'var(--danger)' : 'var(--success)' }}>
-                        {t.type === 'purchase' ? '-' : '+'}{cur()} {fmt(t.amount)}
+                      <td className="px-4 py-3 font-mono-nums text-xs font-semibold" style={{ color: t.owes ? 'var(--danger)' : 'var(--success)' }}>
+                        {t.owes ? '-' : '+'}{cur()} {fmt(t.amount)}
                       </td>
                       <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{t.shift}</td>
                     </tr>
@@ -665,11 +668,11 @@ export default function CreditCustomersContent() {
                     <tr key={`${l.at}-${i}`} className="border-t" style={{ borderColor: 'var(--border)' }}
                         {...(l.kind === 'PAYMENT'
                           ? rowOpen(() => setPaymentId(l.recordId), 'Open this payment')
-                          : l.link ? rowOpen(() => router.push(l.link as string), l.kind === 'DEPOT_LOAD' ? 'Open this depot load' : 'Open the shift this was sold in') : {})}>
+                          : l.link ? rowOpen(() => router.push(l.link as string), l.kind === 'DEPOT_LOAD' ? 'Open this depot load' : l.kind === 'OPENING' ? 'Open the opening balance' : 'Open the shift this was sold in') : {})}>
                       <td className="p-2 whitespace-nowrap" title="The station's day: a sale after midnight belongs to the night shift that began the day before">
                         {l.businessDate} <span style={{ color: 'var(--muted-foreground)' }}>{l.clock ?? ''}</span>
                       </td>
-                      <td className="p-2">{l.kind.toLowerCase().replace(/_/g, ' ')}</td>
+                      <td className="p-2">{l.kind === 'OPENING' ? 'brought forward' : l.kind.toLowerCase().replace(/_/g, ' ')}</td>
                       <td className="p-2">{l.reference}</td>
                       <td className="p-2">{l.vehicle ?? ''}</td>
                       <td className="p-2">{l.litres === null ? '' : l.litres.toLocaleString()}</td>

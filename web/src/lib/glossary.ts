@@ -16,6 +16,7 @@ export const GLOSSARY = {
   deadstock: 'Dead stock is the fuel below the pump\'s suction line. It is in the tank but cannot be sold.',
   ullage: 'Ullage is the room left in the tank up to its safe fill: what the next delivery can hold.',
   rounding: 'Rounding is the small difference left when cash is counted in the smallest note or coin in use.',
+  opening: 'An opening balance is what the company had on the day before it started in FCMS: fuel in each tank, goods on each shelf, what each customer owed and what was owed to each supplier. It comes from the old system\'s closing figures, is entered once, and is brought into the books against the owner\'s equity.',
   credit: 'A credit sale is fuel given now and paid for later by a customer with an account and a limit.',
 } as const;
 

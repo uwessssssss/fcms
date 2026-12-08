@@ -46,6 +46,7 @@ export const navItems: NavItem[] = [
   { key: 'nav-payments', label: 'Mobile money & visa', icon: 'DevicePhoneMobileIcon', href: '/payments', group: 'Operations', needs: 'report.view' },
   { key: 'nav-other-income', label: 'Other income', icon: 'SparklesIcon', href: '/other-income', group: 'Operations', needs: 'report.view' },
   { key: 'nav-depot', label: 'Depot', icon: 'BuildingOffice2Icon', href: '/depot', group: 'Depot', needsDepot: true },
+  { key: 'nav-opening', label: 'Opening balances', icon: 'FlagIcon', href: '/opening-balances', group: 'Reports', needs: 'opening_balance.record' },
   { key: 'nav-books', label: 'Books & reconciliations', icon: 'BookOpenIcon', href: '/books', group: 'Reports', needs: 'report.view' },
   { key: 'nav-full-reports', label: 'All reports', icon: 'ChartBarSquareIcon', href: '/full-reports', group: 'Reports', needs: 'report.view' },
   { key: 'nav-losses', label: 'Losses', icon: 'ArrowTrendingDownIcon', href: '/losses', group: 'Reports', needs: 'report.view' },
