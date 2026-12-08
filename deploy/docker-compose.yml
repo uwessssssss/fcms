@@ -42,8 +42,10 @@ services:
       - ../db/sim/fcms_sim.dump:/fcms/fcms_sim.dump:ro
       - ./backups:/backups
     healthcheck:
-      # Ready means restored: the init script makes the fcms database last.
-      test: ["CMD-SHELL", "psql -U postgres -d fcms -Atc 'select count(*) from shift' >/dev/null 2>&1"]
+      # Ready means setup finished. While the setup script runs, PostgreSQL
+      # listens only on its socket, so asking over TCP cannot pass early
+      # (the shift table exists a few migrations into a production setup).
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$POSTGRES_PASSWORD\" psql -h 127.0.0.1 -U postgres -d fcms -Atc 'select count(*) from shift' >/dev/null 2>&1"]
       interval: 5s
       timeout: 5s
       retries: 60
