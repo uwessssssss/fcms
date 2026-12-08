@@ -18,6 +18,7 @@ import { Checker } from '@/lib/checks';
 import React, { useState, useEffect, useMemo } from 'react';
 import Icon from '@/components/ui/AppIcon';
 import { useAuth } from '@/context/AuthContext';
+import { litresShort } from '@/lib/format';
 
 interface Delivery {
   /** One row a tank: a delivery of two fuels is two rows, each its own key. */
@@ -503,7 +504,7 @@ export default function DeliveriesContent() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total deliveries', value: String(filtered.length), icon: 'TruckIcon', color: 'var(--primary)' },
-          { label: 'Volume received', value: `${fmt(totalVolume / 1000, 1)}k L`, icon: 'BeakerIcon', color: 'var(--info)' },
+          { label: 'Volume received', value: litresShort(totalVolume), icon: 'BeakerIcon', color: 'var(--info)' },
           { label: 'Total cost', value: `${cur()} ${fmt(totalCost / 1000000, 1)}M`, icon: 'BanknotesIcon', color: 'var(--warning)' },
           { label: 'Net gain/loss', value: `${totalGainLoss >= 0 ? '+' : ''}${fmt(totalGainLoss)} L`, icon: totalGainLoss >= 0 ? 'ArrowTrendingUpIcon' : 'ArrowTrendingDownIcon', color: totalGainLoss >= 0 ? 'var(--success)' : 'var(--danger)' },
         ].map(card => (

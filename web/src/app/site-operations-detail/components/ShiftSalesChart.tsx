@@ -7,6 +7,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import type { TooltipProps } from 'recharts';
 
 import type { ShiftSalesPoint } from '@/types/api';
+import { timeOnly } from '@/lib/format';
 
 /**
  * Today's sales, shift by shift -- what the meters measured at each close.
@@ -18,7 +19,7 @@ import type { ShiftSalesPoint } from '@/types/api';
  */
 export const shiftName = (p: ShiftSalesPoint) =>
   `${shiftLabelName(p.label)}${p.segment > 1 ? ` (part ${p.segment})` : ''}`;
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const hhmm = (iso: string) => timeOnly(iso);
 
 export default function ShiftSalesChart({ rows }: { rows: ShiftSalesPoint[] }) {
   const router = useRouter();

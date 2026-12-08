@@ -6,6 +6,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { RevenuePoint } from '@/types/api';
+import { countShort } from '@/lib/format';
 
 /**
  * Revenue by day and site, from GET /api/v1/analytics/revenue.
@@ -68,7 +69,7 @@ export default function RevenueAreaChart({ days = 7 }: { days?: number }) {
           tick={{ fontSize: 11, fill: 'var(--muted-foreground)', fontFamily: 'var(--font-mono)' }}
           axisLine={false}
           tickLine={false}
-          tickFormatter={(v: number) => (v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : `${(v / 1000).toFixed(0)}k`)}
+          tickFormatter={(v: number) => countShort(v)}
           width={44}
         />
         <Tooltip

@@ -279,6 +279,21 @@ for page in pages:
             problems.append(f"{rel}: today taken in UTC - wrong from midnight to 06:00 in Kampala; "
                             f"use businessToday() or localDate()")
 
+    # --- money and litres written by hand (Dec 2026, read off CI's phone shots)
+    #
+    # money() writes the currency itself: cur() in front of it showed
+    # "UGX UGX 953,632,000". A litre count divided by 1000 and fixed to one
+    # place showed "0.0k L" on every empty forecourt. Use litres() from
+    # '@/lib/format'. A date written with the browser's own order showed
+    # "12/6/2026" beside "2026-12-06"; use dateTime() or dateOnly().
+    if not str(rel).endswith(("lib/currency.ts", "lib/format.ts")):
+        for mm in re.finditer(r"cur\(\)\}?\s*\$?\{?money\(", _nocomments):
+            problems.append(f"{rel}: the currency written twice - money() already writes it")
+        for mm in re.finditer(r"/\s*1000\)?\.toFixed\(\d\)\}?\s*k", _nocomments):
+            problems.append(f"{rel}: litres in thousands by hand ('0.0k L') - use litres()")
+        for mm in re.finditer(r"new Date\([^()]*(?:\([^()]*\))?[^()]*\)\.toLocale(?:Date|Time)?String\((?:\)|\[\]|undefined)", _nocomments):
+            problems.append(f"{rel}: a date in the browser's own order - use dateTime() or dateOnly()")
+
     # --- a load that restarts itself
     #
     # Depot and Management Reports set their DEFAULT depot, tank or site from

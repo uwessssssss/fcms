@@ -5,6 +5,7 @@ import Icon from '@/components/ui/AppIcon';
 import { api } from '@/lib/api';
 import { shiftLabelName } from '@/lib/shiftLabel';
 import type { ShiftSummary } from '@/types/api';
+import { timeOnly } from '@/lib/format';
 
 /**
  * The three shift screens as one journey: run the shift, close it, look back.
@@ -26,7 +27,7 @@ export default function ShiftJourney({ at }: { at: JourneyStep }) {
     return () => { gone = true; };
   }, []);
 
-  const since = open ? new Date(open.openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  const since = open ? timeOnly(open.openedAt) : '';
   const steps: { key: JourneyStep; n?: number; label: string; href: string; note: string }[] = [
     { key: 'during', n: 1, label: 'During the shift', href: '/shift-operations',
       note: open ? 'dips, drops, tests, handovers' : 'open a shift here' },
@@ -47,21 +48,23 @@ export default function ShiftJourney({ at }: { at: JourneyStep }) {
             : 'No shift is open'}
         </span>
       </div>
-      <ol className="flex gap-2 overflow-x-auto flex-1">
+      {/* Three equal columns on a phone: at 390 px the old row scrolled and
+          hid "Past shifts" off the edge with nothing to say it was there. */}
+      <ol className="grid grid-cols-3 gap-1 md:flex md:gap-2 flex-1">
         {steps.map((st, i) => {
           const here = st.key === at;
           return (
-            <li key={st.key} className="flex items-center gap-2 flex-none md:flex-1 min-w-[9.5rem]">
+            <li key={st.key} className="flex items-center gap-2 min-w-0 md:flex-1">
               <Link href={st.href} aria-current={here ? 'page' : undefined}
-                className="flex-1 flex items-center gap-2.5 rounded-lg px-3 py-2 transition-colors hover:bg-overlay/[0.04]"
+                className="flex-1 min-w-0 flex flex-col md:flex-row items-center md:items-center gap-1 md:gap-2.5 rounded-lg px-1 md:px-3 py-2 text-center md:text-left transition-colors hover:bg-overlay/[0.04]"
                 style={{ backgroundColor: here ? 'color-mix(in srgb, var(--primary) 10%, transparent)' : 'transparent' }}>
                 <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                       style={{ backgroundColor: here ? 'var(--primary)' : 'var(--muted)', color: here ? 'var(--primary-foreground)' : 'var(--muted-foreground)' }}>
                   {st.n ?? <Icon name="ClockIcon" size={13} />}
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold truncate" style={{ color: here ? 'var(--primary)' : 'var(--foreground)' }}>{st.label}</span>
-                  <span className="block text-xs truncate" style={{ color: 'var(--muted-foreground)' }}>{st.note}</span>
+                <span className="min-w-0 w-full">
+                  <span className="block text-xs md:text-sm font-semibold leading-tight md:truncate" style={{ color: here ? 'var(--primary)' : 'var(--foreground)' }}>{st.label}</span>
+                  <span className="hidden md:block text-xs truncate" style={{ color: 'var(--muted-foreground)' }}>{st.note}</span>
                 </span>
               </Link>
               {i < steps.length - 1 && (

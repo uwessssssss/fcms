@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { FuelGradeSlice } from '@/types/api';
+import { countShort } from '@/lib/format';
 
 /**
  * Litres sold today, by grade, from GET /api/v1/analytics/fuel.
@@ -74,7 +75,7 @@ export default function FuelGradeBarChart({ businessDate }: { businessDate?: str
           tick={{ fontSize: 11, fill: 'var(--muted-foreground)', fontFamily: 'var(--font-mono)' }}
           axisLine={false}
           tickLine={false}
-          tickFormatter={(v: number) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v))}
+          tickFormatter={(v: number) => countShort(v)}
           width={36}
         />
         <Tooltip content={<CustomTooltip />} />

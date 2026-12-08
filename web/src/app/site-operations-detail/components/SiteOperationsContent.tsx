@@ -24,6 +24,7 @@ import dynamic from 'next/dynamic';
 
 const ShiftSalesChart = dynamic(() => import('./ShiftSalesChart'), { ssr: false });
 import { shiftName } from './ShiftSalesChart';
+import { dateTime, timeOnly, litres } from '@/lib/format';
 
 // Backend: GET /api/v1/sites/:siteId/operations — returns full site operational data
 
@@ -33,6 +34,8 @@ type TankStatus = 'normal' | 'low' | 'critical' | 'replenishing';
 
 interface Nozzle {
   id: string;
+  code: string;
+  attendantName: string | null;
   grade: string;
   gradeCode: string;
   status: NozzleStatus;
@@ -128,18 +131,25 @@ function toPumps(nozzles: NozzleState[]): Pump[] {
     status: ns.some((n) => n.status === 'active') ? 'active' : 'idle',
     nozzles: ns.map((n) => ({
       id: n.id,
+      code: n.nozzleCode,
+      attendantName: n.attendantName,
       grade: n.gradeName,
       gradeCode: n.gradeCode,
       status: n.status === 'active' ? 'dispensing' : 'idle',
       litresDispensedToday: n.todayLitres,
       lastTransaction: n.lastReadingAt
-        ? new Date(n.lastReadingAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        ? timeOnly(n.lastReadingAt)
         : '—',
       pricePerLitre: n.todayLitres > 0 ? Math.round(n.todayRevenue / n.todayLitres) : 0,
     })) as Nozzle[],
     totalLitresToday: ns.reduce((a, n) => a + n.todayLitres, 0),
     totalRevToday: ns.reduce((a, n) => a + n.todayRevenue, 0),
-    lastActive: ns.find((n) => n.lastReadingAt)?.lastReadingAt ?? '—',
+    // The latest reading on any of its nozzles, as a time; it was the raw
+    // ISO string, which would have read "Last: 2026-12-07T03:02:00Z".
+    lastActive: (() => {
+      const at = ns.map((n) => n.lastReadingAt).filter((x): x is string => !!x).sort().pop();
+      return at ? `Last reading ${timeOnly(at)}` : 'No reading yet';
+    })(),
   }));
 }
 
@@ -165,7 +175,7 @@ function toSiteAlert(r: AlertRow): SiteAlert {
     id: r.id,
     type: r.type,
     message: r.message,
-    time: new Date(r.raisedAt).toLocaleString(),
+    time: dateTime(r.raisedAt),
     acknowledged: r.acknowledged,
     link: r.link ?? null,
   } as unknown as SiteAlert;
@@ -351,12 +361,14 @@ export default function SiteOperationsContent() {
                   status={siteData.status === 'active' ? 'active' : siteData.status === 'fault' ? 'fault' : 'offline'}
                   label={siteData.status === 'active' ? 'Trading' : siteData.status === 'fault' ? 'Needs attention' : 'No shift open'}
                 />
-                <span
-                  className="text-xs px-2 py-0.5 rounded font-mono-nums"
-                  style={{ backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }}
-                >
-                  {siteData.siteCode}
-                </span>
+                {siteData.siteCode && (
+                  <span
+                    className="text-xs px-2 py-0.5 rounded font-mono-nums"
+                    style={{ backgroundColor: 'var(--muted)', color: 'var(--muted-foreground)' }}
+                  >
+                    {siteData.siteCode}
+                  </span>
+                )}
               </div>
               <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>
                 {[siteData.location, siteData.manager ? `Site manager: ${siteData.manager}` : 'No site manager appointed'].filter(Boolean).join(' · ')}
@@ -378,7 +390,7 @@ export default function SiteOperationsContent() {
                 <div className="flex items-center gap-1.5">
                   <Icon name="BeakerIcon" size={12} className="text-muted-foreground" />
                   <span className="text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>
-                    {(totalLitresToday / 1000).toFixed(1)}k L dispensed
+                    {litres(totalLitresToday, 0)} dispensed
                   </span>
                 </div>
               </div>
@@ -433,8 +445,8 @@ export default function SiteOperationsContent() {
           {/* KPI Row */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { label: 'Today\'s Revenue', value: `${cur()} ${fmt(totalRevToday)}`, icon: 'BanknotesIcon', color: 'var(--primary)' },
-              { label: 'Litres dispensed', value: `${(totalLitresToday / 1000).toFixed(1)}k L`, icon: 'BeakerIcon', color: 'var(--info-light)' },
+              { label: 'Sales today', value: `${cur()} ${fmt(totalRevToday)}`, icon: 'BanknotesIcon', color: 'var(--primary)' },
+              { label: 'Litres dispensed', value: litres(totalLitresToday, 0), icon: 'BeakerIcon', color: 'var(--info-light)' },
               { label: 'Active pumps', value: `${activePumpsCount} / ${pumps.length}`, icon: 'BoltIcon', color: 'var(--status-maintenance)' },
               { label: 'Open alerts', value: String(openAlertsCount), icon: 'BellAlertIcon', color: openAlertsCount > 0 ? 'var(--warning)' : 'var(--primary)' },
             ].map((kpi) => (
@@ -480,7 +492,7 @@ export default function SiteOperationsContent() {
                         </div>
                         <div>
                           <p className="text-sm font-semibold text-foreground">Pump {pump.number}</p>
-                          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Last: {pump.lastActive}</p>
+                          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{pump.lastActive}</p>
                         </div>
                       </div>
                       <span
@@ -504,7 +516,8 @@ export default function SiteOperationsContent() {
                                 className={`w-1.5 h-1.5 rounded-full ${nCfg.pulse ? 'pulse-dot' : ''}`}
                                 style={{ backgroundColor: nCfg.color }}
                               />
-                              <span className="text-xs font-medium text-foreground">{nozzle.grade}</span>
+                              <span className="text-xs font-medium text-foreground">{nozzle.code} · {nozzle.grade}</span>
+                              {nozzle.attendantName && <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{nozzle.attendantName}</span>}
                             </div>
                             <div className="flex items-center gap-3">
                               <span className="text-xs font-mono-nums" style={{ color: 'var(--muted-foreground)' }}>

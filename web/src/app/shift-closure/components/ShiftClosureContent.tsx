@@ -28,6 +28,7 @@ import Link from 'next/link';
 import Icon from '@/components/ui/AppIcon';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
+import { dateTime } from '@/lib/format';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Nozzle {
@@ -791,7 +792,7 @@ export default function ShiftClosureContent() {
         {pendingPrice.productCode} moves
         {pendingPrice.oldPrice ? ` from ${pendingPrice.oldPrice.toLocaleString()}` : ''} to{' '}
         {pendingPrice.newPrice.toLocaleString()}, effective{' '}
-        {new Date(pendingPrice.effectiveFrom).toLocaleString()}. Closing this way cuts the
+        {dateTime(pendingPrice.effectiveFrom)}. Closing this way cuts the
         shift: it closes at the old price and reopens immediately at the new one, with the
         same attendants on the same nozzles.
       </p>

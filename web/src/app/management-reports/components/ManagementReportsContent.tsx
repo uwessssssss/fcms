@@ -21,6 +21,7 @@ import type {
   StockCardRow,
   TankInventoryRow,
 } from '@/types/api';
+import { dateTime, timeOnly } from '@/lib/format';
 
 /**
  * The reports a director, an auditor or a head office actually asks for.
@@ -278,7 +279,7 @@ export default function ManagementReportsContent() {
             {tanks.map((t) => <option key={t.id} value={t.id}>{t.site} · {t.code} · {t.gradeCode}</option>)}
           </select>
           <Table head={['When', 'Movement', 'Litres', 'Balance']}
-                 rows={card.map((c) => [new Date(c.occurredAt).toLocaleString(), c.kind.charAt(0) + c.kind.slice(1).toLowerCase().replace(/_/g, ' '),
+                 rows={card.map((c) => [dateTime(c.occurredAt), c.kind.charAt(0) + c.kind.slice(1).toLowerCase().replace(/_/g, ' '),
                    <span key="l" style={{ color: c.signedLitres < 0 ? 'var(--warning)' : 'var(--success)' }}>{fmt(c.signedLitres)}</span>, fmt(c.runningLitres)])}
                  links={card.map((c) => c.link)} linkLabel="Open the shift or delivery behind this movement" />
         </>
@@ -293,8 +294,8 @@ export default function ManagementReportsContent() {
 
       {!loading && !loadError && tab === 'duty' && (
         <Table head={['Date', 'Shift', 'Segments', 'Started', 'Ended', 'Signed off', 'Why it was cut']}
-               rows={duty.map((d) => [d.businessDate, d.label, d.segments, new Date(d.startedAt).toLocaleTimeString(),
-                 d.endedAt ? new Date(d.endedAt).toLocaleTimeString() : 'still open',
+               rows={duty.map((d) => [d.businessDate, d.label, d.segments, timeOnly(d.startedAt),
+                 d.endedAt ? timeOnly(d.endedAt) : 'still open',
                  <span key="s" style={red(!d.fullySignedOff)}>{d.fullySignedOff ? 'Yes' : 'No'}</span>,
                  (d.cutReasons ?? []).join(', ') || '—'])}
                links={duty.map((d) => (d.firstShiftId ? `/shift-closure/reports?shift=${d.firstShiftId}` : null))}
@@ -315,8 +316,8 @@ export default function ManagementReportsContent() {
           <Table head={['Shift', 'Opened', 'Closed', 'Litres', 'Revenue']}
                  rows={hourly.map((h) => [
                    `${shiftLabelName(h.label)}${h.segment > 1 ? ` (part ${h.segment})` : ''}`,
-                   new Date(h.openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                   h.closedAt ? new Date(h.closedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'open',
+                   timeOnly(h.openedAt),
+                   h.closedAt ? timeOnly(h.closedAt) : 'open',
                    h.state === 'OPEN' || h.state === 'COUNTING' ? '—' : fmt(h.litres),
                    h.state === 'OPEN' || h.state === 'COUNTING' ? '—' : fmt(h.revenue)])} />
         </>

@@ -24,6 +24,7 @@ import type {
   TankInventoryRow,
   TransferRow,
 } from '@/types/api';
+import { timeOnly } from '@/lib/format';
 
 /**
  * The depot's working day.
@@ -259,7 +260,7 @@ export default function DepotContent() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">Depot</h1>
           <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>
-            {day ? `Day open since ${new Date(day.openedAt).toLocaleTimeString()}` : 'The depot day is closed.'}
+            {day ? `Day open since ${timeOnly(day.openedAt)}` : 'The depot day is closed.'}
           </p>
         </div>
         {depots.length > 1 && (

@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import dynamic from 'next/dynamic';
+import { dateTime, litresShort } from '@/lib/format';
 
 const RevenueAreaChart = dynamic(() => import('./RevenueAreaChart'), { ssr: false });
 const FuelGradeBarChart = dynamic(() => import('./FuelGradeBarChart'), { ssr: false });
@@ -100,12 +101,7 @@ function toAlert(r: AlertRow): AlertItem {
     siteName: r.siteName,
     type: r.type as AlertItem['type'],
     message: r.message,
-    time: new Date(r.raisedAt).toLocaleString(undefined, {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
+    time: dateTime(r.raisedAt),
     acknowledged: r.acknowledged,
     link: r.link ?? null,
   };
@@ -125,7 +121,7 @@ function formatCurrency(v: number) {
 }
 
 function formatLitres(v: number) {
-  return `${(v / 1000).toFixed(1)}k L`;
+  return litresShort(v);
 }
 
 export default function DashboardContent() {

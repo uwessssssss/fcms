@@ -33,6 +33,7 @@ import type {
   TankInventoryRow,
   TankView,
 } from '@/types/api';
+import { dateTime, timeOnly } from '@/lib/format';
 
 /**
  * The shift, from opening it to approving it.
@@ -125,8 +126,14 @@ export default function ShiftOperationsContent() {
   const [till, setTill] = useState({ sellerId: '', itemId: '', qty: '1', receipt: '' });
 
   const attendants = staff.filter((s) => s.role.toUpperCase() === 'ATTENDANT' && s.isActive);
-  const nozzles = equipment.filter((e) => e.kind === 'NOZZLE' && e.isActive);
+  // By pump, then nozzle number: P1·N1, P1·N2, P2·N3 -- the order a
+  // supervisor walks the forecourt, not the order they were set up in.
+  const byPumpNozzle = (x: EquipmentRow, y: EquipmentRow) =>
+    (x.parentCode ?? '').localeCompare(y.parentCode ?? '', undefined, { numeric: true })
+    || x.code.localeCompare(y.code, undefined, { numeric: true });
+  const nozzles = equipment.filter((e) => e.kind === 'NOZZLE' && e.isActive).sort(byPumpNozzle);
   const tanks = equipment.filter((e) => e.kind === 'TANK' && e.isActive);
+  const tankCode = (id: string | null) => equipment.find((e) => e.id === id)?.code ?? null;
 
   const load = useCallback(async () => {
     try {
@@ -382,7 +389,7 @@ export default function ShiftOperationsContent() {
         <h1 className="text-xl font-semibold text-foreground">Shift operations</h1>
         <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>
           {shift
-            ? `${shift.label} shift open since ${new Date(shift.openedAt).toLocaleTimeString()}, opened by ${shift.openedByName}`
+            ? `${shift.label} shift open since ${timeOnly(shift.openedAt)}, opened by ${shift.openedByName}`
             : companyWide ? 'Head office' : 'No shift is open. Everything below waits on one.'}
         </p>
       </div>
@@ -441,17 +448,27 @@ export default function ShiftOperationsContent() {
           <div>
             <p className="text-xs font-semibold mb-2 text-foreground">Who holds which nozzle</p>
             <p className="text-xs mb-2" style={{ color: 'var(--muted-foreground)' }}>
-              Each meter&apos;s last closing reading is carried (shown in grey). Type a figure
+              Each meter&apos;s last closing reading is carried, shown in grey. Type a figure
               only if the pump head reads something else now.
             </p>
-            <div className="space-y-2">
+            {/* On a phone each nozzle is a block: who holds it on one line,
+                the two meters, labelled, on the next -- the carried readings
+                were cut to "23" and "42" in a four-column row at 390 px. */}
+            <div className="hidden sm:grid gap-2 px-1 mb-1 text-[11px]" style={{ gridTemplateColumns: '7rem 1.4fr 1fr 1fr', color: 'var(--muted-foreground)' }}>
+              <span>Nozzle</span><span>Attendant</span><span className="text-right">Manual meter</span><span className="text-right">Electronic meter</span>
+            </div>
+            <div className="space-y-2" data-roster>
               {nozzles.map((n) => (
-                <div key={n.id} className="grid gap-2" style={{ gridTemplateColumns: '1fr 1.4fr 1fr 1fr' }}>
-                  <span className="text-xs self-center">
-                    {n.parentCode ? `${n.parentCode} · ` : ''}{n.code}
+                <div key={n.id} data-roster-nozzle={`${n.parentCode ?? ''}-${n.code}`}
+                     className="grid grid-cols-2 sm:grid-cols-[7rem_1.4fr_1fr_1fr] gap-2 rounded-lg border p-2 sm:border-0 sm:p-0"
+                     style={{ borderColor: 'var(--border)' }}>
+                  <span className="col-span-2 sm:col-span-1 text-xs self-center">
+                    <span className="font-semibold text-foreground">{n.parentCode ? `${n.parentCode} · ` : ''}{n.code}</span>
+                    {tankCode(n.tankId) && <span className="block text-[11px]" style={{ color: 'var(--muted-foreground)' }}>from {tankCode(n.tankId)}</span>}
                   </span>
                   <select
-                    className="input-field text-xs"
+                    className="input-field text-xs col-span-2 sm:col-span-1"
+                    aria-label={`Who holds ${n.parentCode ? `${n.parentCode} ` : ''}${n.code}`}
                     value={roster[n.id]?.attendantId ?? ''}
                     onChange={(e) =>
                       setRoster((p) => ({ ...p, [n.id]: { totalizer: p[n.id]?.totalizer ?? '', attendantId: e.target.value } }))}
@@ -461,21 +478,29 @@ export default function ShiftOperationsContent() {
                       <option key={a.id} value={a.id}>{a.fullName} ({a.employeeNo})</option>
                     ))}
                   </select>
-                  <input
-                    type="number" min={0} placeholder={n.lastManual != null ? `${n.lastManual.toLocaleString()} (carried)` : 'Manual'} aria-label="Manual meter" className="input-field text-xs text-right"
-                    style={fieldStyle(openIssues, `roster:${n.id}`, openTried)}
-                    value={roster[n.id]?.totalizer ?? ''}
-                    onChange={(e) =>
-                      setRoster((p) => ({ ...p, [n.id]: { ...p[n.id], attendantId: p[n.id]?.attendantId ?? '', totalizer: e.target.value } }))}
-                  />
-                  <input
-                    type="number" min={0} placeholder={n.lastElectronic != null ? `${n.lastElectronic.toLocaleString()} (carried)` : 'Electronic'} aria-label="Electronic meter" className="input-field text-xs text-right"
-                    title="Blank carries the electronic reading from this nozzle's last close. Its first ever opening must be read."
-                    value={roster[n.id]?.elec ?? ''}
-                    onChange={(e) =>
-                      setRoster((p) => ({ ...p, [n.id]: { ...p[n.id], attendantId: p[n.id]?.attendantId ?? '', totalizer: p[n.id]?.totalizer ?? '', elec: e.target.value } }))}
-                  />
-                  <div style={{ gridColumn: '1 / -1' }}><FieldIssues issues={openIssues} field={`roster:${n.id}`} tried={openTried} /></div>
+                  <label className="block">
+                    <span className="sm:hidden block text-[11px] mb-0.5" style={{ color: 'var(--muted-foreground)' }}>Manual meter</span>
+                    <input
+                      type="number" min={0} inputMode="decimal"
+                      placeholder={n.lastManual != null ? n.lastManual.toLocaleString() : 'Read it'} aria-label="Manual meter" className="input-field text-xs text-right w-full"
+                      style={fieldStyle(openIssues, `roster:${n.id}`, openTried)}
+                      value={roster[n.id]?.totalizer ?? ''}
+                      onChange={(e) =>
+                        setRoster((p) => ({ ...p, [n.id]: { ...p[n.id], attendantId: p[n.id]?.attendantId ?? '', totalizer: e.target.value } }))}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="sm:hidden block text-[11px] mb-0.5" style={{ color: 'var(--muted-foreground)' }}>Electronic meter</span>
+                    <input
+                      type="number" min={0} inputMode="decimal"
+                      placeholder={n.lastElectronic != null ? n.lastElectronic.toLocaleString() : 'Read it'} aria-label="Electronic meter" className="input-field text-xs text-right w-full"
+                      title="Blank carries the electronic reading from this nozzle's last close. Its first ever opening must be read."
+                      value={roster[n.id]?.elec ?? ''}
+                      onChange={(e) =>
+                        setRoster((p) => ({ ...p, [n.id]: { ...p[n.id], attendantId: p[n.id]?.attendantId ?? '', totalizer: p[n.id]?.totalizer ?? '', elec: e.target.value } }))}
+                    />
+                  </label>
+                  <div className="col-span-2 sm:col-span-4"><FieldIssues issues={openIssues} field={`roster:${n.id}`} tried={openTried} /></div>
                 </div>
               ))}
             </div>
@@ -547,7 +572,7 @@ export default function ShiftOperationsContent() {
                 <tbody>
                   {detail.assignments.filter((a) => a.state === 'ACTIVE').map((a) => (
                     <tr key={a.id} className="border-t" style={{ borderColor: 'var(--border)' }}>
-                      <td className="p-2 font-medium text-foreground">{a.pumpCode} {a.nozzleCode}</td>
+                      <td className="p-2 font-medium text-foreground whitespace-nowrap">{a.pumpCode} · {a.nozzleCode}</td>
                       <td className="p-2">{a.productCode}</td>
                       <td className="p-2">{a.attendantName}</td>
                       <td className="p-2 text-right font-mono-nums">{a.openingTotalizer?.toLocaleString() ?? '\u2014'}</td>
@@ -738,7 +763,7 @@ export default function ShiftOperationsContent() {
                       onChange={(e) => setHand({ ...hand, assignmentId: e.target.value })}>
                 <option value="">Who is handing over...</option>
                 {detail.assignments.filter((a) => a.state === 'ACTIVE').map((a) => (
-                  <option key={a.id} value={a.id}>{a.attendantName} · {a.pumpCode}/{a.nozzleCode}</option>
+                  <option key={a.id} value={a.id}>{a.attendantName} · {a.pumpCode} · {a.nozzleCode}</option>
                 ))}
               </select>
               <select className="input-field w-full text-xs" value={hand.incoming}
@@ -804,7 +829,7 @@ export default function ShiftOperationsContent() {
                       onChange={(e) => setCredit({ ...credit, assignmentId: e.target.value })}>
                 <option value="">Nozzle and attendant...</option>
                 {detail.assignments.filter((a) => a.state === 'ACTIVE').map((a) => (
-                  <option key={a.id} value={a.id}>{a.pumpCode}/{a.nozzleCode} · {a.productCode} · {a.attendantName}</option>
+                  <option key={a.id} value={a.id}>{a.pumpCode} · {a.nozzleCode} · {a.productCode} · {a.attendantName}</option>
                 ))}
               </select>
               <div className="grid grid-cols-2 gap-2">
@@ -957,7 +982,7 @@ export default function ShiftOperationsContent() {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-foreground">{x.code}</span>
                   <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                    {new Date(x.raisedAt).toLocaleString()}
+                    {dateTime(x.raisedAt)}
                   </span>
                 </div>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{x.detail}</p>

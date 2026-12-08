@@ -4,6 +4,7 @@ import type { AuditRow, ProductRow, SessionRow, SettingRow } from '@/types/api';
 import React, { useState, useEffect, useCallback } from 'react';
 import Icon from '@/components/ui/AppIcon';
 import { useToast } from '@/components/ui/Toast';
+import { dateTime } from '@/lib/format';
 
 interface FeatureToggle {
   id: string;
@@ -148,7 +149,7 @@ export default function SystemCustomisationContent() {
                 <strong className="text-foreground">{x.fullName}</strong> ({x.employeeNo})
                 <br />
                 <span style={{ color: 'var(--muted-foreground)' }}>
-                  last seen {new Date(x.lastSeenAt).toLocaleString()}{x.ipAddress ? ` from ${x.ipAddress}` : ''}
+                  last seen {dateTime(x.lastSeenAt)}{x.ipAddress ? ` from ${x.ipAddress}` : ''}
                 </span>
               </span>
               <button onClick={() => revoke(x.id, x.fullName)} className="px-2 py-1 rounded-lg font-semibold"
@@ -165,7 +166,7 @@ export default function SystemCustomisationContent() {
           {audit.map((a) => (
             <p key={a.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
               <span className="text-foreground">{a.actorName ?? 'system'}</span> {a.action.toLowerCase()} {a.entity}
-              {' - '}{new Date(a.occurredAt).toLocaleString()}
+              {' - '}{dateTime(a.occurredAt)}
             </p>
           ))}
           {audit.length === 0 && (

@@ -6,6 +6,7 @@ import { useSites } from '@/lib/useSites';
 import React, { useState, useEffect} from 'react';
 import Icon from '@/components/ui/AppIcon';
 import { useAuth } from '@/context/AuthContext';
+import { litres, litresShort } from '@/lib/format';
 
 
 
@@ -173,7 +174,7 @@ export default function TankInventoryContent() {
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total stock', value: `${(totalLitres / 1000).toFixed(0)}k L`, sub: `of ${(totalCapacity / 1000).toFixed(0)}k L capacity`, icon: 'BeakerIcon', color: 'var(--primary)' },
+          { label: 'Total stock', value: litresShort(totalLitres), sub: `of ${litresShort(totalCapacity)} capacity`, icon: 'BeakerIcon', color: 'var(--primary)' },
           { label: 'Critical tanks', value: String(criticalCount), sub: criticalCount ? 'Order a delivery today' : 'None below the critical level', icon: 'ExclamationTriangleIcon', color: 'var(--status-fault)' },
           { label: 'Low stock', value: String(lowCount), sub: lowCount ? 'Order within 48 hours' : 'None running low', icon: 'ExclamationCircleIcon', color: 'var(--accent)' },
           { label: isSiteManager ? 'Your site' : 'Sites monitored', value: isSiteManager ? '1' : String(new Set(scopedTanks.map((t) => t.site).filter(Boolean)).size), sub: isSiteManager ? (assignedSite ?? 'Assigned site') : 'Stations and depots with tanks', icon: 'MapPinIcon', color: 'var(--primary)' },
@@ -270,7 +271,7 @@ export default function TankInventoryContent() {
             <div className="mb-3">
               <div className="flex justify-between text-xs mb-1.5">
                 <span style={{ color: 'var(--muted-foreground)' }}>
-                  {(tank.currentLitres / 1000).toFixed(1)}k / {(tank.capacityLitres / 1000).toFixed(0)}k L
+                  {litres(tank.currentLitres, 0)} of {litres(tank.capacityLitres, 0)}
                 </span>
                 <span className="font-semibold text-foreground">{tank.fillPct}%</span>
               </div>

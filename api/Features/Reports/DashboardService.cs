@@ -269,7 +269,25 @@ public sealed class DashboardService
                        'A tank is filled past its safe level'
                      WHEN 'DELIVERY_SHORTFALL' THEN
                        'A delivery brought less than the note said'
-                     ELSE replace(initcap(replace(e.code, '_', ' ')), '  ', ' ')
+                     WHEN 'SOLD_BELOW_COST' THEN
+                       'Fuel sold for less than it cost'
+                     WHEN 'CASH_HELD_OVER_CAP' THEN
+                       'More cash held at the station than allowed'
+                     WHEN 'METER_PAIR_UNCHECKED' THEN
+                       'A nozzle closed with no electronic opening to compare'
+                     WHEN 'PUMP_OUT_OF_TOLERANCE' THEN
+                       'A pump test was outside tolerance'
+                     WHEN 'SEALS_BROKEN' THEN
+                       'A truck arrived with broken seals'
+                     WHEN 'SHORTAGE_CARRY_EXCEEDED' THEN
+                       'An attendant owes more than the limit'
+                     WHEN 'TRANSIT_LOSS' THEN
+                       'Fuel lost between depot and station'
+                     WHEN 'WATER_HIGH' THEN
+                       'Too much water in a tank'
+                     -- Any code not worded above, in sentence case: initcap
+                     -- wrote "Sold Below Cost".
+                     ELSE upper(left(e.code, 1)) || lower(replace(substr(e.code, 2), '_', ' '))
                    END         AS Message,
                    e.raised_at AS RaisedAt,
                    -- There is no acknowledged state in this system: an

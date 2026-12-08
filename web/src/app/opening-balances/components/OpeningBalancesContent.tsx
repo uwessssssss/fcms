@@ -14,6 +14,7 @@ import { FormProblem } from '@/components/ui/Issues';
 import DetailDrawer from '@/components/ui/DetailDrawer';
 import Term from '@/components/ui/Term';
 import type { OpeningAccount, OpeningOverview } from '@/types/api';
+import { dateTime } from '@/lib/format';
 
 /**
  * What the company had on the day before it started in FCMS.
@@ -183,10 +184,10 @@ export default function OpeningBalancesContent() {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-opening-summary>
         {[
-          ['Fuel in tanks', `${cur()} ${money(fuelValue)}`, progress.fuel],
-          ['Shop stock', `${cur()} ${money(shopValue)}`, progress.shop],
-          ['Customers owe', `${cur()} ${money(owedToUs)}`, progress.customers],
-          ['Owed to suppliers', `${cur()} ${money(weOwe)}`, progress.suppliers],
+          ['Fuel in tanks', `${money(fuelValue)}`, progress.fuel],
+          ['Shop stock', data.shopSiteId ? `${money(shopValue)}` : '—', progress.shop],
+          ['Customers owe', `${money(owedToUs)}`, progress.customers],
+          ['Owed to suppliers', `${money(weOwe)}`, progress.suppliers],
         ].map(([label, value, sub]) => (
           <div key={label} className="rounded-xl border p-3" style={card}>
             <p className="text-xs" style={muted}>{label}</p>
@@ -361,7 +362,7 @@ export default function OpeningBalancesContent() {
                     <td className="p-3">
                       <button type="button" className="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold" disabled={busy === key}
                               onClick={() => (amt && !Number.isNaN(amt) && val(`${key}:ref`).trim()
-                                ? run(key, () => api.post('/api/opening-balances/accounts', { kind: 'CUSTOMER', partyId: c.partyId, siteId: null, asOf, amount: amt, reference: val(`${key}:ref`) }), `${c.name}: ${cur()} ${money(amt)} recorded`)
+                                ? run(key, () => api.post('/api/opening-balances/accounts', { kind: 'CUSTOMER', partyId: c.partyId, siteId: null, asOf, amount: amt, reference: val(`${key}:ref`) }), `${c.name}: ${money(amt)} recorded`)
                                 : flag(key, 'Enter the amount owed and where the figure comes from.'))}>
                         Record
                       </button>
@@ -463,11 +464,11 @@ export default function OpeningBalancesContent() {
           subtitle={open.kind === 'CUSTOMER' ? 'Customer opening balance' : 'Supplier opening balance'}
           onClose={() => { setOpen(null); setVoidReason(''); clear('void'); }}
           fields={[
-            ['Opening', `${cur()} ${money(open.amount)}${open.amount < 0 ? ' paid ahead' : ''}`],
+            ['Opening', `${money(open.amount)}${open.amount < 0 ? ' paid ahead' : ''}`],
             ['As at the end of', open.asOf],
             ['Station', open.siteName],
             ['Reference', open.reference],
-            ['Recorded by', `${open.recordedByName}, ${new Date(open.recordedAt).toLocaleString()}`],
+            ['Recorded by', `${open.recordedByName}, ${dateTime(open.recordedAt)}`],
             ['In the books', open.kind === 'CUSTOMER'
               ? (open.amount > 0 ? 'Receivables (1100) up, owner’s equity (3000) up' : 'Receivables (1100) down, owner’s equity (3000) down')
               : (open.amount > 0 ? 'Payables (2000) up, owner’s equity (3000) down' : 'Payables (2000) down, owner’s equity (3000) up')],

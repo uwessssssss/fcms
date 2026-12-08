@@ -6,6 +6,7 @@ import Term from '@/components/ui/Term';
 import { cur, moneyPlaces } from '@/lib/currency';
 import { shiftLabelName } from '@/lib/shiftLabel';
 import type { AttendantTenderRow, CashUpView, ShiftActivity, ShiftDetail } from '@/types/api';
+import { dateTime, timeOnly } from '@/lib/format';
 
 /**
  * One shift, read whole: the same four parts the close works through --
@@ -90,7 +91,7 @@ export default function ShiftView({
   const gainLoss = sum(tanks, (t) => t.varianceLitres ?? 0);
   const shortTotal = sum(cashUps, (c) => c.shortageRaised);
   const overTotal = sum(cashUps, (c) => c.overageRaised);
-  const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString() : null);
+  const when = (iso: string | null | undefined) => (iso ? dateTime(iso) : null);
   const jump = (target: string) => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const title = s ? `${shiftLabelName(s.label)} shift, ${s.businessDate.slice(0, 10)}` : 'The shift';
@@ -155,7 +156,7 @@ export default function ShiftView({
               <tbody>
                 {detail.assignments.map((a) => (
                   <tr key={a.id} className="border-t" style={{ borderColor: 'var(--border)' }}>
-                    <td className="p-2">{a.nozzleCode}</td>
+                    <td className="p-2 whitespace-nowrap">{a.pumpCode} · {a.nozzleCode} <span style={{ color: 'var(--muted-foreground)' }}>{a.productCode}</span></td>
                     <td className="p-2">{a.attendantName}</td>
                     <td className="p-2 font-mono-nums">{a.openingTotalizer?.toLocaleString() ?? '—'}</td>
                     <td className="p-2 font-mono-nums">{a.closingTotalizer?.toLocaleString() ?? '—'}</td>
@@ -278,7 +279,7 @@ export default function ShiftView({
               <ol className="space-y-1 pt-1">
                 {activity.items.map((it, i) => (
                   <li key={i} className="text-xs flex gap-2" style={{ color: 'var(--muted-foreground)' }}>
-                    <span className="text-foreground font-mono-nums shrink-0">{new Date(it.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span className="text-foreground font-mono-nums shrink-0">{timeOnly(it.at)}</span>
                     <span>
                       {it.kind.charAt(0) + it.kind.slice(1).toLowerCase().replace(/_/g, ' ')} · {it.description}
                       {it.litres !== null ? ` · ${fmt(it.litres, 1)} L` : ''}
