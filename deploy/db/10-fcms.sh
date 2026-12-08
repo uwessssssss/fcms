@@ -65,7 +65,10 @@ production)
   : "${FIRST_PASSWORD:?set FIRST_PASSWORD (changed at first sign-in)}"
   if [ "${#FIRST_PASSWORD}" -lt 8 ]; then echo "FIRST_PASSWORD needs at least 8 characters" >&2; exit 1; fi
   # The schema, every migration in order, as on any machine.
-  ( cd "${FCMS_DB_DIR:-/fcms/db}" && PGUSER="$POSTGRES_USER" PGDATABASE=fcms ./migrate.sh up )
+  # Over the local socket: while this script runs, PostgreSQL's setup server
+  # listens on nothing else, and migrate.sh would otherwise try localhost:5432.
+  ( cd "${FCMS_DB_DIR:-/fcms/db}" && PGHOST="${PGHOST:-/var/run/postgresql}" \
+      PGUSER="$POSTGRES_USER" PGDATABASE=fcms ./migrate.sh up )
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" -d fcms \
        -v company="$COMPANY_NAME" -v currency="${COMPANY_CURRENCY:-UGX}" \
        -v country="${COMPANY_COUNTRY:-UG}" -v tz="${COMPANY_TIMEZONE:-Africa/Kampala}" \

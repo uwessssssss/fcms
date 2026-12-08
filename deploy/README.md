@@ -12,6 +12,12 @@ nightly backups. `FCMS_MODE` in `.env` decides what the database starts as:
 It is read once, when the database is first made. Changing it later changes
 nothing; `docker compose down -v` deletes the database and starts again.
 
+**If the first start fails** (a missing setting, a typo), PostgreSQL does not
+try again: it restarts with a half-made database, and the `db` container stays
+unhealthy. Read `docker compose logs db`, fix `.env`, then
+`docker compose down -v && docker compose up -d`. Only ever on a database
+with nothing real in it yet.
+
 ## A real company
 
 ```bash

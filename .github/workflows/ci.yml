@@ -104,7 +104,7 @@ jobs:
       - name: Production -- an empty company, installed once
         run: |
           docker compose up -d db
-          for i in $(seq 1 60); do docker compose ps db | grep -q healthy && break; sleep 5; done
+          for i in $(seq 1 60); do docker compose ps db | grep -q '(healthy)' && break; sleep 5; done
           docker compose logs db | grep "production ready: CI Fuels, UGX"
           docker compose exec -T db psql -U postgres -d fcms -Atc "SELECT string_agg(employee_no || ':' || role, ',' ORDER BY employee_no) FROM staff" | grep -x "HO01:HEAD_OFFICE,SYSADMIN:SYSTEM_ADMIN"
           docker compose exec -T db psql -U postgres -d fcms -Atc "SELECT bool_and(must_change) FROM staff_credential" | grep -x t
@@ -119,12 +119,14 @@ jobs:
           file=$(ls backups | grep '^fcms-.*\.dump$' | head -1)
           docker compose down -v
           FCMS_MODE=restore FCMS_RESTORE_FROM="$file" docker compose up -d db
-          for i in $(seq 1 60); do docker compose ps db | grep -q healthy && break; sleep 5; done
+          for i in $(seq 1 60); do docker compose ps db | grep -q '(healthy)' && break; sleep 5; done
           docker compose logs db | grep "restored: CI Fuels"
           docker compose exec -T db psql -U postgres -d fcms -Atc "SELECT count(*) FROM staff_credential" | grep -x 2
       - name: Logs, if anything failed
         if: failure()
-        run: docker compose logs --no-color | tail -100
+        run: |
+          docker compose logs --no-color db | grep -v 'relation "shift" does not exist\|STATEMENT:  select count' | head -150
+          docker compose logs --no-color backup | tail -20
 
   static:
     runs-on: ubuntu-24.04
