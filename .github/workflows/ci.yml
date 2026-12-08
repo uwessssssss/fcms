@@ -80,6 +80,52 @@ jobs:
           SIM_SEED=97 bash tools/sim/run.sh 30
           SIM_SEED=555 bash tools/sim/run.sh 30
 
+  # The deploy as it is run on a real server: production setup on an empty
+  # volume, the nightly backup, and a new machine rebuilt from that backup.
+  deploy:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: deploy
+    env:
+      POSTGRES_PASSWORD: ci-postgres-pw
+      FCMS_APP_PASSWORD: ciapppw2026
+      AUTH_SIGNING_KEY: ci-signing-key-that-is-at-least-32-characters
+      SITE_ADDRESS: ":80"
+      PUBLIC_URL: http://localhost
+      FCMS_MODE: production
+      COMPANY_NAME: CI Fuels
+      HEAD_OFFICE_NAME: CI Head Office
+      ADMIN_NAME: CI Administrator
+      HEAD_OFFICE_PERSON: CI Head Office User
+      FIRST_PASSWORD: Welcome2026
+    steps:
+      - uses: actions/checkout@v4
+      - name: Production -- an empty company, installed once
+        run: |
+          docker compose up -d db
+          for i in $(seq 1 60); do docker compose ps db | grep -q healthy && break; sleep 5; done
+          docker compose logs db | grep "production ready: CI Fuels, UGX"
+          docker compose exec -T db psql -U postgres -d fcms -Atc "SELECT string_agg(employee_no || ':' || role, ',' ORDER BY employee_no) FROM staff" | grep -x "HO01:HEAD_OFFICE,SYSADMIN:SYSTEM_ADMIN"
+          docker compose exec -T db psql -U postgres -d fcms -Atc "SELECT bool_and(must_change) FROM staff_credential" | grep -x t
+      - name: Backup -- written, readable, kept in deploy/backups
+        run: |
+          docker compose up -d backup
+          for i in $(seq 1 30); do ls backups/fcms-*.dump >/dev/null 2>&1 && break; sleep 2; done
+          docker compose logs backup | grep "backup: ok: fcms-"
+          ls -la backups/
+      - name: Restore -- a new machine from that backup
+        run: |
+          file=$(ls backups | grep '^fcms-.*\.dump$' | head -1)
+          docker compose down -v
+          FCMS_MODE=restore FCMS_RESTORE_FROM="$file" docker compose up -d db
+          for i in $(seq 1 60); do docker compose ps db | grep -q healthy && break; sleep 5; done
+          docker compose logs db | grep "restored: CI Fuels"
+          docker compose exec -T db psql -U postgres -d fcms -Atc "SELECT count(*) FROM staff_credential" | grep -x 2
+      - name: Logs, if anything failed
+        if: failure()
+        run: docker compose logs --no-color | tail -100
+
   static:
     runs-on: ubuntu-24.04
     steps:
@@ -169,7 +215,7 @@ jobs:
           FCMS_APP_PASSWORD: e2e-app-password
           FCMS_DEMO_DUMP: db/sim/fcms_sim.dump
         run: |
-          bash deploy/db/10-fcms-demo.sh
+          bash deploy/db/10-fcms.sh
           # the auditor and depot manager (in the seeds now; kept for older dumps)
           psql -d fcms -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql
           # the demo's 180 shifts, recomputed from their readings

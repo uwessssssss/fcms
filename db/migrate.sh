@@ -137,6 +137,7 @@ MIGRATIONS=(
   980_loss_value_lookup.sql         # the loss value found from the day's shifts, through an index
   990_running_stock_and_cost.sql    # stock and average cost kept running: one lookup, not the whole history
   995_loss_value_once.sql           # the loss value found once for the range, not per row
+  1000_first_company.sql            # the first company on an empty install, once, by the database owner
 )
 
 ensure_ledger() {

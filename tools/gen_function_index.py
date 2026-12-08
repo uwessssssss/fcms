@@ -12,7 +12,7 @@ import re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MIG = ROOT / 'db' / 'migrations'
 order = [l.split()[0] for l in (ROOT / 'db' / 'migrate.sh').read_text(encoding='utf-8').splitlines()
-         if re.match(r"\s+\d{3}_\w+\.sql", l)]
+         if re.match(r"\s+\d{3,4}_\w+\.sql", l)]
 defs = {}
 for name in order:
     s = re.sub(r"--[^\n]*", "", (MIG / name).read_text(encoding='utf-8'))

@@ -85,7 +85,7 @@ def strip_sql(text: str) -> str:
 
 def migration_order() -> list[str]:
     runner = (MIG.parent / "migrate.sh").read_text(encoding="utf-8")
-    return re.findall(r"^\s{2}(\d{3}_\w+\.sql)", runner, re.M)
+    return re.findall(r"^\s{2}(\d{3,4}_\w+\.sql)", runner, re.M)
 
 
 ALL_SQL = "\n".join(strip_sql((MIG / f).read_text(encoding="utf-8"))

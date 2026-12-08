@@ -213,7 +213,7 @@ need(DB / "test" / "integrity.sql", "no proof the invariants hold")
 
 if (DB / "migrate.sh").exists():
     runner = (DB / "migrate.sh").read_text(encoding="utf-8")
-    listed = set(re.findall(r"^\s{2}(\d{3}_\w+\.sql)\s*(?:#.*)?$", runner, re.M))
+    listed = set(re.findall(r"^\s{2}(\d{3,4}_\w+\.sql)\s*(?:#.*)?$", runner, re.M))
     onDisk = {p.name for p in (DB / "migrations").glob("*.sql")}
     for missing in sorted(onDisk - listed):
         problems.append(f"{missing} exists but migrate.sh never runs it")

@@ -1,13 +1,18 @@
 # =============================================================================
-# FCMS dev server: the whole system on one machine, DEMO DATA ONLY.
+# FCMS: the whole system on one machine.
 #
-#   cd deploy && cp .env.example .env   # fill it in
+#   cd deploy && cp .env.example .env   # fill it in; FCMS_MODE picks what it is
 #   docker compose up -d --build
 #
-# Four containers: PostgreSQL (restored once from db/sim/fcms_sim.dump -- the
-# simulated months, never a real station), the API, the web app, and Caddy in
-# front of both on ports 80/443, with an automatic HTTPS certificate when
-# SITE_ADDRESS is a real domain name. Only Caddy is reachable from outside.
+# FCMS_MODE (deploy/db/10-fcms.sh, read once, when the database is first made):
+#   demo        the simulated months, one shared password -- never real data
+#   production  an empty company, ready to set up from the screens (GO-LIVE.md)
+#   restore     a new machine rebuilt from a backup in deploy/backups
+#
+# Five containers: PostgreSQL, the API, the web app, Caddy in front of both on
+# ports 80/443 (an automatic HTTPS certificate when SITE_ADDRESS is a domain),
+# and the nightly backup into deploy/backups. Only Caddy is reachable from
+# outside.
 # =============================================================================
 name: fcms
 
@@ -18,12 +23,24 @@ services:
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
       FCMS_APP_PASSWORD: ${FCMS_APP_PASSWORD:?set FCMS_APP_PASSWORD in deploy/.env}
-      DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in deploy/.env}
+      FCMS_MODE: ${FCMS_MODE:-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      COMPANY_NAME: ${COMPANY_NAME:-}
+      COMPANY_CURRENCY: ${COMPANY_CURRENCY:-UGX}
+      COMPANY_COUNTRY: ${COMPANY_COUNTRY:-UG}
+      COMPANY_TIMEZONE: ${COMPANY_TIMEZONE:-Africa/Kampala}
+      HEAD_OFFICE_NAME: ${HEAD_OFFICE_NAME:-}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      HEAD_OFFICE_PERSON: ${HEAD_OFFICE_PERSON:-}
+      FIRST_PASSWORD: ${FIRST_PASSWORD:-}
+      FCMS_RESTORE_FROM: ${FCMS_RESTORE_FROM:-}
       TZ: Africa/Kampala
     volumes:
       - fcms-db:/var/lib/postgresql/data
-      - ./db/10-fcms-demo.sh:/docker-entrypoint-initdb.d/10-fcms-demo.sh:ro
+      - ./db/10-fcms.sh:/docker-entrypoint-initdb.d/10-fcms.sh:ro
+      - ../db:/fcms/db:ro
       - ../db/sim/fcms_sim.dump:/fcms/fcms_sim.dump:ro
+      - ./backups:/backups
     healthcheck:
       # Ready means restored: the init script makes the fcms database last.
       test: ["CMD-SHELL", "psql -U postgres -d fcms -Atc 'select count(*) from shift' >/dev/null 2>&1"]
@@ -55,6 +72,25 @@ services:
         NEXT_PUBLIC_API_URL: ${PUBLIC_URL}
     restart: unless-stopped
     depends_on: [api]
+
+  # Every night: the whole database to deploy/backups, checked readable, kept
+  # BACKUP_KEEP_DAYS days. Copy that folder off this machine (GO-LIVE.md).
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_AT: ${BACKUP_AT:-02:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      TZ: Africa/Kampala
+    volumes:
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["bash", "/backup.sh"]
 
   caddy:
     image: caddy:2

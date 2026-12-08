@@ -25,7 +25,7 @@ def migration_order():
     """
     runner = (pathlib.Path(__file__).parent.parent / "db" / "migrate.sh").read_text(
         encoding="utf-8")
-    return re.findall(r"^\s{2}(\d{3}_\w+\.sql)", runner, re.M)
+    return re.findall(r"^\s{2}(\d{3,4}_\w+\.sql)", runner, re.M)
 
 
 ORDER = migration_order()

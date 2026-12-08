@@ -102,6 +102,7 @@ copies it -- never an older copy.
 | `fn_gl_tank_qty` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_trial_balance` | function | `620_books_reports.sql` | 1 |
 | `fn_has_permission` | function | `020_people.sql` | 1 |
+| `fn_install_company` | function | `1000_first_company.sql` | 1 |
 | `fn_ledger_actor` | function | `650_security_hardening.sql` | 1 |
 | `fn_meter_delta` | function | `050_fuel_ledger.sql` | 1 |
 | `fn_money_account_book` | function | `630_bank_reconciliation.sql` | 1 |
