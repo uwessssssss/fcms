@@ -139,6 +139,7 @@ MIGRATIONS=(
   995_loss_value_once.sql           # the loss value found once for the range, not per row
   1000_first_company.sql            # the first company on an empty install, once, by the database owner
   1005_views_read_as_the_reader.sql  # views and the controls filter by company as their reader
+  1010_opening_balances.sql          # fuel, shop, customer and supplier balances brought in at go-live
 )
 
 ensure_ledger() {

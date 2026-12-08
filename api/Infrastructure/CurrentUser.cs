@@ -90,8 +90,8 @@ public static class RolePermissions
         ["ACCOUNTANT"] = new(StringComparer.OrdinalIgnoreCase)
         {
             "banking.record", "cashup.approve", "credit_payment.record", "exception.resolve",
-            "report.view", "shortage.approve", "shortage.write_off", "stock_count.approve",
-            "stock_count.post"
+            "opening_balance.record", "report.view", "shortage.approve", "shortage.write_off",
+            "stock_count.approve", "stock_count.post"
         },
         ["ADMIN"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -108,9 +108,10 @@ public static class RolePermissions
             "credit_customer.manage", "credit_payment.record", "credit_sale.record",
             "delivery.approve", "delivery.receive", "dip.record", "discount.authorise",
             "dry_sale.record", "dry_stock.manage", "equipment.manage", "exception.resolve",
-            "policy.configure", "price.execute", "pump_test.record", "reading.record",
-            "report.view", "session.revoke", "shift.approve", "shift.close", "shift.open",
-            "shortage.approve", "staff.manage", "stock_count.approve", "stock_count.conduct"
+            "opening_balance.record", "policy.configure", "price.execute", "pump_test.record",
+            "reading.record", "report.view", "session.revoke", "shift.approve", "shift.close",
+            "shift.open", "shortage.approve", "staff.manage", "stock_count.approve",
+            "stock_count.conduct"
         },
         ["MANAGER"] = new(StringComparer.OrdinalIgnoreCase)
         {
