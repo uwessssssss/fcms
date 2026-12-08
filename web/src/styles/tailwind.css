@@ -504,3 +504,22 @@
     min-width: 24px;
   }
 }
+
+/* A table that becomes a card per row on a phone (Dec 2026). The opening
+   balances tables pushed litres, cost and their Record button off the right
+   of a 390 px screen. Mark the table .stack-sm and give each cell a
+   data-label: below 640 px every row is a card and every cell says what it
+   is. One set of controls at every width, so nothing is drawn twice. */
+@media (max-width: 639px) {
+  table.stack-sm, table.stack-sm tbody, table.stack-sm tr, table.stack-sm td { display: block; width: 100%; }
+  table.stack-sm thead { display: none; }
+  table.stack-sm tr { padding: 0.5rem 0.75rem; }
+  table.stack-sm td { padding: 0.25rem 0; }
+  table.stack-sm td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+  table.stack-sm td input.input-field { width: 100%; }
+}

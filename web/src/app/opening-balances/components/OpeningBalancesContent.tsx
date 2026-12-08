@@ -214,7 +214,7 @@ export default function OpeningBalancesContent() {
             Litres by the opening dip, and what a litre cost. A tank that already has deliveries or sales is corrected with a{' '}
             <Link href="/stock-counts" className="underline">stock count</Link> instead.
           </p>
-          <table className="w-full text-xs">
+          <table className="w-full text-xs stack-sm">
             <thead><tr style={muted}>{['Tank', 'Product', 'Litres', 'Cost per litre', 'Value', ''].map((h) => (h ? tankSort.th(h, 'text-left p-3') : <th key="act" className="p-3" />))}</tr></thead>
             <tbody>
               {tankSort.sorted.map((t) => {
@@ -226,23 +226,23 @@ export default function OpeningBalancesContent() {
                       <Link href={`/inventory/tanks?tank=${t.tankId}`} className="underline-offset-2 hover:underline">{t.tankCode}</Link>
                       <span className="block font-normal" style={muted}>{t.siteName}</span>
                     </td>
-                    <td className="p-3">{t.productName}</td>
+                    <td className="p-3" data-label="Product">{t.productName}</td>
                     {t.litres !== null ? (
                       <>
-                        <td className="p-3 font-mono-nums">{litresFmt(t.litres)}</td>
-                        <td className="p-3 font-mono-nums">{money(t.unitCost ?? 0)}</td>
-                        <td className="p-3 font-mono-nums font-semibold">{money((t.litres) * (t.unitCost ?? 0))}</td>
+                        <td className="p-3 font-mono-nums" data-label="Litres">{litresFmt(t.litres)}</td>
+                        <td className="p-3 font-mono-nums" data-label="Cost per litre">{money(t.unitCost ?? 0)}</td>
+                        <td className="p-3 font-mono-nums font-semibold" data-label="Value">{money((t.litres) * (t.unitCost ?? 0))}</td>
                         <td className="p-3" style={muted}>As at {t.asOf}{t.recordedByName ? `, ${t.recordedByName}` : ''}</td>
                       </>
                     ) : t.hasHistory ? (
                       <td colSpan={4} className="p-3" style={muted}>Already has stock movements: correct it with a stock count.</td>
                     ) : (
                       <>
-                        <td className="p-3"><input aria-label={`Litres in ${t.tankCode}`} className="input-field w-28" inputMode="decimal"
+                        <td className="p-3" data-label="Litres"><input aria-label={`Litres in ${t.tankCode}`} className="input-field w-28" inputMode="decimal"
                                value={val(`${key}:litres`)} onChange={(e) => put(`${key}:litres`, e.target.value)} /></td>
-                        <td className="p-3"><input aria-label={`Cost per litre for ${t.tankCode}`} className="input-field w-28" inputMode="decimal"
+                        <td className="p-3" data-label="Cost per litre"><input aria-label={`Cost per litre for ${t.tankCode}`} className="input-field w-28" inputMode="decimal"
                                value={val(`${key}:cost`)} onChange={(e) => put(`${key}:cost`, e.target.value)} /></td>
-                        <td className="p-3 font-mono-nums">{l > 0 && c > 0 ? money(l * c) : '—'}</td>
+                        <td className="p-3 font-mono-nums" data-label="Value">{l > 0 && c > 0 ? money(l * c) : '—'}</td>
                         <td className="p-3">
                           <button type="button" className="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold" disabled={busy === key}
                                   onClick={() => (l > 0 && c > 0
@@ -278,7 +278,7 @@ export default function OpeningBalancesContent() {
                 How many of each are on the shelf, and what one cost. An item already sold or received here is corrected with a{' '}
                 <Link href="/stock-counts" className="underline">stock count</Link>.
               </p>
-              <table className="w-full text-xs">
+              <table className="w-full text-xs stack-sm">
                 <thead><tr style={muted}>{['Item', 'Quantity', 'Unit cost', 'Value', ''].map((h) => (h ? itemSort.th(h, 'text-left p-3') : <th key="act" className="p-3" />))}</tr></thead>
                 <tbody>
                   {itemPage.visible.map((i) => {
@@ -289,20 +289,20 @@ export default function OpeningBalancesContent() {
                         <td className="p-3 text-foreground font-semibold">{i.name} <span className="block font-normal" style={muted}>{i.sku}</span></td>
                         {i.qty !== null ? (
                           <>
-                            <td className="p-3 font-mono-nums">{litresFmt(i.qty)}</td>
-                            <td className="p-3 font-mono-nums">{money(i.unitCost ?? 0)}</td>
-                            <td className="p-3 font-mono-nums font-semibold">{money(i.qty * (i.unitCost ?? 0))}</td>
+                            <td className="p-3 font-mono-nums" data-label="Quantity">{litresFmt(i.qty)}</td>
+                            <td className="p-3 font-mono-nums" data-label="Unit cost">{money(i.unitCost ?? 0)}</td>
+                            <td className="p-3 font-mono-nums font-semibold" data-label="Value">{money(i.qty * (i.unitCost ?? 0))}</td>
                             <td className="p-3" style={muted}>As at {i.asOf}</td>
                           </>
                         ) : i.hasHistory ? (
                           <td colSpan={4} className="p-3" style={muted}>Already moved here: correct it with a stock count.</td>
                         ) : (
                           <>
-                            <td className="p-3"><input aria-label={`Quantity of ${i.name}`} className="input-field w-24" inputMode="decimal"
+                            <td className="p-3" data-label="Quantity"><input aria-label={`Quantity of ${i.name}`} className="input-field w-24" inputMode="decimal"
                                    value={val(`${key}:qty`)} onChange={(e) => put(`${key}:qty`, e.target.value)} /></td>
-                            <td className="p-3"><input aria-label={`Unit cost of ${i.name}`} className="input-field w-28" inputMode="decimal"
+                            <td className="p-3" data-label="Unit cost"><input aria-label={`Unit cost of ${i.name}`} className="input-field w-28" inputMode="decimal"
                                    value={val(`${key}:cost`)} onChange={(e) => put(`${key}:cost`, e.target.value)} /></td>
-                            <td className="p-3 font-mono-nums">{q > 0 && c > 0 ? money(q * c) : '—'}</td>
+                            <td className="p-3 font-mono-nums" data-label="Value">{q > 0 && c > 0 ? money(q * c) : '—'}</td>
                             <td className="p-3">
                               <button type="button" className="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold" disabled={busy === key}
                                       onClick={() => (q > 0 && c > 0
@@ -337,7 +337,7 @@ export default function OpeningBalancesContent() {
             What each customer owed, from the old system&apos;s debtors list. A customer who paid ahead is entered below zero.
             The figure must be dated before the customer&apos;s first sale or payment in FCMS.
           </p>
-          <table className="w-full text-xs">
+          <table className="w-full text-xs stack-sm">
             <thead><tr style={muted}>{['Customer', 'Opening', 'Reference', ''].map((h) => (h ? custSort.th(h, 'text-left p-3') : <th key="act" className="p-3" />))}</tr></thead>
             <tbody>
               {custPage.visible.map((c) => {
@@ -348,16 +348,16 @@ export default function OpeningBalancesContent() {
                   <tr key={c.partyId} className="border-t" style={{ borderColor: 'var(--border)' }} data-opening-customer={c.code}
                       {...rowOpen(() => setOpen(o), `${c.name}: open the opening balance`)}>
                     <td className="p-3 text-foreground font-semibold">{c.name} <span className="block font-normal" style={muted}>{c.siteName}</span></td>
-                    <td className="p-3 font-mono-nums font-semibold">{money(o.amount)}{o.amount < 0 ? ' paid ahead' : ''}</td>
-                    <td className="p-3">{o.reference}</td>
+                    <td className="p-3 font-mono-nums font-semibold" data-label="Opening">{money(o.amount)}{o.amount < 0 ? ' paid ahead' : ''}</td>
+                    <td className="p-3" data-label="Reference">{o.reference}</td>
                     <td className="p-3" style={muted}>As at {o.asOf}</td>
                   </tr>
                 ) : (
                   <tr key={c.partyId} className="border-t align-top" style={{ borderColor: 'var(--border)' }} data-opening-customer={c.code}>
                     <td className="p-3 text-foreground font-semibold">{c.name} <span className="block font-normal" style={muted}>{c.siteName}</span></td>
-                    <td className="p-3"><input aria-label={`Opening for ${c.name}`} className="input-field w-32" inputMode="decimal"
+                    <td className="p-3" data-label="Owed (below zero if paid ahead)"><input aria-label={`Opening for ${c.name}`} className="input-field w-32" inputMode="decimal"
                            value={val(`${key}:amount`)} onChange={(e) => put(`${key}:amount`, e.target.value)} /></td>
-                    <td className="p-3"><input aria-label={`Reference for ${c.name}`} className="input-field w-44" placeholder="Debtors list, 30 Nov"
+                    <td className="p-3" data-label="Where the figure comes from"><input aria-label={`Reference for ${c.name}`} className="input-field w-44" placeholder="Debtors list, 30 Nov"
                            value={val(`${key}:ref`)} onChange={(e) => put(`${key}:ref`, e.target.value)} /></td>
                     <td className="p-3">
                       <button type="button" className="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold" disabled={busy === key}
@@ -387,17 +387,17 @@ export default function OpeningBalancesContent() {
         <div className="space-y-3" data-opening-suppliers>
           <div className="rounded-xl border overflow-x-auto" style={card}>
             <p className="text-xs p-3" style={muted}>What the company owed each supplier, by the station that owes it. Paid ahead is entered below zero.</p>
-            <table className="w-full text-xs">
+            <table className="w-full text-xs stack-sm">
               <thead><tr style={muted}>{['Supplier', 'Station', 'Opening', 'Reference', 'As at'].map((h) => <th key={h} className="text-left p-3">{h}</th>)}</tr></thead>
               <tbody>
                 {supOpenings.map((a) => (
                   <tr key={a.id} className="border-t" style={{ borderColor: 'var(--border)' }}
                       {...rowOpen(() => setOpen(a), `${a.partyName}: open the opening balance`)}>
                     <td className="p-3 text-foreground font-semibold">{a.partyName}</td>
-                    <td className="p-3">{a.siteName}</td>
-                    <td className="p-3 font-mono-nums font-semibold">{money(a.amount)}{a.amount < 0 ? ' paid ahead' : ''}</td>
-                    <td className="p-3">{a.reference}</td>
-                    <td className="p-3">{a.asOf}</td>
+                    <td className="p-3" data-label="Station">{a.siteName}</td>
+                    <td className="p-3 font-mono-nums font-semibold" data-label="Opening">{money(a.amount)}{a.amount < 0 ? ' paid ahead' : ''}</td>
+                    <td className="p-3" data-label="Reference">{a.reference}</td>
+                    <td className="p-3" data-label="As at">{a.asOf}</td>
                   </tr>
                 ))}
                 {supOpenings.length === 0 && (
