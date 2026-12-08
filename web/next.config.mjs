@@ -6,11 +6,10 @@ const nextConfig = {
   poweredByHeader: false,
   distDir: process.env.DIST_DIR || '.next',
 
-  // STILL ON, deliberately for now: a production build does not fail on a type
-  // error. tools/ type-checks every change, but turning this off is the real
-  // guard -- do it once `npx tsc --noEmit` is clean on your machine.
+  // A type error stops the build. CI's `npx tsc --noEmit` is clean, so this
+  // only refuses what that step would refuse, on any machine that builds.
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
 
   eslint: {

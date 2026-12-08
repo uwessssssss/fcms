@@ -32,8 +32,7 @@ interface DailySummary {
   short: number;
 }
 
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-
+// ─── Data ─────────────────────────────────────────────────────────────────────
 /**
  * A day's trading, from GET /api/statements/daily-summary
  *

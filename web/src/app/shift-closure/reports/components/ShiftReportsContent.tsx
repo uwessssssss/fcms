@@ -43,8 +43,7 @@ interface ShiftRecord {
   grades: GradeFigure[];
 }
 
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-
+// ─── Data ─────────────────────────────────────────────────────────────────────
 // Served by the statements registry: GET /api/statements/shift-log
 //
 // This screen's content is a statement the server already produces --

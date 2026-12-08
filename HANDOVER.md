@@ -10,19 +10,15 @@ distrust. The last of those is the most useful section.
 
 | | |
 |---|---|
-| Database | PostgreSQL 16, **81 migrations**, **105 integrity tests**, **19 attacks that must fail** (db/test/security.sql), **every closed shift recomputed from its readings** (tools/audit/shift_math.sql, 28 rules) |
-| API | .NET 8 + Dapper, **111 endpoints**, **22 statements** |
-| Web | Next.js, **21 screens**, dark operations console |
-| Checks | **12 static checkers** plus a TypeScript compile, one command |
+| Database | PostgreSQL 16, **101 migrations**, **101 integrity tests** plus 15 more test files in `db/test` (security: attacks that must fail; concurrency; rounding; dates; the books), **every closed shift recomputed from its readings** (`tools/audit/shift_math.sql`) |
+| API | .NET 8 + Dapper, **161 endpoints**, a statements engine |
+| Web | Next.js 15, **31 pages**, light by default with a dark mode, every screen on the real API |
+| Checks | `verify.sh` (static), `tools/runtime` (client logic), the database tests, and CI's browser run: **343 checks**, every screen for every role at desktop and phone width, values against the database, a whole shift closed through the screens |
 
-```bash
-cd db  && ./migrate.sh test     # expect 101 | 0 | 101
-./verify.sh                     # 16 static checks
-tools/runtime/run.sh            # executed checks (after npm install in web/)
-cd api && dotnet build --no-incremental && dotnet run
-cd web && npm install && npm run dev
-./verify.sh                      # everything above, in one pass
-```
+CI (`.github/workflows/ci.yml`) runs all of it on every push, including
+`dotnet build`, `npx tsc --noEmit` and a 90-day simulated trading history. **A
+change is finished when CI is green.** How to run it on a machine is in
+`START-HERE.md`; how to go live is in `GO-LIVE.md`.
 
 ---
 
@@ -46,9 +42,8 @@ regardless of which client writes:
   a superuser, which is the mistake that made an earlier version of those tests
   meaningless.
 
-89 tests assert these. The ones added with migrations 320-460 have NOT yet
-been run against a real database - the first run on your machine is the
-first time they execute. Treat any failure there as information, not noise.
+The integrity tests assert these, and CI runs them against a fresh database on
+every push.
 
 **The statements engine.** 22 statements — mobile money by till, shortages and
 recoveries, dip register, daily loss and gain, stock adjustments, meter drift,
@@ -63,28 +58,21 @@ lived here and both flattered the numbers — see `docs/MARGIN.md`.
 
 ---
 
-## What is half-finished
+## What is not there yet
 
-**The frontend is on mock data.** All 21 screens render and are styled. They do
-not yet call the API. Each one carries a comment naming the endpoint it wants:
+**Real use.** Every figure so far is simulated. No real shift has been closed
+on FCMS. `GO-LIVE.md` is the procedure for the first station: run it alongside
+the old records and compare daily before trusting it.
 
-| Endpoint | State |
-|---|---|
-| `GET /api/v1/dashboard/overview` | **built**, serving real data |
-| `GET /api/v1/sites/:id/operations` | pending |
-| `GET /api/v1/analytics/revenue` | pending |
-| `GET /api/v1/analytics/fuel` | pending |
-| `GET /api/v1/sites/:id/analytics/by-shift` | live -- sales per shift (no honest hourly figure exists) |
-| `GET /api/v1/reports/performance` | pending |
-| `POST /api/v1/reports/export` | pending |
-| `POST /api/v1/auth/login` | pending — `/api/auth/login` exists, wire the path |
+**Tax.** VAT and excise are not split out; EFRIS and URA filing stay outside
+FCMS (docs/BOOKS.md).
 
-**106 endpoints have no caller.** That is not dead code; it is the older screens'
-worth of functionality waiting to be reconnected. `check_contract.py` prints the
-count every run.
+**65 endpoints have no screen calling them** (`check_contract.py` lists them
+each run). Some are older screens' functionality; some are dead. Each needs a
+decision before it is removed.
 
-**Two things the design assumes that this station cannot produce**, and they
-return honest nulls rather than plausible numbers:
+**Two things the design assumes that a manual station cannot produce**, and
+they return honest nulls rather than plausible numbers:
 
 - **Pump status.** Active/idle/fault/offline needs a forecourt controller. Here
   a nozzle is *active* when rostered on an open shift, *idle* otherwise.
@@ -95,31 +83,17 @@ return honest nulls rather than plausible numbers:
 
 ## What to distrust
 
-**The checkers are not a compiler.** Twelve of them exist because there was no
-compiler for the frontend and there is still none for the C#. They caught real
-faults — sixteen wrong column names in the statements alone — but each one is a
-regex with a blind spot, and several produced false positives before they
-produced findings.
+**The static checkers are not a compiler.** They are regexes with blind spots;
+several produced false positives before they produced findings. The compilers
+are in CI: `dotnet build` and `npx tsc --noEmit`, both gates.
 
-**Three were retired**, deliberately: the palette rule, the raw-colour rule and
-the JSX tag-balance rule. They encoded the previous frontend's conventions. The
-adopted one keeps colours in component-local tables and nests JSX in ways a line
-counter cannot follow. **A check the code deliberately does not satisfy fails
-every run, and a suite that always fails is one nobody reads.**
+**A green run proves what the tests look at.** Exports are built in the browser;
+CI checks they download and agree with the screen, but no one has opened one in
+the accounting package yet.
 
-**The offline TypeScript compile is advisory, not a gate.** It reports 12
-errors that are its own shim's limits — `next/dynamic` returning a module
-namespace, `React` as a value. The real check is `npm install && npx tsc
---noEmit` where the packages resolve. **Run it before trusting a build.**
-
-**The C# has never been compiled here.** No .NET SDK in the environment it was
-written in. `check_seams.py` and `check_arity.py` approximate a compiler and
-have caught missing `using` directives, argument-count mismatches and duplicate
-anonymous-object keys — but `dotnet build` is the only real answer.
-
-**The calibration charts in the seed are straight lines.** This no longer
-matters for trading, because dips are entered in **litres** and nothing converts
-through a chart. They are kept only for a station that records stick readings.
+**The calibration charts in the seed are straight lines.** Dips are entered in
+**litres**, so nothing converts through a chart; real charts matter only for a
+station that records stick readings.
 
 ---
 
@@ -163,16 +137,6 @@ reasonable.** That is the class worth the most suspicion.
 
 ---
 
-## If you change one thing, change this
-
-Wire a screen to its endpoint and delete its mock array. Start with site
-operations — the endpoint shape is already declared in the component, the data
-exists, and it is the screen a supervisor opens most.
-
-When you do, collect that screen's interfaces into `web/src/types/api.ts`. The
-C#-to-TypeScript drift checker resumes the moment that file exists, and it
-catches renamed fields and nullability mismatches before they reach a build.
-
 ## Policy settings stored but not enforced (decisions needed)
 
 Found by checking every setting against the code that should read it. These
@@ -210,9 +174,9 @@ is a one-line change in 460 - the decision is yours.
 | The **cap** (default UGX 500,000, Administration → policy) is on the most cash an attendant **carried**: their largest drop (what they walked to the safe with) or the cash at close (carried since the last drop). Over it raises a WARN, CASH_HELD_OVER_CAP. Read from the record, not estimated | 580, 590 | set the cap, or 0 to turn it off |
 | A stock variance within **dipstick noise** (default 10 L) is not raised, whatever its percentage — 0.5% of a quiet 400 L night is 2 L, finer than a stick reads | 590 | Administration → policy |
 | **Agreed customer prices**: a credit customer may be billed a fixed price or the pump price ± a margin, set by a manager or head office, never edited or backdated. The attendant still answers for the pump value; the close settles the difference as a PRICE_AGREEMENT line. Below the pump it counts with discounts on the profit statement; a premium above it reduces them | 600, `CustomerPriceService.cs`, `CustomerPricesModal.tsx` | — |
-| The **dev server** (`deploy/`) runs demo data only, with every operator on one password and no forced change | `deploy/` | never point it at real data |
+| `deploy/` runs either the **demo** (simulated data, one shared password, no forced change) or **production** (an empty company, real passwords, nightly backups): `deploy/README.md` | `deploy/` | never put real data in the demo |
 | **The books**: a double-entry ledger posted by the operations themselves, in the same transaction; balanced, never edited (reversed instead), written only by its own functions. A shift posts when declared. Stock at moving average from the ledger, brought to the dip at every close. Every rule is in `docs/BOOKS.md` | 610, 620, `BooksService.cs`, `/books` | — |
 | **Bank and mobile money against their statements**: CSV import (deduplicated), automatic matching (bank 1:1 within 5 days; MoMo by shift window, then by day), manual match only when both sides sum equal, charges posted from the statement line. Reconciled = nothing unmatched on the statement and no book item older than 5 days. MoMo withdrawals recorded as transfers, fee to 6100 | 630, `MoneyAccountService.cs`, Books → Bank & mobile money | — |
 | **Year end**: refused until the year's months are closed; one 31 December journal empties income and expense into 3100 per site; closes once. The P&L reads trading entries only so a closed year still shows its profit | 640, `BooksService.cs` | — |
 | **Security audit, Nov 2026** (docs/AUDIT-2026-11.md): the ledger's definer functions check company and role themselves; the actor is always the signed-in user; journals cannot name another company's records; the app cannot call the posting machinery; statements and transfers are append-only; company bank accounts belong to head office, station accounts to their station; wallets reconcile by shift window before amount | 650, 660, 670, `db/test/security.sql` | — |
-| Type errors do not stop a production build of the web app (`ignoreBuildErrors`) | `web/next.config.mjs` | turn it off once `npx tsc --noEmit` is clean on your machine |
+| Type errors stop the production build of the web app, as `npx tsc --noEmit` does in CI | `web/next.config.mjs` | — |

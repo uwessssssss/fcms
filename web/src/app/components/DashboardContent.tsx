@@ -20,7 +20,7 @@ import dynamic from 'next/dynamic';
 const RevenueAreaChart = dynamic(() => import('./RevenueAreaChart'), { ssr: false });
 const FuelGradeBarChart = dynamic(() => import('./FuelGradeBarChart'), { ssr: false });
 
-// --- Mock Data ---
+// --- Data ---
 // Backend: GET /api/v1/dashboard/overview — returns aggregated cross-site metrics
 
 interface Site {
