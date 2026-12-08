@@ -809,6 +809,67 @@ try {
       && /head office or an accountant/.test(await sup.page.locator('main').innerText()));
     await sup.ctx.close();
   }
+
+  // ---- 9. every export downloads a CSV that is whole and agrees -----------------------
+  {
+    // Quoted cells may hold commas, quotes and line breaks (lib/csv.ts).
+    const parseCsv = (text) => {
+      const rows = []; let row = [], cell = '', q = false;
+      text = text.replace(/^\ufeff/, '');
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (q) {
+          if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+          else if (ch === '"') q = false;
+          else cell += ch;
+        } else if (ch === '"') q = true;
+        else if (ch === ',') { row.push(cell); cell = ''; }
+        else if (ch === '\r' && text[i + 1] === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+        else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else cell += ch;
+      }
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    };
+    const exportOf = async (page) => {
+      const btn = page.getByRole('button', { name: /^\s*Export/ }).first();
+      if (!(await btn.count())) return null;
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), btn.click()]);
+      const file = await dl.path();
+      return { name: dl.suggestedFilename(), rows: parseCsv(fs.readFileSync(file, 'utf8')) };
+    };
+    const { ctx, page } = await signIn('HO01', '10.70.0.11');
+    for (const route of ['/', '/site-operations-detail', '/reports', '/full-reports', '/shift-closure/reports', '/expenses']) {
+      await go(page, route);
+      const x = await exportOf(page).catch((e) => ({ error: String(e).slice(0, 120) }));
+      if (!x) { check(`export ${route}: the screen offers an export`, false); continue; }
+      if (x.error) { check(`export ${route}: a file downloads`, false, x.error); continue; }
+      const [head, ...data] = x.rows;
+      const ragged = data.filter((r) => r.length !== head.length).length;
+      const broken = data.flat().filter((c) => /^(NaN|undefined|null|Invalid Date)$|\[object Object\]/.test(c)).length;
+      check(`export ${route}: ${x.name} has rows, every row as wide as its header, no broken cells`,
+        /\.csv$/.test(x.name) && data.length > 0 && ragged === 0 && broken === 0,
+        `${data.length} rows, ${head.length} columns, ${ragged} ragged, ${broken} broken`);
+    }
+
+    // The expenses export, for a period chosen on the screen, totals what the database holds.
+    const [lo, hi] = sql(`SELECT max(business_date) - 30, max(business_date) FROM expense`).split('|');
+    await go(page, '/expenses');
+    await page.getByLabel('From', { exact: true }).fill(lo);
+    await page.getByLabel('To', { exact: true }).fill(hi);
+    await settle(page);
+    const x = await exportOf(page).catch(() => null);
+    if (x) {
+      const [head, ...data] = x.rows;
+      const col = head.findIndex((h) => h.startsWith('Amount'));
+      const total = data.reduce((t, r) => t + Number(r[col]), 0);
+      const db = Number(sql(`SELECT COALESCE(SUM(amount), 0) FROM expense WHERE business_date BETWEEN '${lo}' AND '${hi}'`));
+      const n = Number(sql(`SELECT count(*) FROM expense WHERE business_date BETWEEN '${lo}' AND '${hi}'`));
+      check('export /expenses: the file totals the database for the chosen period', Math.abs(total - db) < 0.01 && data.length === n,
+        `file ${total} in ${data.length} rows, database ${db} in ${n} rows (${lo} to ${hi})`);
+    } else check('export /expenses: the period\'s file downloads', false);
+    await ctx.close();
+  }
 } finally {
   await browser.close();
 }

@@ -98,9 +98,13 @@ they return honest nulls rather than plausible numbers:
 several produced false positives before they produced findings. The compilers
 are in CI: `dotnet build` and `npx tsc --noEmit`, both gates.
 
-**A green run proves what the tests look at.** Exports are built in the browser;
-CI checks they download and agree with the screen, but no one has opened one in
-the accounting package yet.
+**A green run proves what the tests look at.** Exports are built in the browser.
+CI downloads all six (overview, site operations, reports, full reports, shift
+reports, expenses) and checks each has rows, a steady column count and no
+broken cells; the expenses file, for a period chosen on the screen, must
+total the database. The other five are not compared figure by figure, and no
+one has opened an export in the accounting package yet. (Until December this
+paragraph claimed CI checked exports; no test did.)
 
 **The opening-balance rules live where the screens call** (`fn_record_opening_*`,
 1010): a cost above zero, a tank or item with no history, one opening per
