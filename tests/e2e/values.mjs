@@ -83,7 +83,10 @@ await settle();
                            SELECT COALESCE((SELECT product_litres FROM d WHERE tank_id = '${t.id}'), fn_book_stock('${t.id}'))`));
     check('truth', 'Tanks', `${t.code}: litres are the database's (last dip, else book)`, near(t.currentLitres, db, 0.01), `${t.currentLitres} vs ${db}`);
     check('logic', 'Tanks', `${t.code}: fill % = litres / capacity`, near(t.fillPct, Math.round((t.currentLitres / t.capacityLitres) * 1000) / 10, 0.051), `${t.fillPct}%`);
-    await shows('Tanks', `${t.code} shows its litres`, `${(t.currentLitres / 1000).toFixed(1)}k / ${(t.capacityLitres / 1000).toFixed(0)}k L`);
+    // To the litre, as lib/format writes it (en-GB, whole litres): it was
+    // checked rounded to 0.1k, which hid any figure off by up to 50 L.
+    const L = (n) => `${Math.round(n).toLocaleString('en-GB')} L`;
+    await shows('Tanks', `${t.code} shows its litres`, `${L(t.currentLitres)} of ${L(t.capacityLitres)}`);
   }
 }
 
