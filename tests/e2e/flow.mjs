@@ -215,6 +215,11 @@ r = await adm.post('/api/v1/organisation/companies', {
 });
 check('a currency FCMS does not keep books in is refused', r.status === 422 && r.code === 'CURRENCY_NOT_SUPPORTED', `${r.status} ${r.code ?? ''}`);
 
+// The Kenyan company was only for this test. Switched off, the server holds
+// one company again: since 1020, a second active one makes the sign-in screen
+// ask every later script for a company code (as it should for real clients).
+if (ke?.id) sql(`UPDATE tenant SET is_active = false WHERE id = '${ke.id}'`);
+
 fs.mkdirSync('out', { recursive: true });
 fs.writeFileSync('out/FLOW.json', JSON.stringify(results, null, 2));
 const failed = results.filter((x) => !x.ok).length;

@@ -32,7 +32,8 @@ const MONEY = ['/', '/site-operations-detail', '/payments', '/expenses', '/credi
   '/books', '/losses', '/management-reports', '/full-reports', '/reports', '/shift-closure/reports'];
 
 // The demo company only: the flow test may have created others.
-const demo = sql(`SELECT t.id FROM tenant t JOIN staff s ON s.tenant_id = t.id WHERE s.employee_no = 'HO01' LIMIT 1`);
+// The demo company: active, and the first made (another company may also have an HO01).
+const demo = sql(`SELECT t.id FROM tenant t JOIN staff s ON s.tenant_id = t.id WHERE s.employee_no = 'HO01' AND t.is_active ORDER BY t.created_at LIMIT 1`);
 const was = sql(`SELECT base_currency FROM tenant WHERE id = '${demo}'`);
 sql(`UPDATE tenant SET base_currency = 'KES' WHERE id = '${demo}'`);
 const browser = await chromium.launch();
