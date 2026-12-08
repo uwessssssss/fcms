@@ -6,6 +6,8 @@ real shift. This is the procedure for the first station: set it up, run it
 switch only when the sign-off below holds. Do one station first, then the
 rest.
 
+A second or later client on the same server starts with ONBOARDING.md.
+
 Who does what:
 
 - **The administrator** (`SYSADMIN`) installs and adds stations.

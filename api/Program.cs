@@ -127,10 +127,15 @@ if (args.Length == 2 && args[0] == "--hash")
     return;
 }
 
-if (args.Length == 3 && args[0] == "--set-password")
+// --set-password <who> <password>                 a server with one company
+// --set-password <company code> <who> <password>  any server (1020): HO01 is
+//     in every company, so on a shared server the company must be named, and
+//     'ALL' means every operator of that one company.
+if ((args.Length == 3 || args.Length == 4) && args[0] == "--set-password")
 {
-    var who = args[1];
-    var hash = BCrypt.Net.BCrypt.HashPassword(args[2], 12);
+    var company = args.Length == 4 ? args[1] : null;
+    var who = args[^2];
+    var hash = BCrypt.Net.BCrypt.HashPassword(args[^1], 12);
 
     var cs = Environment.GetEnvironmentVariable("FCMS_DB");
     if (string.IsNullOrWhiteSpace(cs))
@@ -146,7 +151,15 @@ if (args.Length == 3 && args[0] == "--set-password")
     // no tenant context - nobody has signed in yet - so RLS hides every staff
     // row and a direct statement silently matches nothing.
     await using var cmd = setup.CreateCommand();
-    cmd.CommandText = "SELECT fn_set_password($1, $2)";
+    if (company is null)
+    {
+        cmd.CommandText = "SELECT fn_set_password($1, $2)";
+    }
+    else
+    {
+        cmd.CommandText = "SELECT fn_set_password($1, $2, $3)";
+        cmd.Parameters.AddWithValue(company);
+    }
     cmd.Parameters.AddWithValue(who);
     cmd.Parameters.AddWithValue(hash);
 
@@ -172,7 +185,7 @@ if (args.Length == 3 && args[0] == "--set-password")
 
     var n = Convert.ToInt32(await cmd.ExecuteScalarAsync());
     Console.WriteLine(n == 0
-        ? $"  No active operator matched '{who}'. Attendants have no sign-in, by design."
+        ? $"  No active operator matched '{who}'{(company is null ? "" : $" in {company}")}. Attendants have no sign-in, by design."
         : $"  Password set for {n} operator(s). They will be asked to change it at first login.");
     return;
 }

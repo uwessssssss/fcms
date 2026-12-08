@@ -10,8 +10,8 @@ distrust. The last of those is the most useful section.
 
 | | |
 |---|---|
-| Database | PostgreSQL 16, **104 migrations**, **101 integrity tests** plus 16 more test files in `db/test` (security: attacks that must fail; concurrency; rounding; dates; the books), **every closed shift recomputed from its readings** (`tools/audit/shift_math.sql`) |
-| API | .NET 8 + Dapper, **167 endpoints**, a statements engine |
+| Database | PostgreSQL 16, **105 migrations**, **101 integrity tests** plus 17 more test files in `db/test` (security: attacks that must fail; concurrency; rounding; dates; the books), **every closed shift recomputed from its readings** (`tools/audit/shift_math.sql`) |
+| API | .NET 8 + Dapper, **170 endpoints**, a statements engine |
 | Web | Next.js 15, **32 pages**, light by default with a dark mode, every screen on the real API |
 | Checks | `verify.sh` (static), `tools/runtime` (client logic), the database tests, and CI's browser run: **343 checks**, every screen for every role at desktop and phone width, values against the database, a whole shift closed through the screens |
 
@@ -44,6 +44,13 @@ regardless of which client writes:
 
 The integrity tests assert these, and CI runs them against a fresh database on
 every push.
+
+**Onboarding a client company** (ONBOARDING.md): the administrator creates
+it and gives its head office a first password from the Companies screen;
+that person signs in with the company's code and gives each of their people a
+temporary password from Users. Nothing sends email: the Users screen used to
+promise an emailed password that never came. Proved end to end in CI with two
+companies that both have an `HO01`.
 
 **Installing, backing up, restoring, starting.** `deploy/` installs an empty
 company (`FCMS_MODE=production`), backs up every night and restores onto the
@@ -111,11 +118,13 @@ paragraph claimed CI checked exports; no test did.)
 account dated before its first entry. The seeds and tests insert opening
 movements directly and are not held to them; nor is anyone writing SQL by hand.
 
-**`fn_set_password` (the command line's `--set-password`) finds a person by
-employee number across every company.** With two companies each having an
-`HO01`, resetting one resets both. It is an operator's tool on the server, not
-a screen; give each company's people distinct numbers, or fix it to take a
-company, before hosting a second company.
+**Several companies on one server** (1020). Each company has a sign-in
+code, and the sign-in screen asks for it only while the server holds more
+than one active company. Before this, a second company's `HO01` made sign-in
+return two people and throw, so neither company could sign in. The command
+line's `--set-password` takes the company code, and its `ALL` stays inside
+one company. All companies share one database, so a restore rolls back every
+client; ONBOARDING.md says what that means.
 
 **The calibration charts in the seed are straight lines.** Dips are entered in
 **litres**, so nothing converts through a chart; real charts matter only for a

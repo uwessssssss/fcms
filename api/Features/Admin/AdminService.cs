@@ -168,6 +168,13 @@ public sealed class AuditRow
     public string? IpAddress { get; set; }
 }
 
+public sealed class TemporaryPasswordIssued
+{
+    public string EmployeeNo { get; set; } = "";
+    /// <summary>Shown once; only its hash is kept.</summary>
+    public string Password { get; set; } = "";
+}
+
 public sealed class AdminService
 {
     private readonly IUnitOfWork _uow;
@@ -335,6 +342,24 @@ public sealed class AdminService
             """,
             new { id, actor = _user.StaffId },
             transaction: _uow.Transaction, cancellationToken: ct));
+    }
+
+    /// <summary>
+    /// (1020) A temporary password for someone this person could appoint,
+    /// shown once to hand over. Nothing sends email: the people screen
+    /// promised one that never came, and every new supervisor needed a shell
+    /// on the server. The database decides who may (fn_issue_temporary_password).
+    /// </summary>
+    public async Task<TemporaryPasswordIssued> TemporaryPasswordAsync(Guid id, CancellationToken ct)
+    {
+        Require("staff.manage");
+        var password = TemporaryPassword.Make();
+        var conn = await _uow.ConnectionAsync(ct);
+        var employeeNo = await conn.ExecuteScalarAsync<string>(new CommandDefinition(
+            "SELECT fn_issue_temporary_password(@id, @hash)",
+            new { id, hash = TemporaryPassword.Hash(password) },
+            transaction: _uow.Transaction, cancellationToken: ct));
+        return new TemporaryPasswordIssued { EmployeeNo = employeeNo ?? "", Password = password };
     }
 
     public async Task UnlockAsync(Guid id, CancellationToken ct)
@@ -987,6 +1012,9 @@ public static class AdminEndpoints
             await s.RevokeAccessAsync(id, ct);
             return Results.Ok(new { revoked = true });
         });
+        g.MapPost("/staff/{id:guid}/temporary-password", async (Guid id, AdminService s,
+                                                                CancellationToken ct) =>
+            Results.Ok(await s.TemporaryPasswordAsync(id, ct)));
         g.MapPost("/staff/{id:guid}/unlock", async (Guid id, AdminService s,
                                                     CancellationToken ct) =>
         {

@@ -3,7 +3,7 @@
 import { FormProblem } from '@/components/ui/Issues';
 import React, { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
-import type { CompanyRow } from '@/types/api';
+import type { CompanyRow, FirstPassword } from '@/types/api';
 import { useToast } from '@/components/ui/Toast';
 import Modal from '@/components/ui/Modal';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -115,6 +115,17 @@ export default function CompaniesContent() {
   // has a STATION or a DEPOT it has no pumps, no shifts and no takings -- the
   // company exists and can do nothing. This was the missing step.
   const [siteFor, setSiteFor] = useState<CompanyRow | null>(null);
+  // (1020) What the client's head office needs to get in, shown once.
+  const [firstPw, setFirstPw] = useState<{ company: string; employeeNo: string; fullName: string; signInCode: string; password: string } | null>(null);
+  const giveFirstPassword = async (c: CompanyRow) => {
+    try {
+      const r = await api.post<FirstPassword>(
+        `/api/v1/organisation/companies/${c.id}/first-password`, {});
+      setFirstPw({ company: c.name, ...r });
+    } catch (e) {
+      showToast((e as ApiError).message, 'error');
+    }
+  };
   const [siteForm, setSiteForm] = useState({
     code: '', name: '', kind: 'STATION', address: '', dayStartsAt: '06:00', revenueTarget: '',
   });
@@ -186,7 +197,7 @@ export default function CompaniesContent() {
         headOfficeAddress: form.headOfficeAddress.trim() || null,
       }, { idempotencyKey: `company-${form.name.trim().toLowerCase()}-${form.headOfficeEmployeeNo.trim().toUpperCase()}` });
 
-      showToast(`${form.name.trim()} created`, 'success');
+      showToast(`${form.name.trim()} created. Next: give its head office a first password from its card`, 'success');
       setShowModal(false);
       setForm(EMPTY);
       load();
@@ -297,6 +308,11 @@ export default function CompaniesContent() {
               </div>
 
               <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+                {/* (1020) Given to the client: on a server with several
+                    companies, their people type it at sign-in. */}
+                <p className="text-xs mb-1" style={{ color: 'var(--muted-foreground)' }} data-sign-in-code={c.signInCode}>
+                  Sign-in code: <span className="font-mono-nums font-semibold" style={{ color: 'var(--foreground)' }}>{c.signInCode}</span>
+                </p>
                 {c.headOfficeName ? (
                   <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
                     Head office: <span style={{ color: 'var(--foreground)' }}>{c.headOfficeName}</span>
@@ -325,11 +341,40 @@ export default function CompaniesContent() {
                 >
                   Add a station or depot
                 </button>
+                <button
+                  onClick={() => void giveFirstPassword(c)}
+                  data-first-password
+                  className="mt-2 w-full py-2 rounded-lg text-xs font-semibold border"
+                  style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                >
+                  Give head office a first password
+                </button>
               </div>
             </div>
           ))}
         </div>
       )}
+
+      <Modal isOpen={!!firstPw} onClose={() => setFirstPw(null)} title="Head office sign-in" size="sm">
+        {firstPw && (
+          <div className="space-y-3" data-first-password-shown>
+            <p className="text-sm text-foreground">{firstPw.company}: {firstPw.fullName}</p>
+            <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              <dt style={{ color: 'var(--muted-foreground)' }}>Company code</dt><dd className="font-mono-nums font-semibold text-foreground">{firstPw.signInCode}</dd>
+              <dt style={{ color: 'var(--muted-foreground)' }}>Employee number</dt><dd className="font-mono-nums font-semibold text-foreground">{firstPw.employeeNo}</dd>
+              <dt style={{ color: 'var(--muted-foreground)' }}>Password</dt><dd className="font-mono-nums font-semibold text-foreground select-all">{firstPw.password}</dd>
+            </dl>
+            <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+              Shown once: FCMS keeps only a scrambled copy. Hand these over in person or read them out.
+              They choose their own password at first sign-in, then add their own people on the Users screen.
+              The company code is asked for only while this server holds more than one company.
+            </p>
+            <div className="flex justify-end">
+              <button type="button" className="btn-primary px-3 py-2 rounded-lg text-sm font-semibold" onClick={() => setFirstPw(null)}>Done</button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         isOpen={siteFor !== null}

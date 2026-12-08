@@ -3,7 +3,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import { setCurrency, cur } from '@/lib/currency';
 import { api, ApiError, setSignedIn } from '@/lib/api';
 import { isCompanyWide } from '@/lib/roles';
-import type { LoginResponse } from '@/types/api';
+import type { LoginResponse, SignInOptions } from '@/types/api';
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import AppLogo from '@/components/ui/AppLogo';
@@ -14,6 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 // Backend: POST /api/v1/auth/login — returns { token, user: { role, siteId?, name } }
 
 interface LoginFormData {
+  company: string;
   email: string;
   password: string;
   rememberMe: boolean;
@@ -50,8 +51,22 @@ export default function LoginContent() {
   const { login } = useAuth();
 
   const { register, handleSubmit, setValue, formState: { errors } } = useForm<LoginFormData>({
-    defaultValues: { email: '', password: '', rememberMe: false },
+    defaultValues: { company: '', email: '', password: '', rememberMe: false },
   });
+
+  // (1020) A server holding several companies asks which one: an employee
+  // number such as HO01 is only unique within a company. The code is
+  // remembered on this device, so a supervisor types it once.
+  const [askCompany, setAskCompany] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('fcms_company');
+      if (saved) setValue('company', saved);
+    } catch { /* no storage on this device: the field starts empty */ }
+    api.get<SignInOptions>('/api/auth/sign-in-options')
+      .then((o) => setAskCompany(o.askCompany))
+      .catch(() => { /* asked again if sign-in says the company is needed */ });
+  }, [setValue]);
 
 
   const onSubmit = async (data: LoginFormData) => {
@@ -62,10 +77,15 @@ export default function LoginContent() {
       // Employee number -- SUP01, MGR01. Attendants have no sign-in at all
       // by design: they are subjects of the record, not authors of it, and
       // the database enforces that with a composite key.
+      const company = askCompany ? data.company.trim().toLowerCase() : '';
       const res = await api.post<LoginResponse>('/api/auth/login', {
         employeeNo: data.email.trim(),
         password: data.password,
+        company: company || null,
       });
+      if (company) {
+        try { localStorage.setItem('fcms_company', company); } catch { /* not kept; asked next time */ }
+      }
 
       // The session is the HttpOnly cookie the API just set; nothing to keep.
       setSignedIn(true);
@@ -112,9 +132,12 @@ export default function LoginContent() {
       router.push('/');
     } catch (e) {
       const err = e as ApiError;
+      if (err.code === 'COMPANY_REQUIRED') setAskCompany(true);
       setLoginError(
         err.code === 'INVALID_CREDENTIALS'
-          ? 'That employee number and password do not match.'
+          ? (askCompany
+              ? 'That company code, employee number and password do not match.'
+              : 'That employee number and password do not match.')
           : err.message,
       );
     } finally {
@@ -218,6 +241,32 @@ export default function LoginContent() {
                 This system signs people in by employee number because a
                 forecourt hires and loses staff faster than anyone issues
                 email addresses, and the number is already on the badge. */}
+            {askCompany && (
+              <div data-company-field>
+                <label htmlFor="company" className="block text-sm font-medium text-foreground mb-1.5">
+                  Company sign-in code
+                </label>
+                <input
+                  id="company"
+                  readOnly={!ready}
+                  type="text"
+                  autoComplete="organization"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className="input-field"
+                  placeholder="your-company"
+                  {...register('company', {
+                    validate: (v) => !askCompany || v.trim() !== '' || 'Enter your company\'s sign-in code. Your administrator has it.',
+                  })}
+                />
+                {errors.company && (
+                  <p className="text-xs mt-1" style={{ color: 'var(--status-offline)' }}>
+                    {errors.company.message}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">
                 Employee number

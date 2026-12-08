@@ -28,10 +28,13 @@ copies it -- never an older copy.
 | `fn_gl_source_link` | function | `930_payment_links.sql` | 3 |
 | `fn_open_depot_day` | function | `820_depot_shifts.sql` | 3 |
 | `fn_record_bulk_credit` | function | `880_depot_load_billed_once.sql` | 3 |
+| `fn_set_password` | function | `1020_sign_in_by_company.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
 | `trg_tenant_chart` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `v_depot_day_activity` | view | `820_depot_shifts.sql` | 3 |
 | `v_supplier_balance` | view | `1010_opening_balances.sql` | 3 |
+| `fn_auth_diagnose` | function | `1020_sign_in_by_company.sql` | 2 |
+| `fn_auth_lookup` | function | `1020_sign_in_by_company.sql` | 2 |
 | `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
 | `fn_bank_post_statement_line` | function | `650_security_hardening.sql` | 2 |
 | `fn_book_stock` | function | `990_running_stock_and_cost.sql` | 2 |
@@ -48,6 +51,7 @@ copies it -- never an older copy.
 | `fn_may_create_staff` | function | `290_platform_and_grants.sql` | 2 |
 | `fn_movement_sign` | function | `270_return_to_tank.sql` | 2 |
 | `fn_open_shift` | function | `830_second_shift_same_date.sql` | 2 |
+| `fn_platform_companies` | function | `1020_sign_in_by_company.sql` | 2 |
 | `fn_platform_create_company` | function | `300_company_first_person.sql` | 2 |
 | `fn_receive_delivery` | function | `810_truck_gain_or_loss.sql` | 2 |
 | `fn_staff_no_director` | function | `740_no_director_coded.sql` | 2 |
@@ -63,8 +67,7 @@ copies it -- never an older copy.
 | `app_actor` | function | `010_foundation.sql` | 1 |
 | `app_tenant` | function | `010_foundation.sql` | 1 |
 | `fn_apply_tenant_rls` | function | `080_security.sql` | 1 |
-| `fn_auth_diagnose` | function | `310_auth_diagnosis.sql` | 1 |
-| `fn_auth_lookup` | function | `020_people.sql` | 1 |
+| `fn_auth_needs_company` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_auth_record_attempt` | function | `020_people.sql` | 1 |
 | `fn_bank_match` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_bank_reconciliation` | function | `630_bank_reconciliation.sql` | 1 |
@@ -106,6 +109,7 @@ copies it -- never an older copy.
 | `fn_gl_trial_balance` | function | `620_books_reports.sql` | 1 |
 | `fn_has_permission` | function | `020_people.sql` | 1 |
 | `fn_install_company` | function | `1000_first_company.sql` | 1 |
+| `fn_issue_temporary_password` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_ledger_actor` | function | `650_security_hardening.sql` | 1 |
 | `fn_meter_delta` | function | `050_fuel_ledger.sql` | 1 |
 | `fn_money_account_book` | function | `630_bank_reconciliation.sql` | 1 |
@@ -115,8 +119,8 @@ copies it -- never an older copy.
 | `fn_nozzle_holder` | function | `520_credit_sale_attendant.sql` | 1 |
 | `fn_operators_without_password` | function | `090_admin.sql` | 1 |
 | `fn_platform_assert_admin` | function | `290_platform_and_grants.sql` | 1 |
-| `fn_platform_companies` | function | `290_platform_and_grants.sql` | 1 |
 | `fn_platform_create_site` | function | `290_platform_and_grants.sql` | 1 |
+| `fn_platform_first_password` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_post_dry_count` | function | `045_dry_stock.sql` | 1 |
 | `fn_post_stock_count` | function | `070_operations.sql` | 1 |
 | `fn_raise_flag` | function | `040_shift.sql` | 1 |
@@ -128,8 +132,8 @@ copies it -- never an older copy.
 | `fn_rls_on_create` | function | `080_security.sql` | 1 |
 | `fn_role_permission_no_director` | function | `690_station_records.sql` | 1 |
 | `fn_session_is_live` | function | `020_people.sql` | 1 |
-| `fn_set_password` | function | `090_admin.sql` | 1 |
 | `fn_shift_price` | function | `042_pricing.sql` | 1 |
+| `fn_sign_in_code_for` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_site_clock` | function | `920_site_clock.sql` | 1 |
 | `fn_station_scope_ok` | function | `530_station_scope.sql` | 1 |
 | `fn_tenant_currency` | function | `770_company_currency.sql` | 1 |
@@ -173,6 +177,7 @@ copies it -- never an older copy.
 | `trg_station_scope` | function | `530_station_scope.sql` | 1 |
 | `trg_system_admin_holds_everything` | function | `160_system_admin.sql` | 1 |
 | `trg_tank_product_frozen` | function | `340_equipment_wiring_frozen.sql` | 1 |
+| `trg_tenant_sign_in_code` | function | `1020_sign_in_by_company.sql` | 1 |
 | `v_admin_activity` | view | `160_system_admin.sql` | 1 |
 | `v_attendant_tender` | view | `180_duty_period_links.sql` | 1 |
 | `v_bank_matched_book` | view | `630_bank_reconciliation.sql` | 1 |

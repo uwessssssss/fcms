@@ -9,11 +9,18 @@ using Npgsql;
 
 namespace Fcms.Api.Features.Auth;
 
-public record LoginRequest(string EmployeeNo, string Password);
+/// <summary>Company: the sign-in code, needed only when the server holds more
+/// than one company (GET /api/auth/sign-in-options says).</summary>
+public record LoginRequest(string EmployeeNo, string Password, string? Company = null);
 public record LoginResponse(string Token, DateTime ExpiresAt, Guid StaffId,
     string FullName, string Role, Guid SiteId, bool MustChangePassword,
     IReadOnlyCollection<string> Permissions);
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+public sealed class SignInOptions
+{
+    public bool AskCompany { get; set; }
+}
 
 public sealed class AuthService
 {
@@ -53,17 +60,30 @@ internal sealed class AuthRow
         // filtered by tenant and therefore cannot run under RLS. That function
         // is deliberately the narrowest possible hole: it returns credential
         // fields for one employee number and can read nothing else.
-        var row = await conn.QuerySingleOrDefaultAsync<AuthRow>(new CommandDefinition(
+        // (1020) On a server with several companies, an employee number is
+        // only unique within one: HO01 is in every company. Without the
+        // company, the lookup returned two rows and QuerySingleOrDefault threw,
+        // so neither company's head office could sign in.
+        var company = string.IsNullOrWhiteSpace(req.Company) ? null : req.Company.Trim();
+        if (company is null && await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT fn_auth_needs_company()", transaction: _uow.Transaction, cancellationToken: ct)))
+            throw new DomainException("COMPANY_REQUIRED",
+                "Enter your company's sign-in code as well. Your administrator has it.", 400);
+
+        var rows = (await conn.QueryAsync<AuthRow>(new CommandDefinition(
             """
             SELECT staff_id AS StaffId, tenant_id AS TenantId, site_id AS SiteId,
                    full_name AS FullName, role::text AS Role,
                    password_hash AS PasswordHash, must_change AS MustChange,
                    failed_logins AS FailedLogins, locked_until AS LockedUntil,
                    is_active AS IsActive
-              FROM fn_auth_lookup(@employeeNo)
+              FROM fn_auth_lookup(@employeeNo, @company)
             """,
-            new { employeeNo = req.EmployeeNo },
-            transaction: _uow.Transaction, cancellationToken: ct));
+            new { employeeNo = req.EmployeeNo, company },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+        // Never guess between two people: with a company given there is at
+        // most one (unique per company); without, only on a one-company server.
+        var row = rows.Count == 1 ? rows[0] : null;
 
         // One message for "no such employee" and "wrong password". Telling them
         // apart lets anyone enumerate who works at the station.
@@ -76,8 +96,8 @@ internal sealed class AuthRow
             // that has never been given a password looks exactly like a typo
             // otherwise, and that is what a freshly seeded database is.
             var why = await conn.ExecuteScalarAsync<string>(new CommandDefinition(
-                "SELECT fn_auth_diagnose(@employeeNo)",
-                new { employeeNo = req.EmployeeNo },
+                "SELECT fn_auth_diagnose(@employeeNo, @company)",
+                new { employeeNo = req.EmployeeNo, company },
                 transaction: _uow.Transaction, cancellationToken: ct));
             _log.LogInformation("Login failed for {EmployeeNo}: {Why}", req.EmployeeNo, why);
             throw invalid;
@@ -246,6 +266,16 @@ public static class AuthEndpoints
         })
          .AllowAnonymous()          // the one way in without a token (fallback policy, A2)
          .RequireRateLimiting("login");
+
+        // Whether the sign-in screen must ask for the company's code: true
+        // only when the server holds more than one active company.
+        g.MapGet("/sign-in-options", async (IUnitOfWork uow, CancellationToken ct) =>
+        {
+            var conn = await uow.ConnectionAsync(ct);
+            var ask = await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT fn_auth_needs_company()", transaction: uow.Transaction, cancellationToken: ct));
+            return Results.Ok(new SignInOptions { AskCompany = ask });
+        }).AllowAnonymous();
 
         g.MapPost("/change-password", async (ChangePasswordRequest req, AuthService svc,
                                              CancellationToken ct) =>

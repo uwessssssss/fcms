@@ -252,6 +252,8 @@ export interface CompanyRow {
   siteCount: number;
   staffCount: number;
   isActive: boolean;
+  /** What its people type on the sign-in screen when the server holds more than one company. */
+  signInCode: string;
 }
 
 // --- dry stock --------------------------------------------------------------
@@ -1581,4 +1583,27 @@ export interface OpeningOverview {
   customers: OpeningParty[];
   suppliers: OpeningParty[];
   accounts: OpeningAccount[];
+}
+
+// ---------------------------------------------------------------------------
+// Signing in on a server with several companies; first and temporary
+// passwords (migration 1020).
+// ---------------------------------------------------------------------------
+export interface SignInOptions {
+  /** True when the server holds more than one company: ask for its sign-in code. */
+  askCompany: boolean;
+}
+
+export interface FirstPassword {
+  employeeNo: string;
+  fullName: string;
+  signInCode: string;
+  /** Shown once; only its hash is kept. */
+  password: string;
+}
+
+export interface TemporaryPasswordIssued {
+  employeeNo: string;
+  /** Shown once; only its hash is kept. */
+  password: string;
 }

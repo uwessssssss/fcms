@@ -140,6 +140,7 @@ MIGRATIONS=(
   1000_first_company.sql            # the first company on an empty install, once, by the database owner
   1005_views_read_as_the_reader.sql  # views and the controls filter by company as their reader
   1010_opening_balances.sql          # fuel, shop, customer and supplier balances brought in at go-live
+  1020_sign_in_by_company.sql        # a sign-in code per company; password reset one company at a time
 )
 
 ensure_ledger() {

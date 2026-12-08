@@ -30,7 +30,7 @@ step "1d demo data + business scenarios"     bash -c '
 step "1d1 shift math, recomputed"         bash -c '
   for t in shift_math_scenario close_gates supplier_balance truck_gain_loss depot_shifts \
            depot_credit_once statement_business_date depot_tolerance running_stock \
-           books_dates company_currency rounding opening_balances; do
+           books_dates company_currency rounding opening_balances two_companies; do
     psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/$t.sql || exit 1
   done && psql -d fcms_check -X -q -v ON_ERROR_STOP=1 -f tools/audit/shift_math.sql'
 step "1d2 attacks that must fail (security)" psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/security.sql

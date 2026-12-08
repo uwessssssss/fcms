@@ -877,6 +877,107 @@ try {
     } else check('export /expenses: the period\'s file downloads', false);
     await ctx.close();
   }
+
+  // ---- 10. onboarding a second client on the same server ------------------------------
+  // The administrator creates a company and gives its head office a first
+  // password; that person signs in with the company's code, sets their own
+  // password and gives a new supervisor a temporary one; the supervisor signs
+  // in. Both companies have an HO01. Runs last: the company is switched off
+  // at the end, so a rerun signs in as before.
+  {
+    // API calls carry the token sign-in returns to callers that are not the web app.
+    const asUser = async (employeeNo, password, company, xff) => {
+      const r = await fetch(API + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': xff },
+        body: JSON.stringify({ employeeNo, password, company: company || null }) });
+      const j = r.ok ? await r.json() : {};
+      const call = async (method, url, body, key) => {
+        const res = await fetch(API + url, { method, headers: { Authorization: 'Bearer ' + j.token, 'Content-Type': 'application/json',
+          'X-Forwarded-For': xff, ...(key ? { 'Idempotency-Key': key } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+        let data = null; try { data = await res.json(); } catch { /* empty */ }
+        return { status: res.status, ok: res.ok, data };
+      };
+      return { status: r.status, ...j, post: (u, b, k) => call('POST', u, b ?? {}, k), get: (u) => call('GET', u) };
+    };
+    const admin = await signIn('SYSADMIN', '10.70.0.20');
+    const adminApi = await asUser('SYSADMIN', PASSWORD, null, '10.70.0.23');
+    const name = `Pilot Client ${Date.now().toString().slice(-5)}`;
+    const mk = await adminApi.post('/api/v1/organisation/companies', { name, legalName: null, registrationNo: null, taxId: null, countryCode: 'UG', baseCurrency: 'UGX',
+              timezone: 'Africa/Kampala', headOfficeName: `${name} head office`, headOfficeAddress: null,
+              headOfficeEmployeeNo: 'HO01', headOfficeManagerName: 'Pilot Head', headOfficePhone: null }, `e2e-${name}`);
+    const company = mk.ok ? mk.data : null;
+    check('onboarding: the administrator creates a second company', !!company?.id, `${mk.status} ${JSON.stringify(mk.data).slice(0, 120)}`);
+    const code = company ? sql(`SELECT sign_in_code FROM tenant WHERE id = '${company.id}'`) : '';
+    if (company) {
+      await adminApi.post('/api/v1/organisation/sites', { companyId: company.id, code: 'PS1', name: `${name} station`, kind: 'STATION',
+        address: null, timezone: 'Africa/Kampala', dayStartsAt: '06:00:00', revenueTarget: null }, `e2e-site-${name}`);
+    }
+    await go(admin.page, '/companies');
+    const card = admin.page.locator(`[data-sign-in-code="${code}"]`).locator('xpath=ancestor::div[.//button[@data-first-password]][1]');
+    check('onboarding: the company card shows its sign-in code', (await admin.page.locator(`[data-sign-in-code="${code}"]`).count()) === 1, code);
+    await card.locator('[data-first-password]').click();
+    const shown = admin.page.locator('[data-first-password-shown]');
+    await shown.waitFor({ timeout: 10000 }).catch(() => undefined);
+    const shownText = await shown.innerText().catch(() => '');
+    const firstPw = (shownText.match(/[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}/) || [''])[0];
+    check('onboarding: the administrator is shown code, number and a first password once', !!firstPw && shownText.includes(code) && shownText.includes('HO01'), shownText.slice(0, 160));
+    await admin.page.screenshot({ path: `${OUT}/onboarding-first-password.png` });
+    await admin.ctx.close();
+
+    // The client's head office: the sign-in screen now asks for the company.
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { 'X-Forwarded-For': '10.70.0.21' } });
+    const page = await ctx.newPage();
+    await page.goto(BASE + '/sign-up-login-screen', { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-company-field]').waitFor({ timeout: 10000 }).catch(() => undefined);
+    check('onboarding: with two companies the sign-in screen asks for the company', await page.locator('#company').count() === 1);
+    await page.fill('#company', code); await page.fill('#email', 'HO01'); await page.fill('#password', firstPw);
+    await page.click('button[type="submit"]');
+    await page.waitForURL((u) => !u.pathname.startsWith('/sign-up-login-screen'), { timeout: 20000 }).catch(() => undefined);
+    await page.goto(BASE + '/change-password', { waitUntil: 'domcontentloaded' });
+    await settle(page);
+    const boxes = page.locator('input[type="password"]');
+    const NEWPW = 'Pilot-Head-2026!';
+    if (await boxes.count() >= 3) { await boxes.nth(0).fill(firstPw); await boxes.nth(1).fill(NEWPW); await boxes.nth(2).fill(NEWPW); }
+    else { await boxes.nth(0).fill(NEWPW); await boxes.nth(1).fill(NEWPW); }
+    await page.getByRole('button', { name: 'Set my password' }).click();
+    await page.waitForTimeout(2500);
+    const head = await asUser('HO01', NEWPW, code, '10.70.0.24');
+    check('onboarding: the client signs in with code, number and first password, then sets their own',
+      head.status === 200 && head.fullName === 'Pilot Head' && head.mustChangePassword === false, `${head.status} ${head.fullName} ${head.mustChangePassword}`);
+
+    // They appoint a supervisor and give them a temporary password from Users.
+    const site = company ? sql(`SELECT id FROM site WHERE tenant_id = '${company.id}' AND code = 'PS1'`) : '';
+    const ap = await head.post('/api/v1/organisation/people',
+      { siteId: site, employeeNo: 'SUP01', fullName: 'Pilot Supervisor', role: 'SUPERVISOR', phone: null, hiredOn: null }, `e2e-sup-${name}`);
+    check('onboarding: the client appoints their own supervisor (SUP01, as the first company has)', ap.ok, `${ap.status} ${JSON.stringify(ap.data).slice(0, 120)}`);
+    await go(page, '/users');
+    const supCard = page.locator('div', { hasText: 'Pilot Supervisor' }).filter({ has: page.locator('[data-temp-password]') }).last();
+    await supCard.locator('[data-temp-password]').click();
+    const issued = page.locator('[data-issued-password]');
+    await issued.waitFor({ timeout: 10000 }).catch(() => undefined);
+    const tempPw = ((await issued.innerText().catch(() => '')).match(/[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}/) || [''])[0];
+    check('onboarding: head office gives the supervisor a temporary password, shown once', !!tempPw);
+    await page.screenshot({ path: `${OUT}/onboarding-temporary-password.png`, fullPage: true });
+    await ctx.close();
+
+    const ip = { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.70.0.22' };
+    const supLogin = await fetch(API + '/api/auth/login', { method: 'POST', headers: ip, body: JSON.stringify({ employeeNo: 'SUP01', password: tempPw, company: code }) });
+    const supJ = supLogin.ok ? await supLogin.json() : {};
+    check('onboarding: the supervisor signs in to their own company, and must change the password',
+      supLogin.status === 200 && supJ.fullName === 'Pilot Supervisor' && supJ.mustChangePassword === true, `${supLogin.status} ${supJ.fullName}`);
+
+    // The first company's HO01, same number: refused without a company, in with its own code.
+    const firstCode = sql(`SELECT t.sign_in_code FROM tenant t JOIN staff s ON s.tenant_id = t.id WHERE s.employee_no = 'HO01' AND t.id <> '${company?.id}' ORDER BY t.created_at LIMIT 1`);
+    const noCo = await fetch(API + '/api/auth/login', { method: 'POST', headers: ip, body: JSON.stringify({ employeeNo: 'HO01', password: PASSWORD }) });
+    const withCo = await fetch(API + '/api/auth/login', { method: 'POST', headers: ip, body: JSON.stringify({ employeeNo: 'HO01', password: PASSWORD, company: firstCode }) });
+    const withJ = withCo.ok ? await withCo.json() : {};
+    check('onboarding: two HO01s -- without a company sign-in asks for it; with its code each gets their own',
+      noCo.status === 400 && withCo.status === 200 && withJ.fullName !== 'Pilot Head', `${noCo.status} / ${withCo.status} ${withJ.fullName}`);
+
+    // Switch the test company off: the server is back to one company.
+    if (company) sql(`UPDATE tenant SET is_active = false WHERE id = '${company.id}'`);
+    const opts = await (await fetch(API + '/api/auth/sign-in-options')).json();
+    check('onboarding: with the second company switched off, the sign-in screen stops asking', opts.askCompany === false);
+  }
 } finally {
   await browser.close();
 }

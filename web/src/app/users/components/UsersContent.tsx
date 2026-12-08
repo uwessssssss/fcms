@@ -1,7 +1,7 @@
 'use client';
 import { useCan } from '@/lib/useCan';
 import { ApiError, api } from '@/lib/api';
-import type { SiteApprovalRow, StaffRow } from '@/types/api';
+import type { SiteApprovalRow, StaffRow, TemporaryPasswordIssued } from '@/types/api';
 import { useAuth } from '@/context/AuthContext';
 import { useSites, useSiteOptions } from '@/lib/useSites';
 import { FormProblem } from '@/components/ui/Issues';
@@ -256,6 +256,20 @@ export default function UsersContent() {
   // passwords. REVOKE takes away the ability to sign in at all and ends every
   // session -- refused by the database unless you could have appointed them,
   // so a manager cannot lock out the other manager.
+  // (1020) A temporary password, shown once, to hand over. Nothing sends
+  // email; this screen used to promise one that never came.
+  const [issued, setIssued] = useState<{ name: string; employeeNo: string; password: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const givePassword = async (u: AppUser) => {
+    try {
+      const r = await api.post<TemporaryPasswordIssued>(`/api/admin/staff/${u.id}/temporary-password`, {});
+      setCopied(false);
+      setIssued({ name: u.name, employeeNo: r.employeeNo, password: r.password });
+    } catch (e) {
+      showToast((e as ApiError).message, 'error');
+    }
+  };
+
   const accessAction = async (u: AppUser, action: 'unlock' | 'revoke-access') => {
     try {
       // Two literal paths, not one built from `action`: a path assembled from
@@ -433,6 +447,10 @@ export default function UsersContent() {
                 </button>)}
                 {can('staff.manage') && u.role !== 'attendant' && (
                   <>
+                    {u.id !== user?.staffId && (
+                      <button onClick={() => void givePassword(u)} title="Give a temporary password to hand over" data-temp-password
+                              className="px-2 py-1 mr-1 rounded-lg text-xs" style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Password</button>
+                    )}
                     <button onClick={() => void accessAction(u, 'unlock')} title="Clear a lockout"
                             className="px-2 py-1 mr-1 rounded-lg text-xs" style={{ background: 'var(--muted)', color: 'var(--foreground)' }}>Unlock</button>
                     <button onClick={() => void accessAction(u, 'revoke-access')} title="Stop them signing in"
@@ -508,7 +526,8 @@ export default function UsersContent() {
           {!editing && (
             <div className="p-3 rounded-lg text-xs" style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 8%, transparent)', color: 'var(--muted-foreground)' }}>
               <Icon name="InformationCircleIcon" size={13} className="inline mr-1" />
-              A temporary password will be sent to the user&apos;s email upon creation.
+              After saving, use <strong>Password</strong> on their card to give them a temporary password.
+              Hand it over in person; they choose their own at first sign-in. Attendants do not sign in.
             </div>
           )}
           <div className="flex justify-end gap-3 pt-2">
@@ -522,6 +541,27 @@ export default function UsersContent() {
       </Modal>
 
       {/* Delete confirm */}
+      <Modal isOpen={!!issued} onClose={() => setIssued(null)} title="Temporary password" size="sm">
+        {issued && (
+          <div className="space-y-3" data-issued-password>
+            <p className="text-sm text-foreground">For {issued.name} ({issued.employeeNo})</p>
+            <p className="text-2xl font-mono-nums font-semibold tracking-wider text-foreground select-all text-center py-3 rounded-lg"
+               style={{ background: 'var(--muted)' }}>{issued.password}</p>
+            <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+              Shown once: FCMS keeps only a scrambled copy. Give it to them in person or read it out.
+              They must choose their own password when they first sign in. Any earlier password stops working.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="px-3 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                      onClick={() => { try { void navigator.clipboard.writeText(issued.password).then(() => setCopied(true)); } catch { /* copy it by hand */ } }}>
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+              <button type="button" className="btn-primary px-3 py-2 rounded-lg text-sm font-semibold" onClick={() => setIssued(null)}>Done</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
       <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete user" size="sm">
         <p className="text-sm mb-4" style={{ color: 'var(--muted-foreground)' }}>Permanently delete this user? They will lose all access immediately.</p>
         <div className="flex justify-end gap-3">

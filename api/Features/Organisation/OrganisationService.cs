@@ -69,6 +69,15 @@ public record CreatePerson(
 // ---------------------------------------------------------------------------
 
 /// <summary>Dapper target: class with settable properties. See docs/DAPPER.md.</summary>
+public sealed class FirstPassword
+{
+    public string EmployeeNo { get; set; } = "";
+    public string FullName { get; set; } = "";
+    public string SignInCode { get; set; } = "";
+    /// <summary>Shown once; only its hash is kept.</summary>
+    public string Password { get; set; } = "";
+}
+
 public sealed class CompanyRow
 {
     public Guid Id { get; set; }
@@ -84,6 +93,9 @@ public sealed class CompanyRow
     public int SiteCount { get; set; }
     public int StaffCount { get; set; }
     public bool IsActive { get; set; }
+    /// <summary>(1020) What its people type on the sign-in screen when the
+    /// server holds more than one company.</summary>
+    public string SignInCode { get; set; } = "";
 }
 
 /// <summary>Dapper target: class with settable properties.</summary>
@@ -151,10 +163,33 @@ public sealed class OrganisationService
                    head_office_name AS HeadOfficeName,
                    site_count       AS SiteCount,
                    staff_count      AS StaffCount,
-                   is_active        AS IsActive
+                   is_active        AS IsActive,
+                   sign_in_code     AS SignInCode
               FROM fn_platform_companies()
             """,
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>
+    /// (1020) The first password for a company's head office person, made
+    /// here, stored hashed, shown to the administrator once to hand over.
+    /// They change it at first sign-in and appoint everyone else.
+    /// </summary>
+    public async Task<FirstPassword> FirstPasswordAsync(Guid company, CancellationToken ct)
+    {
+        Require("system.admin");
+        var password = TemporaryPassword.Make();
+        var conn = await _uow.ConnectionAsync(ct);
+        var who = await conn.QuerySingleAsync<FirstPassword>(new CommandDefinition(
+            """
+            SELECT employee_no AS EmployeeNo, full_name AS FullName, sign_in_code AS SignInCode,
+                   '' AS Password   -- filled below, once; never stored
+              FROM fn_platform_first_password(@company, @hash)
+            """,
+            new { company, hash = TemporaryPassword.Hash(password) },
+            transaction: _uow.Transaction, cancellationToken: ct));
+        who.Password = password;
+        return who;
     }
 
     /// <summary>
@@ -417,6 +452,12 @@ public static class OrganisationEndpoints
          .WithDescription(
              "Created together: a company without a head office has nobody who "
              + "may appoint its managers.");
+
+        g.MapPost("/companies/{id:guid}/first-password",
+            async (Guid id, OrganisationService s, CancellationToken ct) =>
+                Results.Ok(await s.FirstPasswordAsync(id, ct)))
+         .WithSummary("Give a company's head office person a first password")
+         .WithDescription("System administrators only. Shown once; changed at first sign-in.");
 
         g.MapPost("/depots", async (AddDepot req, OrganisationService s, CancellationToken ct) =>
             Results.Ok(new { id = await s.AddDepotAsync(req, ct) }));
