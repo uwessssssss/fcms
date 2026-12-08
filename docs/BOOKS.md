@@ -77,7 +77,10 @@ Dr = debit, Cr = credit.
 | Expense | when recorded | Dr 6xxx by category; Cr 1000 if from the till, 1010 if from the bank, 2000 if on a supplier's credit |
 | Other income | when recorded | Dr cash or bank, Cr 4020 |
 | Shortage recovered | when recorded | Cr 1110 (the attendant); Dr 1000 cash, 2300 salary deduction, 6900 write-off, or 4100 offset by a later overage |
-| Opening stock | when recorded | Dr 1200 or 1210, Cr 3000 |
+| Opening stock | when recorded, dated the end of its "as at" day | Dr 1200 or 1210, Cr 3000. Only on a tank or item with no history, at a cost above zero (`fn_record_opening_fuel`, `fn_record_opening_item`, 1010) |
+| Customer's opening balance | dated the end of its "as at" day | Dr 1100 (the customer), Cr 3000; paid ahead, the reverse. One live per customer, before their first entry |
+| Supplier's opening balance | dated the end of its "as at" day | Dr 3000, Cr 2000 (the supplier); paid ahead, the reverse. One live per supplier and station |
+| An opening balance voided | on the opening's own date | its journal reversed, so the books and the accounts agree as at every day |
 | Shop purchase | when received | Dr 1210, Cr 2010 |
 | Shop damage, expiry, count adjustment | when recorded | 1210 against 5120, at average cost |
 | Transfer between sites | each leg | Dr 1200 at the receiving tank, Cr 1200 at the sending tank, at the transfer's cost; each site's leg against 2200, which nets to nil across the company |

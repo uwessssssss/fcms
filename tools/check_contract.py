@@ -99,7 +99,19 @@ for ts in list(WEB.rglob("*.ts")) + list(WEB.rglob("*.tsx")):
 # :p, so the literal ":p" in a path means "resolved at runtime", not "wrong".
 # Flagging it would push whoever runs this toward hardcoding paths, which is
 # worse than the check.
+# (Dec 2026) But such a call still USES the endpoint it reaches. Dropping it
+# outright reported every route with a parameter as uncalled -- GET
+# /api/shifts/{id}, which every shift screen reads, was on the list -- and the
+# count in HANDOVER.md was inflated by it. A call's :p now stands for one or
+# path segment when deciding what is called; it is still never reported
+# as broken, since what it resolves to cannot be read.
+templated = [k for k in calls if ":p" in k[1]]
+templated_re = [(m, re.compile("^" + re.escape(p).replace(re.escape(":p"), "[^/]+") + "$")) for m, p in templated]
 calls = {k: v for k, v in calls.items() if ":p" not in k[1]}
+
+def reached_by_template(key):
+    method, path = key
+    return any(m == method and rx.match(path) for m, rx in templated_re)
 
 broken = []      # frontend calls something that does not exist -> a 404 at runtime
 uncalled = []    # backend exposes something nobody uses -> dead code or missing screen
@@ -130,7 +142,7 @@ EXEMPT = {
 }
 
 for key, src in endpoints.items():
-    if key in calls or key in EXEMPT:
+    if key in calls or key in EXEMPT or reached_by_template(key):
         continue
     uncalled.append((key, src))
 

@@ -10,9 +10,9 @@ distrust. The last of those is the most useful section.
 
 | | |
 |---|---|
-| Database | PostgreSQL 16, **101 migrations**, **101 integrity tests** plus 15 more test files in `db/test` (security: attacks that must fail; concurrency; rounding; dates; the books), **every closed shift recomputed from its readings** (`tools/audit/shift_math.sql`) |
-| API | .NET 8 + Dapper, **161 endpoints**, a statements engine |
-| Web | Next.js 15, **31 pages**, light by default with a dark mode, every screen on the real API |
+| Database | PostgreSQL 16, **104 migrations**, **101 integrity tests** plus 16 more test files in `db/test` (security: attacks that must fail; concurrency; rounding; dates; the books), **every closed shift recomputed from its readings** (`tools/audit/shift_math.sql`) |
+| API | .NET 8 + Dapper, **167 endpoints**, a statements engine |
+| Web | Next.js 15, **32 pages**, light by default with a dark mode, every screen on the real API |
 | Checks | `verify.sh` (static), `tools/runtime` (client logic), the database tests, and CI's browser run: **343 checks**, every screen for every role at desktop and phone width, values against the database, a whole shift closed through the screens |
 
 CI (`.github/workflows/ci.yml`) runs all of it on every push, including
@@ -45,6 +45,14 @@ regardless of which client writes:
 The integrity tests assert these, and CI runs them against a fresh database on
 every push.
 
+**Installing, backing up, restoring, starting.** `deploy/` installs an empty
+company (`FCMS_MODE=production`), backs up every night and restores onto the
+same or a new machine; CI's `deploy` job does all three on every push. A
+company's starting position (fuel, shop stock, customers, suppliers) is
+entered on **Opening balances** (1010) and posts against equity; cash and bank
+openings stay in the accounting package. The order of setting up a company
+and the parallel run are in `GO-LIVE.md`.
+
 **The statements engine.** 22 statements — mobile money by till, shortages and
 recoveries, dip register, daily loss and gain, stock adjustments, meter drift,
 discounts, debtor ageing and the rest. Each is a registry entry of SQL; the
@@ -67,9 +75,12 @@ the old records and compare daily before trusting it.
 **Tax.** VAT and excise are not split out; EFRIS and URA filing stay outside
 FCMS (docs/BOOKS.md).
 
-**65 endpoints have no screen calling them** (`check_contract.py` lists them
-each run). Some are older screens' functionality; some are dead. Each needs a
-decision before it is removed.
+**2 endpoints have no screen calling them** (`check_contract.py` lists them
+each run): `GET /api/v1/settings` (System customisation reads the policy
+another way) and `POST /api/money/matches/{id}/undo` (a bank match cannot be
+undone from a screen yet). Each needs a decision. This said 65 until December:
+the checker ignored any call with a variable in its path, so every route with
+a parameter was counted as uncalled.
 
 **Two things the design assumes that a manual station cannot produce**, and
 they return honest nulls rather than plausible numbers:
@@ -90,6 +101,17 @@ are in CI: `dotnet build` and `npx tsc --noEmit`, both gates.
 **A green run proves what the tests look at.** Exports are built in the browser;
 CI checks they download and agree with the screen, but no one has opened one in
 the accounting package yet.
+
+**The opening-balance rules live where the screens call** (`fn_record_opening_*`,
+1010): a cost above zero, a tank or item with no history, one opening per
+account dated before its first entry. The seeds and tests insert opening
+movements directly and are not held to them; nor is anyone writing SQL by hand.
+
+**`fn_set_password` (the command line's `--set-password`) finds a person by
+employee number across every company.** With two companies each having an
+`HO01`, resetting one resets both. It is an operator's tool on the server, not
+a screen; give each company's people distinct numbers, or fix it to take a
+company, before hosting a second company.
 
 **The calibration charts in the seed are straight lines.** Dips are entered in
 **litres**, so nothing converts through a chart; real charts matter only for a
