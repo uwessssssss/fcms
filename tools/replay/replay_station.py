@@ -73,9 +73,16 @@ class Replay:
         self.db.at(self.at(first, 5))
         self.price = {p: d0["money"]["price"][p] for p in PROD}
         open_dip = {p: d0["tanks"][p]["open_dip"] for p in ("PMS", "AGO")}
-        open_dip["BIK"] = BIK_OPENING
-        self.note(f"BIK is never dipped in the workbook: its tank opens at a placeholder {BIK_OPENING:,.0f} L "
-                  "and every BIK dip is taken as the book, so BIK shows no variance by construction.")
+        if "BIK" in d0["tanks"]:
+            # Dips supplied from elsewhere (Kiboga: the depot's BIK tank, which
+            # the station's kerosene pumps draw from).
+            open_dip["BIK"] = d0["tanks"]["BIK"]["open_dip"]
+            self.note("BIK is dipped on the depot's sheet, not the station's: the station's kerosene pumps draw "
+                      "from the depot's BIK tank, so its dips are used here.")
+        else:
+            open_dip["BIK"] = BIK_OPENING
+            self.note(f"BIK is never dipped in the workbook: its tank opens at a placeholder {BIK_OPENING:,.0f} L "
+                      "and every BIK dip is taken as the book, so BIK shows no variance by construction.")
         self.note("The workbook records no cash drops: the drop check (CASH_HELD_OVER_CAP) is off for this replay.")
         self.note("Costs are placeholders (the workbook carries none): PMS "
                   f"{COST['PMS']:,.0f}, AGO {COST['AGO']:,.0f}, BIK {COST['BIK']:,.0f}. Margins are not reconciled.")
@@ -144,7 +151,7 @@ VALUES ({q(T)}, {q(SITE)}, {q(PROD[p])}, {self.price[p]}, {price[p]}, {q(t_open.
         tanks = self.days[d].get("tanks", {})
         dips = []
         for p in PROD:
-            v = tanks.get(p, {}).get("open_dip") if (i == 0 and p != "BIK") else None
+            v = tanks.get(p, {}).get("open_dip") if (i == 0 and (p != "BIK" or "BIK" in tanks)) else None
             dips.append({"tank_id": TANK[p], "product_litres": round(v if v is not None else book[p], 2), "water_litres": 0})
         # The workbook keeps one meter per nozzle; FCMS since 790 wants the
         # electronic head too. Taken equal to the manual one, and said so.
@@ -182,7 +189,17 @@ VALUES ({q(T)}, {q(SITE)}, {q(PROD[p])}, {self.price[p]}, {price[p]}, {q(t_open.
                     elif need > 0:
                         self.note("Deliveries are received at the earliest time they fit the tank (the workbook gives "
                                   "no times); the dip before is the opening dip less the day's sales so far.")
-                    self.delivery(d, p, got, shift_id, t_open + dt.timedelta(hours=h), sold_before=rate * h)
+                    when = t_open + dt.timedelta(hours=h)
+                    if rec and got - rec["loaded"] > 0.5:
+                        # One line on the sheet, two receipts: the supplier's truck,
+                        # and a depot transfer the same day (Kiboga, 29 Nov: 12,874 + 1,500).
+                        self.delivery(d, p, rec["loaded"], shift_id, when, sold_before=rate * h)
+                        self.findings.append(f"{d} {p}: the wet-stock sheet's {got:,.2f} L is the truck's {rec['loaded']:,.2f} "
+                                             f"plus {got - rec['loaded']:,.2f} L more, received here as a depot transfer.")
+                        self.delivery(d, p, round(got - rec["loaded"], 2), shift_id, when + dt.timedelta(minutes=5),
+                                      sold_before=rate * (h + 1 / 12), rec=None, tag="T")
+                    else:
+                        self.delivery(d, p, got, shift_id, when, sold_before=rate * h)
 
         # Credit invoices dated this day go on its last block.
         if last:
@@ -227,7 +244,7 @@ VALUES ({q(T)}, {q(SITE)}, {q(shift_id)}, {q(TEAM)}, 'Various', NULL, {r2(m['dis
         book_now = {p: float(db.one(SUP, f"SELECT fn_book_stock({q(TANK[p])});")) for p in PROD}
         close_dips = []
         for p in PROD:
-            v = tanks.get(p, {}).get("close_dip") if (last and p != "BIK") else None
+            v = tanks.get(p, {}).get("close_dip") if (last and (p != "BIK" or "BIK" in tanks)) else None
             if v is None:
                 v = book_now[p] - sold[p] + rtt[p]
                 if p != "BIK" and last:
@@ -260,9 +277,10 @@ VALUES ({q(T)}, {q(SITE)}, {q(shift_id)}, {q(TEAM)}, 'Various', NULL, {r2(m['dis
                           "sheet_short": short if m else None})
         return res
 
-    def delivery(self, d, p, qty, shift_id, when, sold_before=0.0):
+    def delivery(self, d, p, qty, shift_id, when, sold_before=0.0, rec="find", tag=""):
         db = self.db
-        rec = next((x for x in self.data["deliveries"] if x["date"] == d and x["product"] == p), None)
+        if rec == "find":
+            rec = next((x for x in self.data["deliveries"] if x["date"] == d and x["product"] == p), None)
         loaded = rec["loaded"] if rec else qty
         received = rec["received"] if rec else qty
         if not rec:
@@ -271,7 +289,7 @@ VALUES ({q(T)}, {q(SITE)}, {q(shift_id)}, {q(TEAM)}, 'Various', NULL, {r2(m['dis
         if abs(loaded - qty) > 0.01:
             self.findings.append(f"{d} {p}: wet-stock sheet books {qty:,.2f} L, RECIEVED says loaded {loaded:,.2f}.")
         db.at(when)
-        dn = f"KIB-{d}-{p}"
+        dn = f"KIB-{d}-{p}{tag}"
         did = db.one(SUP, f"""
 INSERT INTO delivery (tenant_id, site_id, supplier_id, delivery_note_no, invoice_no, depot, transporter, truck_reg,
                       driver_name, seal_numbers, status, arrived_at)
