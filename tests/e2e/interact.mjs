@@ -988,9 +988,14 @@ try {
     const dlg = admin2.page.locator('[data-switch-off-dialog]');
     await dlg.waitFor({ timeout: 8000 }).catch(() => undefined);
     await dlg.locator('textarea').fill('Pilot test finished');
+    // Wait for THIS company's switch-off to answer. It waited for any
+    // switched-off card, and flow.mjs leaves one: the session was asked about
+    // while the request was still in flight, and answered 200.
+    const switched = admin2.page.waitForResponse((r) => r.url().includes('/switch-off') && r.request().method() === 'POST', { timeout: 15000 }).catch(() => null);
     await dlg.getByRole('button', { name: 'Switch off' }).click();
+    const switchRes = await switched;
     await admin2.page.locator(`[data-switched-off]`).first().waitFor({ timeout: 10000 }).catch(() => undefined);
-    const offShown = await admin2.page.locator('[data-switched-off]').count();
+    const offShown = switchRes?.ok() ? await admin2.page.locator('[data-switched-off]').count() : 0;
     const supAfter = await fetch(API + '/api/auth/me', { headers: { Authorization: 'Bearer ' + supJ.token, 'X-Forwarded-For': '10.70.0.22' } });
     const opts = await (await fetch(API + '/api/auth/sign-in-options')).json();
     const again = await fetch(API + '/api/auth/login', { method: 'POST', headers: ip, body: JSON.stringify({ employeeNo: 'SUP01', password: tempPw, company: code }) });
