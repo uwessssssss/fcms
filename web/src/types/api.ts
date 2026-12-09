@@ -204,6 +204,8 @@ export interface AlertRow {
   acknowledged: boolean;
   /** The screen that answers it: its shift, customer, delivery or tank. */
   link?: string | null;
+  /** The trading-policy rule that raised it (a GET /api/v1/settings key), or null. */
+  ruleKey?: string | null;
 }
 
 export interface CustomerLedgerRow {
@@ -380,13 +382,18 @@ export interface ProductRow {
   isActive: boolean;
 }
 
+/** A rule in force (GET /api/v1/settings): the trading policy, readable by anyone who reads reports. */
 export interface SettingRow {
   key: string;
   category: string;
   label: string;
   description: string;
+  /** Written out, except money: kind "money" carries amount, written with the company's currency. */
   value: string;
   kind: string;
+  amount: number | null;
+  /** Where the rule bites, in the user's words. */
+  where: string;
 }
 
 export interface ChannelRef {

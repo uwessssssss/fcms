@@ -1,19 +1,10 @@
 'use client';
 import { api, ApiError } from '@/lib/api';
-import type { AuditRow, ProductRow, SessionRow, SettingRow } from '@/types/api';
+import type { AuditRow, ProductRow, SessionRow } from '@/types/api';
 import React, { useState, useEffect, useCallback } from 'react';
 import Icon from '@/components/ui/AppIcon';
 import { useToast } from '@/components/ui/Toast';
 import { dateTime } from '@/lib/format';
-
-interface FeatureToggle {
-  id: string;
-  category: string;
-  label: string;
-  description: string;
-  enabled: boolean;
-  icon: string;
-}
 
 interface FuelGrade {
   id: string;
@@ -21,28 +12,6 @@ interface FuelGrade {
   color: string;
   pricePerLitre: number;
   active: boolean;
-}
-
-/**
- * The trading policy, from GET /api/v1/settings
- *
- * These were on/off toggles for features. What a station actually configures
- * is its TOLERANCES -- how far a tank may drift from the books before it is an
- * exception -- and those live in the trading policy the database checks read.
- *
- * Shown read-only. Changing a tolerance changes which past shifts count as
- * exceptions, and that is a decision for head office through the policy
- * screen, not a switch a supervisor flips on a Tuesday.
- */
-function toFeatureToggle(r: SettingRow): FeatureToggle {
-  return {
-    id: r.key,
-    category: r.category,
-    label: `${r.label}: ${r.value}`,
-    description: r.description,
-    enabled: true,
-    icon: r.kind === 'litres' ? 'BeakerIcon' : 'AdjustmentsHorizontalIcon',
-  } satisfies FeatureToggle;
 }
 
 /** Fuel grades with their pump prices, from GET /api/v1/products. */

@@ -14,6 +14,8 @@ import Icon from '@/components/ui/AppIcon';
 import { useToast } from '@/components/ui/Toast';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useCan } from '@/lib/useCan';
+import { ruleHref } from '@/lib/rules';
 import { useAuth } from '@/context/AuthContext';
 import dynamic from 'next/dynamic';
 import { dateTime, litresShort } from '@/lib/format';
@@ -91,6 +93,7 @@ interface AlertItem {
   acknowledged: boolean;
   /** The screen that answers it: its shift, customer, delivery or tank. */
   link: string | null;
+  ruleKey: string | null;
 }
 
 /** Unresolved exceptions, from GET /api/v1/dashboard/alerts. */
@@ -104,6 +107,7 @@ function toAlert(r: AlertRow): AlertItem {
     time: dateTime(r.raisedAt),
     acknowledged: r.acknowledged,
     link: r.link ?? null,
+    ruleKey: r.ruleKey ?? null,
   };
 }
 
@@ -126,6 +130,7 @@ function formatLitres(v: number) {
 
 export default function DashboardContent() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const can = useCan();
   // Critical first, then as the server sent them (newest first); eight at a
   // time. Every open alert was drawn at once: 6,000 px of a phone screen.
   const rank: Record<string, number> = { critical: 0, fault: 1, warning: 2, info: 3 };
@@ -569,6 +574,12 @@ export default function DashboardContent() {
                       </span>
                       {alert.acknowledged && (
                         <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Hidden</span>
+                      )}
+                      {alert.ruleKey && can('report.view') && (
+                        <Link href={ruleHref(alert.ruleKey)} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+                              className="text-xs underline" style={{ color: 'var(--muted-foreground)' }} data-alert-rule={alert.ruleKey}>
+                          The rule
+                        </Link>
                       )}
                     </div>
                   </div>

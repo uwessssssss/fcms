@@ -303,6 +303,37 @@ await settle();
   }
 }
 
+// ---- Rules in force: the policy the checks read, as the screen shows it -------
+{
+  await open('/management-reports?tab=rules');
+  const rules = seen.get('/api/v1/settings') || [];
+  check('logic', 'Rules in force', 'rules received', rules.length > 0, `${rules.length}`);
+  const [pct, lit, cashAlert] = sql(`SELECT p.shift_variance_pct, p.shift_variance_litres, p.cash_variance_alert
+      FROM tenant_policy p JOIN staff s ON s.tenant_id = p.tenant_id JOIN tenant t ON t.id = p.tenant_id
+     WHERE s.employee_no = 'HO01' AND t.is_active ORDER BY t.created_at LIMIT 1`).split('|').map(Number);
+  const byKey = Object.fromEntries(rules.map((r) => [r.key, r]));
+  check('truth', 'Rules in force', 'shift variance is the policy\'s', byKey.shift_variance_pct && near(parseFloat(byKey.shift_variance_pct.value), pct, 0.001), `${byKey.shift_variance_pct?.value} vs ${pct}`);
+  check('truth', 'Rules in force', 'most litres a shift may lose is the policy\'s', byKey.shift_variance_litres && near(parseFloat(byKey.shift_variance_litres.value.replace(/,/g, '')), lit, 0.05), `${byKey.shift_variance_litres?.value} vs ${lit}`);
+  check('truth', 'Rules in force', 'cash short alert is the policy\'s', byKey.cash_variance_alert && near(byKey.cash_variance_alert.amount, cashAlert), `${byKey.cash_variance_alert?.amount} vs ${cashAlert}`);
+  for (const r of rules) {
+    const row = page.locator(`[data-rule="${r.key}"]`);
+    check('display', 'Rules in force', `${r.key} is drawn`, await row.count() === 1);
+  }
+  if (byKey.shift_variance_pct) await shows('Rules in force', 'shows the shift variance', byKey.shift_variance_pct.value);
+  // An alert a rule raised opens that rule, marked.
+  await open('/');
+  const alerts = seen.get('/api/v1/dashboard/alerts') || [];
+  const link = page.locator('[data-alert-rule]').first();
+  if (!(await link.count())) check('logic', 'Rules in force', 'an alert links to its rule', true,
+    `skipped: no alert a rule raised on the first page (${alerts.filter((x) => x.ruleKey).length} in all)`);
+  else {
+    const key = await link.getAttribute('data-alert-rule');
+    check('truth', 'Dashboard', 'the alert\'s rule is one the policy shows', !!byKey[key], key);
+    await link.click(); await settle();
+    check('display', 'Rules in force', 'the alert opens its rule, marked', await page.locator(`[data-rule="${key}"][aria-current="true"]`).count() === 1, page.url());
+  }
+}
+
 // ---- long lists page instead of running on ----------------------------------
 for (const [route, label] of [['/payments', 'Payments'], ['/books', 'Books'], ['/losses', 'Losses']]) {
   await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });

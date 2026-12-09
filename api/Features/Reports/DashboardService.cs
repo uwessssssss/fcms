@@ -45,6 +45,12 @@ public sealed class AlertRow
     public bool Acknowledged { get; set; }
     /// <summary>The screen that answers it: its shift, customer, delivery or tank.</summary>
     public string? Link { get; set; }
+    /// <summary>
+    /// The trading-policy rule that raised it, as GET /api/v1/settings keys it;
+    /// null when no company rule did (a customer's own credit limit, a sale
+    /// below cost). Opens Management reports, Rules in force.
+    /// </summary>
+    public string? RuleKey { get; set; }
 }
 
 public record DashboardOverview(
@@ -308,7 +314,20 @@ public sealed class DashboardService
                      WHEN e.entity = 'delivery_line' THEN '/inventory/deliveries?delivery='
                           || (SELECT delivery_id FROM delivery_line WHERE id::text = e.entity_id)
                      WHEN e.entity = 'tank' THEN '/inventory/tanks?tank=' || e.entity_id
-                   END         AS Link
+                   END         AS Link,
+                   -- The rule that raised it, read from the function that
+                   -- raises each code (fn_close_shift, fn_close_depot_day,
+                   -- fn_receive_delivery, trg_shortage_carry_warn).
+                   CASE e.code
+                     WHEN 'STOCK_VARIANCE'          THEN 'shift_variance_pct'
+                     WHEN 'CASH_SHORT'              THEN 'cash_variance_alert'
+                     WHEN 'CASH_HELD_OVER_CAP'      THEN 'attendant_cash_cap'
+                     WHEN 'SHORTAGE_CARRY_EXCEEDED' THEN 'max_shortage_carry'
+                     WHEN 'METER_DIVERGENCE'        THEN 'meter_pair_tolerance_litres'
+                     WHEN 'PUMP_OUT_OF_TOLERANCE'   THEN 'pump_test_tolerance_pct'
+                     WHEN 'TRANSIT_LOSS'            THEN 'transit_loss_pct'
+                     WHEN 'WATER_HIGH'              THEN 'water_alarm'
+                   END         AS RuleKey
               FROM exception_flag e
               JOIN site si ON si.id = e.site_id
              WHERE e.resolved_at IS NULL

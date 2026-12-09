@@ -11,6 +11,9 @@ import type {
 } from '@/types/api';
 import { useRouter } from 'next/navigation';
 import { rowOpen } from '@/lib/rowOpen';
+import { useCan } from '@/lib/useCan';
+import { ruleHref } from '@/lib/rules';
+import Link from 'next/link';
 import { useQueryParam } from '@/lib/useQueryParam';
 import { downloadCsv } from '@/lib/csv';
 import { localDate } from '@/lib/dates';
@@ -78,6 +81,7 @@ interface SiteAlert {
   source: string;
   /** The record behind the alert: its shift, tank, delivery or customer. */
   link?: string | null;
+  ruleKey?: string | null;
 }
 
 // Site-specific data keyed by site name
@@ -178,6 +182,7 @@ function toSiteAlert(r: AlertRow): SiteAlert {
     time: dateTime(r.raisedAt),
     acknowledged: r.acknowledged,
     link: r.link ?? null,
+    ruleKey: r.ruleKey ?? null,
   } as unknown as SiteAlert;
 }
 
@@ -222,6 +227,7 @@ function fmt(n: number) { return n.toLocaleString('en-UG'); }
 
 export default function SiteOperationsContent() {
   const router = useRouter();
+  const can = useCan();
   const { isSiteManager, assignedSite, assignedSiteId, user } = useAuth();
   const [activeTab, setActiveTab] = useState<'overview' | 'alerts'>('overview');
   const [shiftSales, setShiftSales] = useState<ShiftSalesPoint[]>([]);
@@ -637,6 +643,12 @@ export default function SiteOperationsContent() {
                     <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{alert.time}</span>
                     {alert.source && <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>· {alert.source}</span>}
                     {alert.acknowledged && <span className="text-xs text-primary">· Acknowledged</span>}
+                    {alert.ruleKey && can('report.view') && (
+                      <Link href={ruleHref(alert.ruleKey)} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+                            className="text-xs underline" style={{ color: 'var(--muted-foreground)' }} data-alert-rule={alert.ruleKey}>
+                        The rule
+                      </Link>
+                    )}
                   </div>
                 </div>
                 {!alert.acknowledged && (

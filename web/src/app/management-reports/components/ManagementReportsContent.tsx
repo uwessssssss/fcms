@@ -18,9 +18,14 @@ import type {
   ShiftSalesPoint,
   LossSummary,
   SitePerformanceRow,
+  SettingRow,
   StockCardRow,
   TankInventoryRow,
 } from '@/types/api';
+import { money } from '@/lib/currency';
+import { useQueryParam } from '@/lib/useQueryParam';
+import { useCan } from '@/lib/useCan';
+import Link from 'next/link';
 import { dateTime, timeOnly } from '@/lib/format';
 
 /**
@@ -42,7 +47,7 @@ import { dateTime, timeOnly } from '@/lib/format';
  *                                   the old "hourly" tab spread totals evenly,
  *                                   in UTC, and folded night shifts into an hour
  */
-type Tab = 'directors' | 'loss' | 'scorecard' | 'stockcard' | 'performance' | 'duty' | 'hourly';
+type Tab = 'directors' | 'loss' | 'scorecard' | 'stockcard' | 'performance' | 'duty' | 'hourly' | 'rules';
 
 const TABS: [Tab, string][] = [
   ['directors', 'Management pack'],
@@ -52,6 +57,9 @@ const TABS: [Tab, string][] = [
   ['performance', 'Depot vs station'],
   ['duty', 'Duty periods'],
   ['hourly', 'By shift'],
+  // The trading policy, for the people it judges: what flags a shift, a
+  // cash-up or a delivery, read-only. Head office changes it on Administration.
+  ['rules', 'Rules in force'],
 ];
 
 /** Litres to one place: a loss of 0.4 L rounded to whole litres read as a red "-0". */
@@ -64,7 +72,18 @@ export default function ManagementReportsContent() {
   const router = useRouter();
   const hasDepot = useHasDepot();
   const today = businessToday();
+  const askedTab = useQueryParam('tab');
   const [tab, setTab] = useState<Tab>('directors');
+  // ?tab=rules opens the rules, from an alert a rule raised.
+  useEffect(() => { if (askedTab && TABS.some(([k]) => k === askedTab)) setTab(askedTab as Tab); }, [askedTab]);
+  const [rules, setRules] = useState<SettingRow[]>([]);
+  // ?rule= is the rule an alert came from: scrolled to and marked once the rules load.
+  const askedRule = useQueryParam('rule');
+  useEffect(() => {
+    if (tab !== 'rules' || !askedRule || !rules.length) return;
+    document.getElementById(`rule-${askedRule}`)?.scrollIntoView({ block: 'center' });
+  }, [tab, askedRule, rules]);
+  const can = useCan();
   const [from, setFrom] = useState(today.slice(0, 8) + '01');
   const [to, setTo] = useState(today);
   const [loading, setLoading] = useState(true);
@@ -104,6 +123,7 @@ export default function ManagementReportsContent() {
       }
       if (tab === 'performance') setPerf(await api.get<SitePerformanceRow[]>(`/api/depot/performance?from=${from}&to=${to}`));
       if (tab === 'duty') setDuty(await api.get<DutyPeriodRow[]>(`/api/reports/duty-periods?days=${days}`));
+      if (tab === 'rules') setRules(await api.get<SettingRow[]>('/api/v1/settings'));
       if (tab === 'hourly') {
         setHourly(siteId ? await api.get<ShiftSalesPoint[]>(`/api/v1/sites/${siteId}/analytics/by-shift?date=${hourDate}`) : []);
       }
@@ -246,6 +266,39 @@ export default function ManagementReportsContent() {
         </>
       )}
 
+      {!loading && !loadError && tab === 'rules' && (
+        <div className="space-y-3" data-rules>
+          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+            The limits FCMS checks every shift, cash-up and delivery against. When something is flagged, the rule that flagged it is here.
+            {can('policy.configure')
+              ? <> They are changed on <Link href="/administration" className="underline">Administration</Link>, and each change is recorded.</>
+              : ' Head office sets them.'}
+          </p>
+          {rules.length === 0 && (
+            <div className="rounded-xl border p-4 text-xs" style={box}>No trading policy is set for this company yet. Head office sets it on Administration.</div>
+          )}
+          {Array.from(new Set(rules.map((r) => r.category))).map((cat) => (
+            <div key={cat} className="rounded-xl border" style={box}>
+              <h2 className="px-4 pt-3 text-sm font-semibold text-foreground">{cat}</h2>
+              <dl>
+                {rules.filter((r) => r.category === cat).map((r) => (
+                  <div key={r.key} id={`rule-${r.key}`} data-rule={r.key} className="px-4 py-3 grid gap-1 sm:grid-cols-[14rem_9rem_1fr] sm:gap-4 border-t first:border-t-0"
+                       aria-current={r.key === askedRule ? 'true' : undefined}
+                       style={{ borderColor: 'var(--border)', ...(r.key === askedRule ? { backgroundColor: 'rgb(var(--overlay-rgb) / 0.06)' } : {}) }}>
+                    <dt className="text-sm font-medium text-foreground">{r.label}</dt>
+                    <dd className="text-sm font-semibold font-mono-nums text-foreground">{r.kind === 'money' && r.amount !== null ? money(r.amount) : r.value}</dd>
+                    <dd className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                      {r.description}
+                      <span className="block mt-0.5">Applies when: {r.where.charAt(0).toLowerCase() + r.where.slice(1)}</span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
+      )}
+
       {!loading && !loadError && tab === 'loss' && (
         <>
           <Table head={['Grade', 'Sold', 'Lost', 'Value', 'Loss %', 'Tolerance', 'Days with a loss', 'Worst day']}
@@ -256,6 +309,10 @@ export default function ManagementReportsContent() {
                    `${s.daysWithLoss} of ${s.daysMeasured}`, s.worstDate ? `${l1(s.worstDayLitres)} L on ${s.worstDate}` : '—'])}
                  links={summary.map((s) => s.worstDate ? `/shift-closure/reports?date=${s.worstDate}&grade=${encodeURIComponent(s.productCode)}` : null)}
                  linkLabel="Open the worst day's shifts for this fuel" />
+          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+            Tolerance is the monthly loss rule.{' '}
+            <button type="button" className="underline" onClick={() => setTab('rules')}>See every rule in force</button>
+          </p>
           <Table head={['Date', 'Grade', 'Lost that day', 'Lost so far', 'Of all sold']}
                  rows={cumulative.map((c) => [c.businessDate, c.productCode, l1(c.dayLossLitres),
                    <span key="c" style={red(c.cumulativeLossLitres < 0)}>{l1(c.cumulativeLossLitres)}</span>,

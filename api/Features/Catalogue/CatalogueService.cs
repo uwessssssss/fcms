@@ -67,8 +67,13 @@ public sealed class SettingRow
     public string Category { get; set; } = "";
     public string Label { get; set; } = "";
     public string Description { get; set; } = "";
+    /// <summary>Written out, except money: Kind "money" carries Amount, and
+    /// the screen writes it with the company's currency (lib/currency).</summary>
     public string Value { get; set; } = "";
     public string Kind { get; set; } = "";
+    public decimal? Amount { get; set; }
+    /// <summary>Where the rule bites, in the user's words.</summary>
+    public string Where { get; set; } = "";
 }
 
 /// <summary>
@@ -237,12 +242,13 @@ public sealed class CatalogueService
     }
 
     /// <summary>
-    /// The trading policy, presented as settings.
-    ///
-    /// Read straight from `tenant_policy` -- the same row the variance checks
-    /// read -- so a setting shown here is the setting in force. A separate
-    /// settings table would be a second source of truth that the database
-    /// functions ignore.
+    /// The rules in force: every part of the trading policy that something
+    /// enforces, in the words Administration uses, for anyone who reads
+    /// reports. Read straight from `tenant_policy`, the row the checks read,
+    /// so a rule shown here is the rule in force. Head office changes them on
+    /// Administration; the people they judge can see them here. Fields the
+    /// policy stores but nothing enforces are left out, as Administration
+    /// leaves them out.
     /// </summary>
     public async Task<IReadOnlyList<SettingRow>> SettingsAsync(CancellationToken ct)
     {
@@ -251,83 +257,88 @@ public sealed class CatalogueService
 
         var p = await conn.QuerySingleOrDefaultAsync<PolicyValues>(new CommandDefinition(
             """
-            SELECT shift_variance_pct      AS ShiftVariancePct,
-                   shift_variance_litres   AS ShiftVarianceLitres,
-                   depot_variance_pct      AS DepotVariancePct,
-                   depot_variance_litres   AS DepotVarianceLitres,
-                   monthly_variance_pct    AS MonthlyVariancePct,
-                   pump_test_tolerance_pct AS PumpTestTolerancePct,
-                   water_alarm_mm          AS WaterAlarmMm,
-                   water_alarm_litres      AS WaterAlarmLitres
+            SELECT shift_variance_pct          AS ShiftVariancePct,
+                   shift_variance_litres       AS ShiftVarianceLitres,
+                   depot_variance_pct          AS DepotVariancePct,
+                   depot_variance_litres       AS DepotVarianceLitres,
+                   monthly_variance_pct        AS MonthlyVariancePct,
+                   pump_test_tolerance_pct     AS PumpTestTolerancePct,
+                   water_alarm_mm              AS WaterAlarmMm,
+                   water_alarm_litres          AS WaterAlarmLitres,
+                   meter_pair_tolerance_litres AS MeterPairToleranceLitres,
+                   dip_noise_litres            AS DipNoiseLitres,
+                   transit_loss_pct            AS TransitLossPct,
+                   post_decant_settle_min      AS PostDecantSettleMin,
+                   cash_variance_alert         AS CashVarianceAlert,
+                   attendant_cash_cap          AS AttendantCashCap,
+                   max_shortage_carry          AS MaxShortageCarry,
+                   allow_credit_sales          AS AllowCreditSales,
+                   EXISTS (SELECT 1 FROM site WHERE kind = 'DEPOT') AS HasDepot
               FROM tenant_policy
             """,
             transaction: _uow.Transaction, cancellationToken: ct));
 
         if (p is null) return Array.Empty<SettingRow>();
 
-        return new[]
+        static string Pct(decimal v) => v.ToString("0.##") + "%";
+        static string L(decimal v) => v.ToString("#,0.#") + " L";
+        SettingRow R(string key, string cat, string label, string desc, string where, string value, string kind, decimal? amount = null) =>
+            new() { Key = key, Category = cat, Label = label, Description = desc, Where = where, Value = value, Kind = kind, Amount = amount };
+
+        var rows = new List<SettingRow>
         {
-            new SettingRow
-            {
-                Key = "shift_variance_pct", Category = "Wet stock",
-                Label = "Shift variance tolerance",
-                Description = "A tank more than this far from the books at shift "
-                    + "close raises an exception. Industry practice is 0.5%.",
-                Value = p.ShiftVariancePct.ToString("0.##") + "%", Kind = "percent",
-            },
-            new SettingRow
-            {
-                Key = "shift_variance_litres", Category = "Wet stock",
-                // A cap, not a floor: the close flags a shift that breaks either
-                // limit. Described as a floor, it read the wrong way round.
-                Label = "Most litres a shift may lose",
-                Description = "Beyond this many litres a shift is an exception, "
-                    + "whatever the percentage: on a busy day a large loss hides inside a small one.",
-                Value = p.ShiftVarianceLitres.ToString("0") + " L", Kind = "litres",
-            },
-            new SettingRow
-            {
-                Key = "depot_variance_pct", Category = "Wet stock",
-                Label = "Depot shift tolerance",
-                Description = "A depot shift, as a share of what it loaded. Empty: the station's.",
-                Value = p.DepotVariancePct is decimal dp ? dp.ToString("0.##") + "%" : "As the station", Kind = "percent",
-            },
-            new SettingRow
-            {
-                Key = "depot_variance_litres", Category = "Wet stock",
-                Label = "Most litres a depot shift may be off",
-                Description = "A depot moves tens of thousands of litres a day; its limit is its own. Empty: the station's.",
-                Value = p.DepotVarianceLitres is decimal dl ? dl.ToString("0") + " L" : "As the station", Kind = "litres",
-            },
-            new SettingRow
-            {
-                Key = "monthly_variance_pct", Category = "Wet stock",
-                Label = "Monthly variance tolerance",
-                Description = "The month as a whole. Tighter than the shift "
-                    + "figure: daily noise cancels out, a real loss does not.",
-                Value = p.MonthlyVariancePct.ToString("0.##") + "%", Kind = "percent",
-            },
-            new SettingRow
-            {
-                Key = "pump_test_tolerance_pct", Category = "Calibration",
-                Label = "Pump test tolerance",
-                Description = "A test can outside this means the pump needs "
-                    + "calibrating. Past half a percent it gives fuel away on "
-                    + "every fill.",
-                Value = p.PumpTestTolerancePct.ToString("0.##") + "%", Kind = "percent",
-            },
-            new SettingRow
-            {
-                Key = "water_alarm", Category = "Wet stock",
-                Label = "Water alarm",
-                Description = "Water in a tank above either figure raises a critical "
-                    + "exception at close. The litres figure should be tuned to tank "
-                    + "size -- it does not scale the way millimetres do.",
-                Value = p.WaterAlarmMm.ToString("0.#") + " mm or "
-                    + p.WaterAlarmLitres.ToString("0") + " L",
-                Kind = "litres",
-            },
+            R("shift_variance_pct", "Fuel stock", "Shift variance tolerance",
+              "A tank further than this from the books at close, as a share of what it sold, is an exception.",
+              "Closing a shift", Pct(p.ShiftVariancePct), "percent"),
+            R("shift_variance_litres", "Fuel stock", "Most litres a shift may lose",
+              "Beyond this it is an exception, whatever the percentage: on a busy day a large loss hides inside a small one.",
+              "Closing a shift", L(p.ShiftVarianceLitres), "litres"),
+            R("dip_noise_litres", "Fuel stock", "Dipstick noise",
+              "A tank this close to the books is within what the stick can read, and is not raised however quiet the shift.",
+              "Closing a shift", p.DipNoiseLitres is decimal dn ? L(dn) : "Not set", "litres"),
+            R("monthly_variance_pct", "Fuel stock", "Monthly loss tolerance",
+              "A grade losing more than this share of what it sold is shown in red on the reports.",
+              "Management reports", Pct(p.MonthlyVariancePct), "percent"),
+            R("water_alarm", "Fuel stock", "Water alarm",
+              "Water above this in a tank raises a critical exception.",
+              "Dipping a tank", p.WaterAlarmMm.ToString("0.#") + " mm or " + L(p.WaterAlarmLitres), "text"),
+            R("meter_pair_tolerance_litres", "Meters", "Meters may disagree by",
+              "Electronic against manual litres on each nozzle at a close. Beyond this the close needs a reason and goes to the manager flagged.",
+              "Closing a shift", p.MeterPairToleranceLitres is decimal mp ? L(mp) : "1 L", "litres"),
+            R("pump_test_tolerance_pct", "Meters", "Pump test tolerance",
+              "A test can outside this means the pump needs calibrating.",
+              "Pump tests", Pct(p.PumpTestTolerancePct), "percent"),
+            R("transit_loss_pct", "Deliveries", "Allowed transit loss",
+              "Between the depot note and the dips at the station.",
+              "Receiving a delivery", Pct(p.TransitLossPct), "percent"),
+            R("post_decant_settle_min", "Deliveries", "Settle after a delivery",
+              "Dipping before fuel settles reads high.",
+              "Receiving a delivery", p.PostDecantSettleMin + " minutes", "minutes"),
+            R("cash_variance_alert", "Cash", "Cash variance alert",
+              "A cash-up further off than this is flagged.",
+              "Cashing up", p.CashVarianceAlert.ToString(System.Globalization.CultureInfo.InvariantCulture), "money", p.CashVarianceAlert),
+            R("attendant_cash_cap", "Cash", "Most cash carried between drops",
+              "Attendants drop cash in the safe, witnessed, before reaching this. A drop or a cash-up bigger than this shows someone carried too much, and is flagged.",
+              "Cash drops and cashing up",
+              p.AttendantCashCap is decimal cc && cc > 0 ? cc.ToString(System.Globalization.CultureInfo.InvariantCulture) : "Not checked",
+              p.AttendantCashCap is decimal c2 && c2 > 0 ? "money" : "text", p.AttendantCashCap is decimal c3 && c3 > 0 ? c3 : null),
+            R("max_shortage_carry", "Cash", "Most an attendant may owe",
+              "Putting someone who owes more on a nozzle raises a warning. It does not stop them working.",
+              "Opening a shift", p.MaxShortageCarry.ToString(System.Globalization.CultureInfo.InvariantCulture), "money", p.MaxShortageCarry),
+            R("allow_credit_sales", "Credit", "Credit sales",
+              "Fuel on account to trade customers.",
+              "Recording a sale", p.AllowCreditSales ? "Allowed" : "Not allowed", "flag"),
         };
+        if (p.HasDepot)
+        {
+            rows.Insert(2, R("depot_variance_pct", "Fuel stock", "Depot shift tolerance",
+                "The same for a depot shift, as a share of what it loaded.",
+                "Closing a depot day", p.DepotVariancePct is decimal dp ? Pct(dp) : "As the station (" + Pct(p.ShiftVariancePct) + ")", "percent"));
+            rows.Insert(3, R("depot_variance_litres", "Fuel stock", "Most litres a depot shift may be off",
+                "A depot loads tens of thousands of litres a day: a meter and a dip that agree to a few hundredths of a percent still differ by more than a forecourt's limit.",
+                "Closing a depot day", p.DepotVarianceLitres is decimal dl ? L(dl) : "As the station (" + L(p.ShiftVarianceLitres) + ")", "litres"));
+        }
+        return rows;
     }
 
     /// <summary>Dapper target: class with settable properties.</summary>
@@ -341,6 +352,15 @@ public sealed class CatalogueService
         public decimal PumpTestTolerancePct { get; set; }
         public decimal WaterAlarmMm { get; set; }
         public decimal WaterAlarmLitres { get; set; }
+        public decimal? MeterPairToleranceLitres { get; set; }
+        public decimal? DipNoiseLitres { get; set; }
+        public decimal TransitLossPct { get; set; }
+        public int PostDecantSettleMin { get; set; }
+        public decimal CashVarianceAlert { get; set; }
+        public decimal? AttendantCashCap { get; set; }
+        public decimal MaxShortageCarry { get; set; }
+        public bool AllowCreditSales { get; set; }
+        public bool HasDepot { get; set; }
     }
 }
 

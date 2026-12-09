@@ -92,10 +92,12 @@ the old records and compare daily before trusting it.
 **Tax.** VAT and excise are not split out; EFRIS and URA filing stay outside
 FCMS (docs/BOOKS.md).
 
-**1 endpoint has no screen calling it** (`check_contract.py` lists it each
-run): `GET /api/v1/settings`, which System customisation reads another way.
-Undoing a bank match, the other one, now has its screen (1040). Until December
-this said 65: the checker ignored any call with a variable in its path.
+**Every endpoint has a screen calling it** (`check_contract.py` lists any
+that does not). The last, `GET /api/v1/settings`, is now Rules in force on
+Management reports: the trading policy, read-only, for anyone who reads
+reports, and each alert a rule raised links to its rule. It lists only what
+something enforces. Until December this said 65: the checker ignored any call
+with a variable in its path.
 
 **Two things the design assumes that a manual station cannot produce**, and
 they return honest nulls rather than plausible numbers:
