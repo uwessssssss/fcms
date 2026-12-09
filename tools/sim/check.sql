@@ -67,6 +67,24 @@ BEGIN
       (SELECT string_agg(control || ' ' || detail || ' off by ' || difference, '; ')
          FROM fn_gl_controls_checked((now() AT TIME ZONE 'Africa/Kampala')::date) WHERE ok = FALSE AND control <> 'Bank (1010)');
   END IF;
+  -- (1030) And as at EVERY past day whose shifts are all closed, not just
+  -- today: the controls once cut the day at Kampala midnight while the books
+  -- file a shift under its business day, so as at any day its last night
+  -- shift (closing at 06:00 next morning) showed as a difference -- on all 89
+  -- days of the demo, and on 31 October of Kiboga's real workbook.
+  SELECT count(*) INTO n
+    FROM generate_series((SELECT min(business_date) FROM shift),
+                         COALESCE((SELECT min(business_date) FROM shift WHERE state NOT IN ('DECLARED', 'APPROVED', 'VOID')),
+                                  (SELECT max(business_date) FROM shift) + 1) - 1, '1 day') d
+   CROSS JOIN LATERAL fn_gl_controls_checked(d::date) c
+   WHERE c.ok = FALSE AND c.control <> 'Bank (1010)';
+  IF n > 0 THEN
+    RAISE EXCEPTION 'SIM: % control line(s) disagree as at a past day: %', n,
+      (SELECT string_agg(DISTINCT d::date || ' ' || c.control || ' ' || c.detail, '; ')
+         FROM generate_series((SELECT min(business_date) FROM shift), (SELECT max(business_date) FROM shift) - 1, '1 day') d
+        CROSS JOIN LATERAL fn_gl_controls_checked(d::date) c
+        WHERE c.ok = FALSE AND c.control <> 'Bank (1010)');
+  END IF;
   -- Every month's journals balance on their own, and every journal does.
   SELECT count(*) INTO n FROM (SELECT journal_id FROM gl_line GROUP BY 1 HAVING SUM(amount) <> 0) x;
   IF n > 0 THEN RAISE EXCEPTION 'SIM: % unbalanced journal(s)', n; END IF;

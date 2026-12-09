@@ -11,9 +11,9 @@ copies it -- never an older copy.
 | `fn_close_shift` | function | `790_rounding_is_not_a_shortage.sql` | 15 |
 | `v_credit_statement` | view | `1010_opening_balances.sql` | 9 |
 | `fn_close_depot_day` | function | `940_depot_tolerance.sql` | 6 |
+| `fn_gl_controls` | function | `1030_controls_by_business_day.sql` | 5 |
 | `v_credit_sale_settlement` | view | `1010_opening_balances.sql` | 5 |
 | `v_daily_stock_loss` | view | `970_daily_loss_for_a_range.sql` | 5 |
-| `fn_gl_controls` | function | `890_depot_cash_control.sql` | 4 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
 | `fn_weighted_avg_cost` | function | `990_running_stock_and_cost.sql` | 4 |
 | `public` | function | `1010_opening_balances.sql` | 4 |
@@ -37,6 +37,7 @@ copies it -- never an older copy.
 | `fn_auth_lookup` | function | `1020_sign_in_by_company.sql` | 2 |
 | `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
 | `fn_bank_post_statement_line` | function | `650_security_hardening.sql` | 2 |
+| `fn_bank_reconciliation` | function | `1030_controls_by_business_day.sql` | 2 |
 | `fn_book_stock` | function | `990_running_stock_and_cost.sql` | 2 |
 | `fn_capture_shift_prices` | function | `560_due_price_applies_at_open.sql` | 2 |
 | `fn_close_variance` | function | `710_variance_at_close_moment.sql` | 2 |
@@ -70,7 +71,6 @@ copies it -- never an older copy.
 | `fn_auth_needs_company` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_auth_record_attempt` | function | `020_people.sql` | 1 |
 | `fn_bank_match` | function | `630_bank_reconciliation.sql` | 1 |
-| `fn_bank_reconciliation` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_bank_unmatch` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_bank_unmatched` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_business_date` | function | `040_shift.sql` | 1 |
@@ -125,6 +125,7 @@ copies it -- never an older copy.
 | `fn_post_stock_count` | function | `070_operations.sql` | 1 |
 | `fn_raise_flag` | function | `040_shift.sql` | 1 |
 | `fn_record_cash_drop` | function | `580_cash_drop.sql` | 1 |
+| `fn_record_date` | function | `1030_controls_by_business_day.sql` | 1 |
 | `fn_record_opening_balance` | function | `1010_opening_balances.sql` | 1 |
 | `fn_record_opening_fuel` | function | `1010_opening_balances.sql` | 1 |
 | `fn_record_opening_item` | function | `1010_opening_balances.sql` | 1 |

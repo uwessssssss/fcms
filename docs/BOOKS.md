@@ -191,3 +191,14 @@ nothing in the app calls it.)
   FCMS.
 * **Bank feeds.** Statements come in as CSV; there is no direct link to a bank
   or network.
+
+## As at a past day (1030)
+
+The controls and the bank and wallet reconciliation count a day as the books
+do. A record made in a shift belongs to that shift's business day (a night
+shift for the 31st closes at 06:00 on the 1st, and its closing dip, shortage
+and cash are the 31st's); any other record belongs to its site's business
+day. As at a day, a bank or wallet match counts only if every line in it is
+dated by then; its other lines are open items, in transit or not yet in the
+books. Only a line matched to nothing at all is counted as missing.
+

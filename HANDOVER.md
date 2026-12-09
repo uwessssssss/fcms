@@ -10,7 +10,7 @@ distrust. The last of those is the most useful section.
 
 | | |
 |---|---|
-| Database | PostgreSQL 16, **105 migrations**, **101 integrity tests** plus 17 more test files in `db/test` (security: attacks that must fail; concurrency; rounding; dates; the books), **every closed shift recomputed from its readings** (`tools/audit/shift_math.sql`) |
+| Database | PostgreSQL 16, **106 migrations**, **101 integrity tests** plus 17 more test files in `db/test` (security: attacks that must fail; concurrency; rounding; dates; the books), **every closed shift recomputed from its readings** (`tools/audit/shift_math.sql`) |
 | API | .NET 8 + Dapper, **170 endpoints**, a statements engine |
 | Web | Next.js 15, **32 pages**, light by default with a dark mode, every screen on the real API |
 | Checks | `verify.sh` (static), `tools/runtime` (client logic), the database tests, and CI's browser run: **343 checks**, every screen for every role at desktop and phone width, values against the database, a whole shift closed through the screens |
@@ -44,6 +44,16 @@ regardless of which client writes:
 
 The integrity tests assert these, and CI runs them against a fresh database on
 every push.
+
+**The controls hold as at every day, not only today** (1030). Replaying
+Kiboga station's real October workbook showed the controls cut a day at
+Kampala midnight while the books file a shift under its business day: the
+night shift for the 31st closes at 06:00 on the 1st, so as at the 31st fuel
+stock and shortages showed false differences. The 90-day demo had them on
+all 89 days. A bank or wallet match also counted before both its sides were
+dated. Both now date everything as the ledger does; the simulator's hard
+checks require every control to agree as at every closed day, and fail on
+592 lines without the fix.
 
 **Onboarding a client company** (ONBOARDING.md): the administrator creates
 it and gives its head office a first password from the Companies screen;
