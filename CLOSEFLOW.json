@@ -1,0 +1,177 @@
+[
+  {
+    "name": "Shift Operations offers to open a shift",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the shift opens with no meter totals typed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the open shift shows who holds each nozzle",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "both meters were carried into the opening",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the handover is recorded on both meters",
+    "ok": true,
+    "detail": "200 {\"assignmentId\":\"661f1b17-6128-4aee-9067-f05a7c98d71c\"}; 2 holdings on the nozzle"
+  },
+  {
+    "name": "the form says a truck's loss and who owes it, as it is typed",
+    "ok": true,
+    "detail": "Into the tank: 7,224 - 2,274 + 20 sold = 4,970.0 L, against 5,000 L at 20°C Loss of 30.0 L Stock takes the 4,970.0 L that went in. The supplier is still owed 5,"
+  },
+  {
+    "name": "a short truck: stock takes what went in, the transporter owes the rest at cost",
+    "ok": true,
+    "detail": "4970 L into stock, transporter owes 120000"
+  },
+  {
+    "name": "the truck statement shows the truck, its loss and what is owed",
+    "ok": true,
+    "detail": "UBK777E 1 load, 5,000 L at 20°C, 4,970 L in; -30 L, owes UGX 120,000"
+  },
+  {
+    "name": "the close lists every nozzle held now",
+    "ok": true,
+    "detail": "2 rows"
+  },
+  {
+    "name": "a reading below its opening is flagged as it is typed",
+    "ok": true,
+    "detail": "P1 nozzle 1: 237,364.6 is below its opening of 237,369.6 - check it, or tick that the mete"
+  },
+  {
+    "name": "the meter difference shows on screen, inside 1 L",
+    "ok": true,
+    "detail": "+0.30 L"
+  },
+  {
+    "name": "the shift bar marks this screen as closing the shift",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the shift bar names the open shift",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the shift bar links to the other two",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the meter step says every nozzle is read",
+    "ok": true,
+    "detail": "Meter readings All read"
+  },
+  {
+    "name": "the tank gain or loss waits for the dips",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "each nozzle names its own holder, after a handover too",
+    "ok": true,
+    "detail": "Alice Nabirye, Peter Ssali vs Alice Nabirye, Peter Ssali"
+  },
+  {
+    "name": "the allocation offers no change it would not save",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the close lists what is left, each line a way to do it",
+    "ok": true,
+    "detail": "6 lines"
+  },
+  {
+    "name": "the meter total opens the meters behind it",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Close pressed too early goes to the first thing left (the dips)",
+    "ok": true,
+    "detail": "dippings"
+  },
+  {
+    "name": "the dip step says every tank is dipped",
+    "ok": true,
+    "detail": "Tank dips All dipped"
+  },
+  {
+    "name": "no gain or loss is shown before the server has checked",
+    "ok": true,
+    "detail": "Tank gain or loss — after the check"
+  },
+  {
+    "name": "each attendant's statement shows the cash expected",
+    "ok": true,
+    "detail": "Alice Nabirye: 78150; Moses Kato: 78046; Peter Ssali: 77250"
+  },
+  {
+    "name": "handing in nothing reads as short, not balanced",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "handing in exactly the expected cash balances every attendant",
+    "ok": true,
+    "detail": "3 of 3"
+  },
+  {
+    "name": "with everything in, the screen says the shift can close",
+    "ok": true,
+    "detail": "Everything is in. The shift can close.\n\nClose the shift"
+  },
+  {
+    "name": "the confirm shows the server's gain/loss, handover included",
+    "ok": true,
+    "detail": "Tank gain or loss\n-0.02"
+  },
+  {
+    "name": "the shift closes from the screen",
+    "ok": true,
+    "detail": "DECLARED"
+  },
+  {
+    "name": "after the close, a link opens this shift's own report",
+    "ok": true,
+    "detail": "/shift-closure/reports?shift=b508e67b-0daf-4613-a8a6-34a2f1073582"
+  },
+  {
+    "name": "the closure screen keeps no expense form that is never saved",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "a closed shift is read, not edited",
+    "ok": true,
+    "detail": "0 boxes still take typing"
+  },
+  {
+    "name": "nobody is short or over",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "every holding records both meters, within 1 L",
+    "ok": true,
+    "detail": "0.300,0.300,0.220"
+  },
+  {
+    "name": "no screen crashed on the way",
+    "ok": true,
+    "detail": ""
+  }
+]

@@ -1,0 +1,157 @@
+[
+  {
+    "name": "a supervisor opens a shift",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "the opening carries both meters from the last close",
+    "ok": true,
+    "detail": "manual 237384.6 (last close 237384.6), electronic 428979.54 (last close 428979.54)"
+  },
+  {
+    "name": "the shift shows both opening meters",
+    "ok": true,
+    "detail": "237384.6 / 428979.54"
+  },
+  {
+    "name": "a handover without the electronic meter is refused",
+    "ok": true,
+    "detail": "422 ELECTRONIC_READING_REQUIRED"
+  },
+  {
+    "name": "a handover with the meters 2 L apart is refused",
+    "ok": true,
+    "detail": "422 METER_PAIR_DISAGREES"
+  },
+  {
+    "name": "a handover with the meters 0.4 L apart goes through",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "the incoming attendant opens on both handover readings",
+    "ok": true,
+    "detail": "237404.6 / 428999.94"
+  },
+  {
+    "name": "the preview runs with nobody's shortage explained",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "the preview shows each attendant short, not balanced",
+    "ok": true,
+    "detail": "Alice Nabirye: short 104200, balanced false; Moses Kato: short 104200, balanced false; Peter Ssali: short 103000, balanced false"
+  },
+  {
+    "name": "each preview statement adds up, meters to cash",
+    "ok": true,
+    "detail": "Alice Nabirye: 20 L, expects 104200; Moses Kato: 20 L, expects 104200; Peter Ssali: 20 L, expects 103000"
+  },
+  {
+    "name": "the preview left nothing behind",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "a close with shortages unexplained is refused",
+    "ok": true,
+    "detail": "422 SHORTAGE_NEEDS_REASON"
+  },
+  {
+    "name": "a close with the meters 3 L apart and no reason is refused",
+    "ok": true,
+    "detail": "422 METER_PAIR_DISAGREES"
+  },
+  {
+    "name": "with the reasons given, it closes",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "the loss screen shows this shift's litres, not months of history",
+    "ok": true,
+    "detail": "T1-PMS 0.0, T2-AGO 0.0"
+  },
+  {
+    "name": "the 3 L goes to the manager, CRITICAL, with its reason",
+    "ok": true,
+    "detail": "CRITICAL / 3.000 / Electronic head sticking, technician called"
+  },
+  {
+    "name": "each shortage carries its reason",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "head office must say which station",
+    "ok": true,
+    "detail": "422 SITE_REQUIRED"
+  },
+  {
+    "name": "head office appoints to the station it names",
+    "ok": true,
+    "detail": "200 "
+  },
+  {
+    "name": "an auditor belongs to the head office, whatever is sent",
+    "ok": true,
+    "detail": "200 "
+  },
+  {
+    "name": "a station manager cannot appoint at another site",
+    "ok": true,
+    "detail": "403 OWN_SITE_ONLY"
+  },
+  {
+    "name": "a station manager appoints to their own station",
+    "ok": true,
+    "detail": "200 "
+  },
+  {
+    "name": "head office cannot appoint head office",
+    "ok": true,
+    "detail": "403 MAY_NOT_APPOINT_THIS_ROLE"
+  },
+  {
+    "name": "a system administrator appoints head office, at the head office",
+    "ok": true,
+    "detail": "200 "
+  },
+  {
+    "name": "nobody can appoint a director",
+    "ok": true,
+    "detail": "422 NO_DIRECTOR"
+  },
+  {
+    "name": "a depot manager cannot read a station shift",
+    "ok": true,
+    "detail": "403 OTHER_STATION"
+  },
+  {
+    "name": "the depot manager's pack holds only the depot",
+    "ok": true,
+    "detail": "200 Kiboga Depot"
+  },
+  {
+    "name": "head office's pack holds every site",
+    "ok": true,
+    "detail": "2 sites"
+  },
+  {
+    "name": "a Kenyan company keeps its books in Kenya shillings, on Nairobi time",
+    "ok": true,
+    "detail": "200 KES Africa/Nairobi "
+  },
+  {
+    "name": "its new station keeps the company's clock",
+    "ok": true,
+    "detail": "200 Africa/Nairobi "
+  },
+  {
+    "name": "a currency FCMS does not keep books in is refused",
+    "ok": true,
+    "detail": "422 CURRENCY_NOT_SUPPORTED"
+  }
+]
