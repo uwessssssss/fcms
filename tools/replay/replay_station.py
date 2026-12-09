@@ -146,7 +146,12 @@ VALUES ({q(T)}, {q(SITE)}, {q(PROD[p])}, {self.price[p]}, {price[p]}, {q(t_open.
         for p in PROD:
             v = tanks.get(p, {}).get("open_dip") if (i == 0 and p != "BIK") else None
             dips.append({"tank_id": TANK[p], "product_litres": round(v if v is not None else book[p], 2), "water_litres": 0})
-        roster = [{"nozzle_id": NOZ[k], "attendant_id": TEAM, "volume_totalizer": self.totalizer[k]} for k in NOZ]
+        # The workbook keeps one meter per nozzle; FCMS since 790 wants the
+        # electronic head too. Taken equal to the manual one, and said so.
+        self.note("The workbook records one meter per nozzle. FCMS asks for both heads, so the electronic "
+                  "meter is taken equal to the manual one: FCMS's two-meter comparison is not tested by this replay.")
+        roster = [{"nozzle_id": NOZ[k], "attendant_id": TEAM, "volume_totalizer": self.totalizer[k],
+                   "electronic_totalizer": self.totalizer[k]} for k in NOZ]
         shift_id = db.one(SUP, f"SELECT fn_open_shift({q(SITE)}, {q(label)}, {q(SUP)}, {q(json.dumps(dips))}::jsonb, "
                                f"{q(json.dumps(roster))}::jsonb, NULL, NULL);")
         rows = db.run(SUP, f"SELECT n.code, na.id FROM nozzle_assignment na JOIN nozzle n ON n.id = na.nozzle_id "
@@ -214,7 +219,8 @@ VALUES ({q(T)}, {q(SITE)}, {q(shift_id)}, {q(TEAM)}, 'Various', NULL, {r2(m['dis
         for k in NOZ:
             n = seg["nozzles"].get(k)
             close = n["close"] if n else self.totalizer[k]
-            readings.append({"assignment_id": assign[k], "volume_totalizer": close, "is_rollover": False})
+            readings.append({"assignment_id": assign[k], "volume_totalizer": close,
+                             "electronic_totalizer": close, "is_rollover": False})
             self.totalizer[k] = close
         rtt = {p: seg.get("rtt", {}).get(p, 0.0) for p in PROD}
         sold = {p: litres(seg, p) for p in PROD}
