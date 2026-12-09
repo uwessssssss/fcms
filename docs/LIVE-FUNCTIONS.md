@@ -27,6 +27,7 @@ copies it -- never an older copy.
 | `fn_gl_post_fuel_movement` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `fn_gl_source_link` | function | `930_payment_links.sql` | 3 |
 | `fn_open_depot_day` | function | `820_depot_shifts.sql` | 3 |
+| `fn_platform_companies` | function | `1040_switch_off_and_unmatch.sql` | 3 |
 | `fn_record_bulk_credit` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_set_password` | function | `1020_sign_in_by_company.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
@@ -38,6 +39,8 @@ copies it -- never an older copy.
 | `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
 | `fn_bank_post_statement_line` | function | `650_security_hardening.sql` | 2 |
 | `fn_bank_reconciliation` | function | `1030_controls_by_business_day.sql` | 2 |
+| `fn_bank_unmatch` | function | `1040_switch_off_and_unmatch.sql` | 2 |
+| `fn_bank_unmatched` | function | `1040_switch_off_and_unmatch.sql` | 2 |
 | `fn_book_stock` | function | `990_running_stock_and_cost.sql` | 2 |
 | `fn_capture_shift_prices` | function | `560_due_price_applies_at_open.sql` | 2 |
 | `fn_close_variance` | function | `710_variance_at_close_moment.sql` | 2 |
@@ -52,7 +55,6 @@ copies it -- never an older copy.
 | `fn_may_create_staff` | function | `290_platform_and_grants.sql` | 2 |
 | `fn_movement_sign` | function | `270_return_to_tank.sql` | 2 |
 | `fn_open_shift` | function | `830_second_shift_same_date.sql` | 2 |
-| `fn_platform_companies` | function | `1020_sign_in_by_company.sql` | 2 |
 | `fn_platform_create_company` | function | `300_company_first_person.sql` | 2 |
 | `fn_receive_delivery` | function | `810_truck_gain_or_loss.sql` | 2 |
 | `fn_staff_no_director` | function | `740_no_director_coded.sql` | 2 |
@@ -71,8 +73,6 @@ copies it -- never an older copy.
 | `fn_auth_needs_company` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_auth_record_attempt` | function | `020_people.sql` | 1 |
 | `fn_bank_match` | function | `630_bank_reconciliation.sql` | 1 |
-| `fn_bank_unmatch` | function | `630_bank_reconciliation.sql` | 1 |
-| `fn_bank_unmatched` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_business_date` | function | `040_shift.sql` | 1 |
 | `fn_business_day_end` | function | `1010_opening_balances.sql` | 1 |
 | `fn_check_credit_headroom` | function | `210_credit_limit_race.sql` | 1 |
@@ -121,6 +121,7 @@ copies it -- never an older copy.
 | `fn_platform_assert_admin` | function | `290_platform_and_grants.sql` | 1 |
 | `fn_platform_create_site` | function | `290_platform_and_grants.sql` | 1 |
 | `fn_platform_first_password` | function | `1020_sign_in_by_company.sql` | 1 |
+| `fn_platform_set_company_active` | function | `1040_switch_off_and_unmatch.sql` | 1 |
 | `fn_post_dry_count` | function | `045_dry_stock.sql` | 1 |
 | `fn_post_stock_count` | function | `070_operations.sql` | 1 |
 | `fn_raise_flag` | function | `040_shift.sql` | 1 |

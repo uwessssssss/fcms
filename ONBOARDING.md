@@ -73,15 +73,22 @@ single company.
   uptime. An update or an outage reaches every client at once.
 - **A restore rolls back every client.** All companies are in one database.
   Restoring last night's backup to undo one client's mistake undoes
-  everyone's day. Fix a client's mistake inside FCMS: void, correct, or
-  post a stock count. Restore only after a real disaster. A client who needs
-  their own restore point should have their own server: the same install,
-  with one company.
-- **Switching a company off** (it stops paying, or leaves) has no screen
-  yet. On the server:
-  `psql -d fcms -c "UPDATE tenant SET is_active = false WHERE sign_in_code = '<code>'"`.
-  Its people can no longer sign in, and its records are kept. Give them an
-  export of their records first if the agreement says so.
+  everyone's day. Fix a client's mistake inside FCMS (void, correct, a stock
+  count, undo a bank match); restore only after a real disaster. A client who
+  needs their own restore point should have their own server: the same
+  install, with one company.
+- **One client's records, on their own:**
+  `cd deploy && sudo bash export-company.sh <company code>` writes
+  `exports/<code>-<date>.tar.gz`. It holds one CSV per table, with only that
+  company's rows, as one consistent moment, and a MANIFEST.txt of row counts.
+  Password hashes and sign-in sessions are left out. Use it when a client leaves
+  (the draft agreement promises this) or asks for their data. The `exports`
+  folder is never committed.
+- **Switching a company off** (it stops paying, or leaves): Companies → its
+  card → **Switch off**, with a reason. Everyone signed in is signed out at
+  once, nobody can sign in, and every record is kept. **Switch on again**
+  restores sign-in. You can't switch off the company you administer from.
+  Export their records first if the agreement says so.
 
 ## What FCMS doesn't do
 

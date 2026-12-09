@@ -973,10 +973,57 @@ try {
     check('onboarding: two HO01s -- without a company sign-in asks for it; with its code each gets their own',
       noCo.status === 400 && withCo.status === 200 && withJ.fullName !== 'Pilot Head', `${noCo.status} / ${withCo.status} ${withJ.fullName}`);
 
-    // Switch the test company off: the server is back to one company.
-    if (company) sql(`UPDATE tenant SET is_active = false WHERE id = '${company.id}'`);
+    // Switch the test company off, on its card: the server is back to one
+    // company, the supervisor's session ends, and nobody can sign in to it.
+    const admin2 = await signIn('SYSADMIN', '10.70.0.25');
+    await go(admin2.page, '/companies');
+    const card2 = admin2.page.locator(`[data-sign-in-code="${code}"]`).locator('xpath=ancestor::div[.//button[@data-switch-off]][1]');
+    await card2.locator('[data-switch-off]').click();
+    const dlg = admin2.page.locator('[data-switch-off-dialog]');
+    await dlg.waitFor({ timeout: 8000 }).catch(() => undefined);
+    await dlg.locator('textarea').fill('Pilot test finished');
+    await dlg.getByRole('button', { name: 'Switch off' }).click();
+    await admin2.page.locator(`[data-switched-off]`).first().waitFor({ timeout: 10000 }).catch(() => undefined);
+    const offShown = await admin2.page.locator('[data-switched-off]').count();
+    const supAfter = await fetch(API + '/api/auth/me', { headers: { Authorization: 'Bearer ' + supJ.token, 'X-Forwarded-For': '10.70.0.22' } });
     const opts = await (await fetch(API + '/api/auth/sign-in-options')).json();
-    check('onboarding: with the second company switched off, the sign-in screen stops asking', opts.askCompany === false);
+    const again = await fetch(API + '/api/auth/login', { method: 'POST', headers: ip, body: JSON.stringify({ employeeNo: 'SUP01', password: tempPw, company: code }) });
+    check('onboarding: switched off on its card, with a reason -- its sessions end and nobody signs in to it',
+      offShown >= 1 && supAfter.status === 401 && again.status === 401 && opts.askCompany === false,
+      `card ${offShown}, session ${supAfter.status}, sign-in ${again.status}, asks ${opts.askCompany}`);
+    await admin2.page.screenshot({ path: `${OUT}/company-switched-off.png`, fullPage: true });
+    await admin2.ctx.close();
+  }
+
+  // ---- 11. a bank match undone on the reconciliation screen, then matched again ---------
+  {
+    const acct = sql(`SELECT ma.id FROM money_account ma WHERE ma.kind = 'MOBILE_MONEY' AND ma.tenant_id = (SELECT tenant_id FROM staff WHERE employee_no = 'ACC01' LIMIT 1)
+                       AND EXISTS (SELECT 1 FROM bank_match m WHERE m.money_account_id = ma.id AND m.undone_at IS NULL AND m.kind = 'AUTO') LIMIT 1`);
+    if (!acct) {
+      check('bank: an account with automatic matches to undo', false, 'none in the demo');
+    } else {
+      const latest = sql(`SELECT id FROM bank_match WHERE money_account_id = '${acct}' AND undone_at IS NULL ORDER BY matched_at DESC, id LIMIT 1`);
+      const { ctx, page } = await signIn('ACC01', '10.70.0.26');
+      await go(page, '/books');
+      await page.getByRole('button', { name: 'Bank & mobile money', exact: true }).click();
+      await settle(page);
+      await page.locator('select').first().selectOption(acct).catch(() => undefined);
+      await settle(page);
+      const box = page.locator('[data-matches]');
+      await box.locator('summary').click();
+      const row = box.locator('tr[data-match]').first();
+      await row.locator('[data-undo-match]').click();
+      await row.getByRole('button', { name: 'Yes, undo' }).click();
+      await settle(page);
+      const undone = sql(`SELECT undone_at IS NOT NULL FROM bank_match WHERE id = '${latest}'`) === 't';
+      check('bank: the latest match is undone on the screen, after a confirmation', undone);
+      await page.screenshot({ path: `${OUT}/bank-match-undone.png`, fullPage: true });
+      await page.getByRole('button', { name: 'Match automatically' }).click();
+      await settle(page);
+      const open = sql(`SELECT count(*) FROM fn_bank_unmatched('${acct}', current_date)`);
+      check('bank: matched again automatically, nothing left open', open === '0', `${open} open`);
+      await ctx.close();
+    }
   }
 } finally {
   await browser.close();

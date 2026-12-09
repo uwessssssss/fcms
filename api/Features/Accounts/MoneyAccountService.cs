@@ -49,6 +49,22 @@ public sealed class BankRecItem
 
 public record BankReconciliation(BankRecSummary Summary, List<BankRecItem> Items);
 
+/// <summary>(1040) A match as the reconciliation screen lists it, to undo.</summary>
+public sealed class BankMatchRow
+{
+    public Guid Id { get; set; }
+    public string Kind { get; set; } = "";
+    public DateTime MatchedAt { get; set; }
+    public string? MatchedBy { get; set; }
+    public DateTime? FirstDate { get; set; }
+    public DateTime? LastDate { get; set; }
+    public decimal BookTotal { get; set; }
+    public decimal StatementTotal { get; set; }
+    public int BookLines { get; set; }
+    public int StatementLines { get; set; }
+    public string? Description { get; set; }
+}
+
 public record NewMoneyAccount(string Kind, string Name, string Institution, string? AccountRef,
                               Guid? ChannelId, Guid? SiteId, bool IsDefault);
 public record NewTransfer(Guid FromAccountId, Guid ToAccountId, decimal Amount, decimal Fee, string? Reference);
@@ -268,6 +284,38 @@ public sealed class MoneyAccountService
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }
 
+    /// <summary>The account's live matches, latest first, to see and undo.</summary>
+    public async Task<List<BankMatchRow>> MatchesAsync(Guid accountId, CancellationToken ct)
+    {
+        Require("report.view");
+        var conn = await _uow.ConnectionAsync(ct);
+        if (!await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT fn_money_scope_ok(@account) AND EXISTS (SELECT 1 FROM money_account WHERE id = @account)",
+                new { account = accountId }, transaction: _uow.Transaction, cancellationToken: ct)))
+            throw new DomainException("UNKNOWN_ACCOUNT", "No such bank or mobile-money account.", 404);
+        return (await conn.QueryAsync<BankMatchRow>(new CommandDefinition(
+            """
+            SELECT m.id AS Id, m.kind AS Kind, m.matched_at AS MatchedAt, st.full_name AS MatchedBy,
+                   (SELECT min(s.txn_date) FROM bank_match_statement ms JOIN bank_statement_line s ON s.id = ms.line_id
+                     WHERE ms.match_id = m.id) AS FirstDate,
+                   (SELECT max(s.txn_date) FROM bank_match_statement ms JOIN bank_statement_line s ON s.id = ms.line_id
+                     WHERE ms.match_id = m.id) AS LastDate,
+                   COALESCE((SELECT sum(l.amount) FROM bank_match_book mb JOIN gl_line l ON l.id = mb.gl_line_id
+                              WHERE mb.match_id = m.id), 0) AS BookTotal,
+                   COALESCE((SELECT sum(s.amount) FROM bank_match_statement ms JOIN bank_statement_line s ON s.id = ms.line_id
+                              WHERE ms.match_id = m.id), 0) AS StatementTotal,
+                   (SELECT count(*)::int FROM bank_match_book mb WHERE mb.match_id = m.id) AS BookLines,
+                   (SELECT count(*)::int FROM bank_match_statement ms WHERE ms.match_id = m.id) AS StatementLines,
+                   COALESCE(m.note, (SELECT s.description FROM bank_match_statement ms JOIN bank_statement_line s ON s.id = ms.line_id
+                                      WHERE ms.match_id = m.id ORDER BY s.txn_date, s.line_no LIMIT 1)) AS Description
+              FROM bank_match m
+              LEFT JOIN staff st ON st.id = m.matched_by
+             WHERE m.money_account_id = @account AND m.undone_at IS NULL
+             ORDER BY m.matched_at DESC, m.id
+             LIMIT 500
+            """, new { account = accountId }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
     public async Task UndoMatchAsync(Guid matchId, CancellationToken ct)
     {
         Require("banking.record");
@@ -316,6 +364,8 @@ public static class MoneyAccountEndpoints
             Results.Ok(await s.ReconciliationAsync(id, asOf ?? Today(), ct)));
         g.MapPost("/accounts/{id:guid}/match", async (Guid id, ManualMatch req, MoneyAccountService s, CancellationToken ct) =>
             Results.Ok(new { matchId = await s.MatchAsync(id, req, ct) }));
+        g.MapGet("/accounts/{id:guid}/matches", async (Guid id, MoneyAccountService s, CancellationToken ct) =>
+            Results.Ok(await s.MatchesAsync(id, ct)));
         g.MapPost("/matches/{id:guid}/undo", async (Guid id, MoneyAccountService s, CancellationToken ct) =>
         {
             await s.UndoMatchAsync(id, ct);

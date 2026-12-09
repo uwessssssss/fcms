@@ -254,6 +254,11 @@ export interface CompanyRow {
   isActive: boolean;
   /** What its people type on the sign-in screen when the server holds more than one company. */
   signInCode: string;
+  /** When it was switched off, and why; null while on. */
+  deactivatedAt: string | null;
+  deactivationReason: string | null;
+  /** The company the administrator works in: never switched off. */
+  isYours: boolean;
 }
 
 // --- dry stock --------------------------------------------------------------
@@ -1606,4 +1611,28 @@ export interface TemporaryPasswordIssued {
   employeeNo: string;
   /** Shown once; only its hash is kept. */
   password: string;
+}
+
+// ---------------------------------------------------------------------------
+// Switching a company off; bank matches (migration 1040).
+// ---------------------------------------------------------------------------
+export interface CompanySwitched {
+  name: string;
+  isActive: boolean;
+  /** Sessions ended when it was switched off. */
+  sessionsEnded: number;
+}
+
+export interface BankMatchRow {
+  id: string;
+  kind: 'AUTO' | 'MANUAL' | 'POSTED';
+  matchedAt: string;
+  matchedBy: string | null;
+  firstDate: string | null;
+  lastDate: string | null;
+  bookTotal: number;
+  statementTotal: number;
+  bookLines: number;
+  statementLines: number;
+  description: string | null;
 }

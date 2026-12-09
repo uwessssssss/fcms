@@ -10,8 +10,8 @@ distrust. The last of those is the most useful section.
 
 | | |
 |---|---|
-| Database | PostgreSQL 16, **106 migrations**, **101 integrity tests** plus 17 more test files in `db/test` (security: attacks that must fail; concurrency; rounding; dates; the books), **every closed shift recomputed from its readings** (`tools/audit/shift_math.sql`) |
-| API | .NET 8 + Dapper, **170 endpoints**, a statements engine |
+| Database | PostgreSQL 16, **107 migrations**, **101 integrity tests** plus 18 more test files in `db/test` (security: attacks that must fail; concurrency; rounding; dates; the books), **every closed shift recomputed from its readings** (`tools/audit/shift_math.sql`) |
+| API | .NET 8 + Dapper, **173 endpoints**, a statements engine |
 | Web | Next.js 15, **32 pages**, light by default with a dark mode, every screen on the real API |
 | Checks | `verify.sh` (static), `tools/runtime` (client logic), the database tests, and CI's browser run: **343 checks**, every screen for every role at desktop and phone width, values against the database, a whole shift closed through the screens |
 
@@ -92,12 +92,10 @@ the old records and compare daily before trusting it.
 **Tax.** VAT and excise are not split out; EFRIS and URA filing stay outside
 FCMS (docs/BOOKS.md).
 
-**2 endpoints have no screen calling them** (`check_contract.py` lists them
-each run): `GET /api/v1/settings` (System customisation reads the policy
-another way) and `POST /api/money/matches/{id}/undo` (a bank match cannot be
-undone from a screen yet). Each needs a decision. This said 65 until December:
-the checker ignored any call with a variable in its path, so every route with
-a parameter was counted as uncalled.
+**1 endpoint has no screen calling it** (`check_contract.py` lists it each
+run): `GET /api/v1/settings`, which System customisation reads another way.
+Undoing a bank match, the other one, now has its screen (1040). Until December
+this said 65: the checker ignored any call with a variable in its path.
 
 **Two things the design assumes that a manual station cannot produce**, and
 they return honest nulls rather than plausible numbers:
@@ -127,6 +125,13 @@ paragraph claimed CI checked exports; no test did.)
 1010): a cost above zero, a tank or item with no history, one opening per
 account dated before its first entry. The seeds and tests insert opening
 movements directly and are not held to them; nor is anyone writing SQL by hand.
+
+**Switching a company off, and one company's records** (1040). The
+administrator switches a company off from its card, with a reason: its
+sessions end, nobody signs in, its records stay. `deploy/export-company.sh`
+writes one company's records and no one else's. CI runs it through the real
+container, and it was proved complete (every row of the company, no row of
+another) against a second company here.
 
 **Several companies on one server** (1020). Each company has a sign-in
 code, and the sign-in screen asks for it only while the server holds more

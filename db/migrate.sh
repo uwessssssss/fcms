@@ -142,6 +142,7 @@ MIGRATIONS=(
   1010_opening_balances.sql          # fuel, shop, customer and supplier balances brought in at go-live
   1020_sign_in_by_company.sql        # a sign-in code per company; password reset one company at a time
   1030_controls_by_business_day.sql  # the controls date records by business day, as the ledger does
+  1040_switch_off_and_unmatch.sql    # switch a company off from the screen; undo a bank match
 )
 
 ensure_ledger() {

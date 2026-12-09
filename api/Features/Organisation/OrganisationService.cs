@@ -96,6 +96,20 @@ public sealed class CompanyRow
     /// <summary>(1020) What its people type on the sign-in screen when the
     /// server holds more than one company.</summary>
     public string SignInCode { get; set; } = "";
+    /// <summary>(1040) When it was switched off, and why; null while on.</summary>
+    public DateTime? DeactivatedAt { get; set; }
+    public string? DeactivationReason { get; set; }
+    /// <summary>The company the administrator works in: never switched off.</summary>
+    public bool IsYours { get; set; }
+}
+
+public record SwitchCompany(string? Reason);
+
+public sealed class CompanySwitched
+{
+    public string Name { get; set; } = "";
+    public bool IsActive { get; set; }
+    public int SessionsEnded { get; set; }
 }
 
 /// <summary>Dapper target: class with settable properties.</summary>
@@ -164,10 +178,29 @@ public sealed class OrganisationService
                    site_count       AS SiteCount,
                    staff_count      AS StaffCount,
                    is_active        AS IsActive,
-                   sign_in_code     AS SignInCode
+                   sign_in_code     AS SignInCode,
+                   deactivated_at   AS DeactivatedAt,
+                   deactivation_reason AS DeactivationReason,
+                   id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AS IsYours
               FROM fn_platform_companies()
             """,
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>
+    /// (1040) Switch a company off (its sessions end, nobody signs in, its
+    /// records stay) or on again. The database refuses the administrator's
+    /// own company and an off without a reason.
+    /// </summary>
+    public async Task<CompanySwitched> SwitchAsync(Guid company, bool on, string? reason, CancellationToken ct)
+    {
+        Require("system.admin");
+        var conn = await _uow.ConnectionAsync(ct);
+        return await conn.QuerySingleAsync<CompanySwitched>(new CommandDefinition(
+            """
+            SELECT name AS Name, is_active AS IsActive, sessions_ended AS SessionsEnded
+              FROM fn_platform_set_company_active(@company, @active, @reason)
+            """, new { company, active = on, reason }, transaction: _uow.Transaction, cancellationToken: ct));
     }
 
     /// <summary>
@@ -453,6 +486,14 @@ public static class OrganisationEndpoints
              "Created together: a company without a head office has nobody who "
              + "may appoint its managers.");
 
+        g.MapPost("/companies/{id:guid}/switch-off",
+            async (Guid id, SwitchCompany req, OrganisationService s, CancellationToken ct) =>
+                Results.Ok(await s.SwitchAsync(id, false, req.Reason, ct)))
+         .WithSummary("Switch a company off: its sessions end, nobody signs in, its records stay");
+        g.MapPost("/companies/{id:guid}/switch-on",
+            async (Guid id, OrganisationService s, CancellationToken ct) =>
+                Results.Ok(await s.SwitchAsync(id, true, null, ct)))
+         .WithSummary("Switch a company on again");
         g.MapPost("/companies/{id:guid}/first-password",
             async (Guid id, OrganisationService s, CancellationToken ct) =>
                 Results.Ok(await s.FirstPasswordAsync(id, ct)))

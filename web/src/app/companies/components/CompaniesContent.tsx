@@ -3,10 +3,11 @@
 import { FormProblem } from '@/components/ui/Issues';
 import React, { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
-import type { CompanyRow, FirstPassword } from '@/types/api';
+import type { CompanyRow, CompanySwitched, FirstPassword } from '@/types/api';
 import { useToast } from '@/components/ui/Toast';
 import Modal from '@/components/ui/Modal';
 import StatusBadge from '@/components/ui/StatusBadge';
+import { dateOnly } from '@/lib/format';
 
 /**
  * Companies, for the system administrator.
@@ -117,6 +118,26 @@ export default function CompaniesContent() {
   const [siteFor, setSiteFor] = useState<CompanyRow | null>(null);
   // (1020) What the client's head office needs to get in, shown once.
   const [firstPw, setFirstPw] = useState<{ company: string; employeeNo: string; fullName: string; signInCode: string; password: string } | null>(null);
+  // (1040) Switching a company off: its sessions end, nobody signs in, its
+  // records stay. A reason is asked for and kept.
+  const [switchOff, setSwitchOff] = useState<CompanyRow | null>(null);
+  const [offReason, setOffReason] = useState('');
+  const [switching, setSwitching] = useState(false);
+  const setActive = async (c: CompanyRow, on: boolean) => {
+    setSwitching(true);
+    try {
+      const r = on
+        ? await api.post<CompanySwitched>(`/api/v1/organisation/companies/${c.id}/switch-on`, {})
+        : await api.post<CompanySwitched>(`/api/v1/organisation/companies/${c.id}/switch-off`, { reason: offReason });
+      showToast(on ? `${r.name} is on again` : `${r.name} switched off; ${r.sessionsEnded} session(s) ended`, 'success');
+      setSwitchOff(null); setOffReason('');
+      await load();
+    } catch (e) {
+      showToast((e as ApiError).message, 'error');
+    } finally {
+      setSwitching(false);
+    }
+  };
   const giveFirstPassword = async (c: CompanyRow) => {
     try {
       const r = await api.post<FirstPassword>(
@@ -310,6 +331,11 @@ export default function CompaniesContent() {
               <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
                 {/* (1020) Given to the client: on a server with several
                     companies, their people type it at sign-in. */}
+                {!c.isActive && (
+                  <p className="text-xs mb-1 font-semibold" style={{ color: 'var(--danger)' }} data-switched-off>
+                    Switched off{c.deactivatedAt ? ` ${dateOnly(c.deactivatedAt)}` : ''}{c.deactivationReason ? `: ${c.deactivationReason}` : ''}. Nobody can sign in; its records are kept.
+                  </p>
+                )}
                 <p className="text-xs mb-1" style={{ color: 'var(--muted-foreground)' }} data-sign-in-code={c.signInCode}>
                   Sign-in code: <span className="font-mono-nums font-semibold" style={{ color: 'var(--foreground)' }}>{c.signInCode}</span>
                 </p>
@@ -349,11 +375,46 @@ export default function CompaniesContent() {
                 >
                   Give head office a first password
                 </button>
+                {!c.isYours && (c.isActive ? (
+                  <button onClick={() => { setOffReason(''); setSwitchOff(c); }} data-switch-off
+                          className="mt-2 w-full py-2 rounded-lg text-xs font-semibold"
+                          style={{ background: 'color-mix(in srgb, var(--danger) 10%, transparent)', color: 'var(--danger)' }}>
+                    Switch off
+                  </button>
+                ) : (
+                  <button onClick={() => void setActive(c, true)} disabled={switching} data-switch-on
+                          className="mt-2 w-full py-2 rounded-lg text-xs font-semibold border"
+                          style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}>
+                    Switch on again
+                  </button>
+                ))}
               </div>
             </div>
           ))}
         </div>
       )}
+
+      <Modal isOpen={!!switchOff} onClose={() => setSwitchOff(null)} title="Switch off a company" size="sm">
+        {switchOff && (
+          <div className="space-y-3" data-switch-off-dialog>
+            <p className="text-sm text-foreground">{switchOff.name}</p>
+            <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+              Everyone signed in is signed out now, and nobody can sign in until it is switched on again.
+              Every record is kept. To give the client their records, run deploy/export-company.sh first.
+            </p>
+            <textarea aria-label="Why it is being switched off" className="input-field w-full text-sm" rows={2}
+                      placeholder="Why, e.g. the agreement ended" value={offReason} onChange={(e) => setOffReason(e.target.value)} />
+            <div className="flex justify-end gap-2">
+              <button type="button" className="px-3 py-2 rounded-lg text-sm border" style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                      onClick={() => setSwitchOff(null)}>Keep it on</button>
+              <button type="button" disabled={switching || offReason.trim().length < 3}
+                      className="px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-40"
+                      style={{ background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)' }}
+                      onClick={() => void setActive(switchOff, false)}>Switch off</button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal isOpen={!!firstPw} onClose={() => setFirstPw(null)} title="Head office sign-in" size="sm">
         {firstPw && (

@@ -13,7 +13,10 @@ import { cur } from '@/lib/currency';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
-import type { AccountRow, BankReconciliation, BankRecItem, MoneyAccountRow } from '@/types/api';
+import type { AccountRow, BankMatchRow, BankReconciliation, BankRecItem, MoneyAccountRow } from '@/types/api';
+import { useCan } from '@/lib/useCan';
+import { usePaged } from '@/lib/usePaged';
+import { dateOnly, dateTime } from '@/lib/format';
 
 const n2 = (v: number | null | undefined) =>
   v === null || v === undefined ? '' : v.toLocaleString('en-UG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -273,10 +276,24 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
       setId((cur) => cur || a[0]?.id || '');
     } catch (e) { setError((e as ApiError).message); }
   }, []);
+  // (1040) What has been matched, latest first, to see and undo.
+  const can = useCan();
+  const [matches, setMatches] = useState<BankMatchRow[]>([]);
+  const [confirmUndo, setConfirmUndo] = useState('');
+  const matchPage = usePaged(matches);
+  const undo = async (m: BankMatchRow) => {
+    try {
+      await api.post(`/api/money/matches/${m.id}/undo`, {}, { submission: `undo:${m.id}` });
+      showToast('Match undone: both sides are open again', 'success'); await loadRec();
+    } catch (e) { showToast((e as ApiError).message, 'error'); setConfirmUndo(''); }
+  };
   const loadRec = useCallback(async () => {
     if (!id || loading.current) return;
     loading.current = true;
-    try { setRec(await api.get<BankReconciliation>(`/api/money/accounts/${id}/reconciliation?asOf=${asOf}`)); setError(''); setPicked(new Set()); }
+    try {
+      setRec(await api.get<BankReconciliation>(`/api/money/accounts/${id}/reconciliation?asOf=${asOf}`)); setError(''); setPicked(new Set());
+      setMatches(await api.get<BankMatchRow[]>(`/api/money/accounts/${id}/matches`)); setConfirmUndo('');
+    }
     catch (e) { setError((e as ApiError).message); }
     finally { loading.current = false; }
   }, [id, asOf]);
@@ -346,11 +363,12 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
           <div><div style={muted}>Statement{s.statementDate ? ` to ${s.statementDate.slice(0, 10)}` : ''}</div><div className="text-sm font-semibold tabular-nums">{n2(s.statementBalance)}</div></div>
           <div><div style={muted}>+ In the books, not yet on it</div><div className="tabular-nums">{n2(s.inTransit)}</div></div>
           <div><div style={muted}>− Paid out, not yet on it</div><div className="tabular-nums">{n2(s.notPresented)}</div></div>
-          <div><div style={muted}>− On it, not in the books</div><div className="tabular-nums" style={{ color: s.statementOnly ? 'var(--danger)' : undefined }}>{n2(s.statementOnly)}</div></div>
+          <div><div style={muted}>− On it, not in the books</div><div className="tabular-nums" style={{ color: s.unmatchedStatement ? 'var(--danger)' : undefined }}>{n2(s.statementOnly)}</div></div>
           <div><div style={muted}>= The books</div><div className="text-sm font-semibold tabular-nums">{n2(s.bookBalance)}</div></div>
           <div className="col-span-2 sm:col-span-3 self-center font-semibold" style={{ color: reconciled ? 'var(--primary)' : 'var(--danger)' }}>
             {reconciled
-              ? `Reconciled.${s.unmatchedBook ? ` ${s.unmatchedBook} item(s) in transit, within 5 days.` : ''}`
+              ? `Reconciled.${s.unmatchedBook ? ` ${s.unmatchedBook} item(s) in transit, within 5 days.` : ''}${
+                  s.statementOnly ? ' What is on the statement and not in the books by this day reached the books after it.' : ''}`
               : `${s.unmatchedStatement} statement line(s) not in the books, ${s.staleBook} book item(s) more than 5 days old and not on the statement. Explain each.`}
           </div>
         </div>
@@ -390,6 +408,40 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
         </>
       )}
       {account && !items.length && rec && <p className="text-xs" style={muted}>Nothing open.{account.lastStatement ? '' : ' Import a statement to begin.'}</p>}
+
+      {account && matches.length > 0 && (
+        <details className="rounded-xl border" style={card} data-matches>
+          <summary className="px-3 py-2 text-xs font-semibold cursor-pointer">Matched ({matches.length}{matches.length === 500 ? ', latest 500' : ''})</summary>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs stack-sm">
+              <thead><tr style={muted}>
+                {['Statement date', 'What', 'Books', 'Statement', 'How', ''].map((h) => <th key={h} className="text-left px-3 py-1.5 font-normal">{h}</th>)}
+              </tr></thead>
+              <tbody>
+                {matchPage.visible.map((m) => (
+                  <tr key={m.id} className="border-t align-top" style={{ borderColor: 'var(--border)' }} data-match={m.kind}>
+                    <td className={td} data-label="Statement date">{m.firstDate ? dateOnly(m.firstDate.slice(0, 10)) : '—'}{m.lastDate && m.lastDate !== m.firstDate ? ` to ${dateOnly(m.lastDate.slice(0, 10))}` : ''}</td>
+                    <td className={td} data-label="What">{m.description ?? '—'}<div style={muted}>{m.bookLines} in the books, {m.statementLines} on the statement</div></td>
+                    <td className={td + ' tabular-nums'} data-label="Books">{n2(m.bookTotal)}</td>
+                    <td className={td + ' tabular-nums'} data-label="Statement">{n2(m.statementTotal)}</td>
+                    <td className={td} data-label="How">{m.kind === 'AUTO' ? 'Automatically' : m.kind === 'POSTED' ? 'Posted to the books' : 'By hand'}<div style={muted}>{m.matchedBy ? `${m.matchedBy}, ` : ''}{dateTime(m.matchedAt)}</div></td>
+                    <td className={td}>
+                      {m.kind === 'POSTED'
+                        ? <span style={muted}>Reverse its journal in the books to undo</span>
+                        : can('banking.record') && (confirmUndo === m.id
+                          ? <span className="flex gap-2 items-center">Undo?
+                              <button className="px-2 py-1 rounded-lg font-semibold" style={{ background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)' }} onClick={() => void undo(m)}>Yes, undo</button>
+                              <button className="px-2 py-1 rounded-lg" style={{ background: 'var(--muted)' }} onClick={() => setConfirmUndo('')}>Keep</button></span>
+                          : <button className="px-2 py-1 rounded-lg" style={{ background: 'var(--muted)' }} data-undo-match onClick={() => setConfirmUndo(m.id)}>Undo</button>)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {matchPage.more}
+        </details>
+      )}
 
       {post && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
