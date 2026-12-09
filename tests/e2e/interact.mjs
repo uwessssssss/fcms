@@ -41,6 +41,12 @@ async function signIn(who, ip, viewport = { width: 1440, height: 900 }) {
     page.on('requestfailed', (r) => { if (/\/auth\/login/.test(r.url())) seen.push(`attempt ${attempt}: failed ${r.failure()?.errorText}`); });
     try {
       await page.goto(BASE + '/sign-up-login-screen', { waitUntil: 'domcontentloaded' });
+      // With two companies on the server the screen asks which one (1020),
+      // as it would anyone: these people are the demo company's.
+      await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => undefined);
+      if (await page.locator('#company').count()) {
+        await page.fill('#company', sql(`SELECT sign_in_code FROM tenant WHERE is_active ORDER BY created_at LIMIT 1`));
+      }
       await page.fill('#email', who); await page.fill('#password', PASSWORD); await page.click('button[type="submit"]');
       await page.waitForURL((u) => !u.pathname.startsWith('/sign-up-login-screen'), { timeout: 20000 });
       if (attempt > 1) console.log(`NOTE  ${who} signed in on the second try; login answered: ${seen.join('; ') || 'nothing'}`);
@@ -1026,6 +1032,9 @@ try {
     }
   }
 } finally {
+  // A test company left on (a crash mid-section) would make every later
+  // script's sign-in ask for a company. Only test data is named this way.
+  try { sql(`UPDATE tenant SET is_active = false WHERE name LIKE 'Pilot Client %' AND is_active`); } catch { /* reported above */ }
   await browser.close();
 }
 console.log(`\n${pass}/${pass + fail} interaction checks pass`);
