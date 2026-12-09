@@ -4,6 +4,7 @@ export const GLOSSARY = {
   book: 'Book stock is what the tank should hold: the last closing dip, plus deliveries and fuel returned to it, minus what its meters counted and bulk draws.',
   dip: 'A dip is the litres measured in the tank with the dipstick or the gauge, read at each shift open and close.',
   variance: 'Variance is the closing dip minus the book stock. Below zero is fuel missing; above zero is fuel the books did not expect.',
+  reorderLevel: 'The reorder level is the litres left in a tank when you order. At or below it the tank is critical, shown red, and listed in the dashboard alerts. Head office sets it for each tank.',
   tolerance: 'Tolerance is how far a tank may vary, in litres or as a share of litres sold, before it is flagged as a loss.',
   manual: 'The manual meter is the mechanical totalizer on the pump. It is the legal figure the attendant is billed on.',
   electronic: 'The electronic meter is the pump computer\'s total. Its litres must agree with the manual meter\'s, within one litre unless the company set otherwise.',

@@ -49,6 +49,8 @@ export interface SiteOverviewRow {
 
   lowestTankPct: number | null;
   lowestTankGrade: string | null;
+  /** Tanks at or below their own reorder level. */
+  tanksToOrder: number;
 
   todayRevenue: number;
   litresDispensed: number;
@@ -126,6 +128,8 @@ export interface TankInventoryRow {
 
   /** normal | low | critical | replenishing */
   status: string;
+  /** At or below this the tank is critical: order now. */
+  reorderLitres: number;
 
   /**
    * An AVERAGE, not an instantaneous rate: a fortnight of sales over the hours
@@ -135,6 +139,8 @@ export interface TankInventoryRow {
    */
   drawRateLph: number | null;
   hoursToEmpty: number | null;
+  /** Trading days the stock above dead stock lasts at the recent draw. */
+  daysOfCover: number | null;
 
   lastDelivery: string | null;
   lastDipped: string | null;
@@ -206,6 +212,8 @@ export interface AlertRow {
   link?: string | null;
   /** The trading-policy rule that raised it (a GET /api/v1/settings key), or null. */
   ruleKey?: string | null;
+  /** exception: resolved in Shift Operations. stock: a tank at or below its reorder level, cleared by filling it. */
+  kind: string;
 }
 
 export interface CustomerLedgerRow {
@@ -1118,6 +1126,8 @@ export interface UpsertTank {
   safeFill: number;
   deadStock: number;
   maxDipMm: number;
+  /** Left out: a new tank starts at 3,000 L, an existing one keeps its level. */
+  reorderLitres?: number | null;
 }
 
 export interface UpsertPump {

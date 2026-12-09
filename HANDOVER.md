@@ -70,6 +70,15 @@ entered on **Opening balances** (1010) and posts against equity; cash and bank
 openings stay in the accounting package. The order of setting up a company
 and the parallel run are in `GO-LIVE.md`.
 
+**Each tank has its own reorder level** (1050), set by head office on the
+tank form (Pump setup, or Administration for a depot), 3,000 L until set. At or
+below it the tank is critical: red on Tank inventory, counted in the
+dashboard's Tanks to order, and listed live in its alerts until the tank is
+filled. The tank screen, the dashboard and the alerts read one definition
+(`fn_tank_status`); the old fixed 15% is gone. How long stock lasts now counts
+truck loads and transfers out as well as nozzle sales (`fn_tank_draw_per_day`),
+so a depot tank has a draw rate at last.
+
 **The statements engine.** 22 statements — mobile money by till, shortages and
 recoveries, dip register, daily loss and gain, stock adjustments, meter drift,
 discounts, debtor ageing and the rest. Each is a registry entry of SQL; the

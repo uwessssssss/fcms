@@ -20,6 +20,8 @@ public sealed class SiteOverviewRow
 
     public decimal? LowestTankPct { get; set; }
     public string? LowestTankGrade { get; set; }
+    /// <summary>Tanks at or below their own reorder level (fn_tank_status 'critical').</summary>
+    public int TanksToOrder { get; set; }
 
     public decimal TodayRevenue { get; set; }
     public decimal LitresDispensed { get; set; }
@@ -45,6 +47,12 @@ public sealed class AlertRow
     public bool Acknowledged { get; set; }
     /// <summary>The screen that answers it: its shift, customer, delivery or tank.</summary>
     public string? Link { get; set; }
+    /// <summary>
+    /// exception: an exception raised and resolved in Shift Operations.
+    /// stock: a tank at or below its reorder level, live; it clears when the
+    /// tank is filled, and is answered by ordering, not by resolving.
+    /// </summary>
+    public string Kind { get; set; } = "exception";
     /// <summary>
     /// The trading-policy rule that raised it, as GET /api/v1/settings keys it;
     /// null when no company rule did (a customer's own credit limit, a sale
@@ -173,6 +181,9 @@ public sealed class DashboardService
                    COALESCE(t.litres, 0)     AS LitresDispensed,
                    COALESCE(f.total, 0)::int AS AlertCount,
                    COALESCE(f.critical, 0)::int AS CriticalAlerts,
+                   (SELECT count(*) FROM tank tk
+                     WHERE tk.site_id = si.id AND tk.is_active
+                       AND fn_tank_status(tk.id) = 'critical')::int AS TanksToOrder,
                    NULL::numeric             AS AvgTransaction
               FROM site si
               LEFT JOIN today  t ON t.site_id = si.id
@@ -254,6 +265,7 @@ public sealed class DashboardService
             -- was read into a Guid: every dashboard alert crashed with
             -- "Invalid cast from Int64 to Guid". Text also keeps it safe in
             -- the browser, where a 64-bit id loses precision past 2^53.
+            SELECT * FROM (
             SELECT e.id::text  AS Id,
                    e.site_id   AS SiteId,
                    si.name     AS SiteName,
@@ -327,12 +339,27 @@ public sealed class DashboardService
                      WHEN 'PUMP_OUT_OF_TOLERANCE'   THEN 'pump_test_tolerance_pct'
                      WHEN 'TRANSIT_LOSS'            THEN 'transit_loss_pct'
                      WHEN 'WATER_HIGH'              THEN 'water_alarm'
-                   END         AS RuleKey
+                   END         AS RuleKey,
+                   'exception' AS Kind
               FROM exception_flag e
               JOIN site si ON si.id = e.site_id
              WHERE e.resolved_at IS NULL
                AND (@site::uuid IS NULL OR e.site_id = @site)
-             ORDER BY (e.level = 'CRITICAL') DESC, e.raised_at DESC
+            UNION ALL
+            -- Tanks at or below their own reorder level, as the tank screen
+            -- marks them critical (fn_tank_status). Live: it goes when the
+            -- tank is filled.
+            SELECT 'tank:' || tk.id::text, tk.site_id, si.name, 'critical',
+                   tk.code || ': ' || to_char(fn_tank_on_hand(tk.id), 'FM999,999,990') || ' L, at or below its reorder level of '
+                     || to_char(tk.reorder_litres, 'FM999,999,990') || ' L',
+                   COALESCE((SELECT max(d.captured_at) FROM dip_reading d WHERE d.tank_id = tk.id), now()),
+                   FALSE, '/inventory/tanks?tank=' || tk.id, NULL, 'stock'
+              FROM tank tk
+              JOIN site si ON si.id = tk.site_id
+             WHERE tk.is_active AND fn_tank_status(tk.id) = 'critical'
+               AND (@site::uuid IS NULL OR tk.site_id = @site)
+            ) a
+             ORDER BY (a.type = 'critical') DESC, a.raisedat DESC
              LIMIT 50
             """,
             new { site = ScopeSite },

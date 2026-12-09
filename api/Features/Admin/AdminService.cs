@@ -61,8 +61,10 @@ public sealed class EquipmentRow
     public decimal? LastElectronic { get; set; }
 }
 
+/// <summary>ReorderLitres: at or below it the tank is critical (1050). Left out, a new
+/// tank starts at 3,000 L and an existing one keeps its level.</summary>
 public record UpsertTank(string Code, Guid ProductId, decimal NominalLitres,
-    decimal SafeFill, decimal DeadStock, decimal MaxDipMm);
+    decimal SafeFill, decimal DeadStock, decimal MaxDipMm, decimal? ReorderLitres = null);
 
 /// <summary>Materialised by Dapper, then converted to <see cref="UpsertTank"/>: Dapper
 /// builds positional records through their constructor, which has failed before.</summary>
@@ -74,6 +76,7 @@ public sealed class TankEditRow
     public decimal SafeFill { get; set; }
     public decimal DeadStock { get; set; }
     public decimal MaxDipMm { get; set; }
+    public decimal ReorderLitres { get; set; }
 }
 
 public record UpsertPump(string Code, string? Make, string? SerialNo);
@@ -482,13 +485,14 @@ public sealed class AdminService
         var row = await conn.QuerySingleOrDefaultAsync<TankEditRow>(new CommandDefinition(
             """
             SELECT code AS Code, product_id AS ProductId, nominal_litres AS NominalLitres,
-                   safe_fill AS SafeFill, dead_stock AS DeadStock, max_dip_mm AS MaxDipMm
+                   safe_fill AS SafeFill, dead_stock AS DeadStock, max_dip_mm AS MaxDipMm,
+                   reorder_litres AS ReorderLitres
               FROM tank WHERE id = @id
             """,
             new { id }, transaction: _uow.Transaction, cancellationToken: ct));
         if (row is null)
             throw new DomainException("NOT_FOUND", "No such tank.", 404);
-        return new UpsertTank(row.Code, row.ProductId, row.NominalLitres, row.SafeFill, row.DeadStock, row.MaxDipMm);
+        return new UpsertTank(row.Code, row.ProductId, row.NominalLitres, row.SafeFill, row.DeadStock, row.MaxDipMm, row.ReorderLitres);
     }
 
     /// <summary>A pump exactly as <see cref="SavePumpAsync"/> accepts it, for editing.</summary>
@@ -538,6 +542,9 @@ public sealed class AdminService
         if (r.SafeFill > r.NominalLitres)
             throw new DomainException("SAFE_FILL_TOO_HIGH",
                 "Safe fill cannot exceed the tank's nominal capacity.");
+        if (r.ReorderLitres is decimal ro && (ro < 0 || ro >= r.NominalLitres))
+            throw new DomainException("BAD_REORDER_LEVEL",
+                "The reorder level is litres left in the tank when you order: at least 0 and below the tank's size.");
         if (r.DeadStock >= r.SafeFill)
             throw new DomainException("DEAD_STOCK_TOO_HIGH",
                 "Dead stock must be less than safe fill, or the tank has nothing to sell.");
@@ -549,8 +556,9 @@ public sealed class AdminService
                 return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
                     """
                     INSERT INTO tank (tenant_id, site_id, product_id, code,
-                                      nominal_litres, safe_fill, dead_stock, max_dip_mm)
-                    VALUES (@tenant, @site, @product, @code, @nominal, @safe, @dead, @maxDip)
+                                      nominal_litres, safe_fill, dead_stock, max_dip_mm, reorder_litres)
+                    VALUES (@tenant, @site, @product, @code, @nominal, @safe, @dead, @maxDip,
+                            COALESCE(@reorder, 3000))
                     RETURNING id
                     """,
                     new
@@ -560,20 +568,21 @@ public sealed class AdminService
                         // refuses a tank at a head office.
                         tenant = _user.TenantId, site = site ?? _user.SiteId, product = r.ProductId,
                         code = r.Code.Trim(), nominal = r.NominalLitres, safe = r.SafeFill,
-                        dead = r.DeadStock, maxDip = r.MaxDipMm
+                        dead = r.DeadStock, maxDip = r.MaxDipMm, reorder = r.ReorderLitres
                     },
                     transaction: _uow.Transaction, cancellationToken: ct));
 
             await conn.ExecuteAsync(new CommandDefinition(
                 """
                 UPDATE tank SET code = @code, nominal_litres = @nominal,
-                       safe_fill = @safe, dead_stock = @dead, max_dip_mm = @maxDip
+                       safe_fill = @safe, dead_stock = @dead, max_dip_mm = @maxDip,
+                       reorder_litres = COALESCE(@reorder, reorder_litres)
                  WHERE id = @id
                 """,
                 new
                 {
                     id, code = r.Code.Trim(), nominal = r.NominalLitres,
-                    safe = r.SafeFill, dead = r.DeadStock, maxDip = r.MaxDipMm
+                    safe = r.SafeFill, dead = r.DeadStock, maxDip = r.MaxDipMm, reorder = r.ReorderLitres
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
             return id.Value;

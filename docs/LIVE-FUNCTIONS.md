@@ -138,6 +138,9 @@ copies it -- never an older copy.
 | `fn_sign_in_code_for` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_site_clock` | function | `920_site_clock.sql` | 1 |
 | `fn_station_scope_ok` | function | `530_station_scope.sql` | 1 |
+| `fn_tank_draw_per_day` | function | `1050_tank_reorder_level.sql` | 1 |
+| `fn_tank_on_hand` | function | `1050_tank_reorder_level.sql` | 1 |
+| `fn_tank_status` | function | `1050_tank_reorder_level.sql` | 1 |
 | `fn_tenant_currency` | function | `770_company_currency.sql` | 1 |
 | `fn_void_cash_drop` | function | `580_cash_drop.sql` | 1 |
 | `fn_void_opening_balance` | function | `1010_opening_balances.sql` | 1 |

@@ -76,7 +76,9 @@ for f in (ROOT / "api").rglob("*.cs"):
     for m in re.finditer(r"public record (\w+)\s*\(([^;]*?)\)\s*;", src, re.S):
         props = {}
         for part in re.split(r",(?![^<>()]*[>)])", m.group(2)):
-            pm = re.match(r"\s*([\w<>\[\],\s?]+?)\s+(\w+)\s*$", part.strip())
+            # A default ("decimal? X = null") is not part of the name: the
+            # pattern below wants the name last, and dropped the field.
+            pm = re.match(r"\s*([\w<>\[\],\s?]+?)\s+(\w+)\s*$", part.split("=")[0].strip())
             if pm:
                 props[pm.group(2)] = pm.group(1).strip()
         if props:

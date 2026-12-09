@@ -112,7 +112,7 @@ export default function AdministrationContent() {
   const [depots, setDepots] = useState<SiteOverviewRow[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [newDepot, setNewDepot] = useState({ code: '', name: '', address: '' });
-  const [depTank, setDepTank] = useState({ depotId: '', code: '', productId: '', capacity: '', safeFill: '', deadStock: '0', depthMm: '3000' });
+  const [depTank, setDepTank] = useState({ depotId: '', code: '', productId: '', capacity: '', safeFill: '', deadStock: '0', depthMm: '3000', reorder: '3000' });
   const [calText, setCalText] = useState('');
 
   const load = useCallback(async () => {
@@ -369,27 +369,35 @@ export default function AdministrationContent() {
                     <input type="number" min={0} className="input-field w-full text-xs mt-1" value={depTank.deadStock}
                            onChange={(e) => setDepTank({ ...depTank, deadStock: e.target.value })} />
                   </label>
+                  <label className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Reorder at (L)
+                    <input type="number" min={0} className="input-field w-full text-xs mt-1" value={depTank.reorder}
+                           onChange={(e) => setDepTank({ ...depTank, reorder: e.target.value })} />
+                  </label>
                 </div>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                  Safe fill starts at 95% of capacity, dead stock at 0, and the deepest dip at 3,000 mm - a bulk tank is often deeper. Correct all three from the tank&apos;s chart.
+                  Safe fill starts at 95% of capacity, dead stock at 0, and the deepest dip at 3,000 mm - a bulk tank is often deeper. Correct all three from the tank&apos;s chart. Reorder at starts at 3,000 L: set it to what the depot loads in a day or two.
                 </p>
                 <FormProblem msg={problems.p2} />
                 <button disabled={busy} className="w-full py-2 rounded-lg text-xs font-semibold" style={btn}
                         onClick={() => {
       clearProblem('p2');
                           const cap = Number(depTank.capacity), safe = Number(depTank.safeFill), dead = Number(depTank.deadStock);
+                          const reorder = Number(depTank.reorder);
                           if (!depTank.depotId || !depTank.code.trim() || !depTank.productId || !(cap > 0)) {
                             flagProblem('p2', 'Depot, tank code, product and capacity are all needed'); return;
                           }
                           if (!(safe > 0) || safe > cap || dead < 0 || dead >= safe) {
                             flagProblem('p2', 'Safe fill must be above dead stock and no more than capacity'); return;
                           }
+                          if (!(reorder >= 0) || reorder >= cap) {
+                            flagProblem('p2', 'Reorder at is litres left when you order: 0 or more, and below the capacity'); return;
+                          }
                           void run('Depot tank added', async () => {
                             await api.post<unknown>(`/api/admin/tanks?site=${depTank.depotId}`, {
                               code: depTank.code.trim().toUpperCase(), productId: depTank.productId,
-                              nominalLitres: cap, safeFill: safe, deadStock: dead, maxDipMm: Number(depTank.depthMm) || 3000,
+                              nominalLitres: cap, safeFill: safe, deadStock: dead, maxDipMm: Number(depTank.depthMm) || 3000, reorderLitres: reorder,
                             }, { idempotencyKey: `deptank-${depTank.depotId}-${depTank.code.trim().toUpperCase()}` });
-                            setDepTank({ depotId: depTank.depotId, code: '', productId: '', capacity: '', safeFill: '', deadStock: '0', depthMm: '3000' });
+                            setDepTank({ depotId: depTank.depotId, code: '', productId: '', capacity: '', safeFill: '', deadStock: '0', depthMm: '3000', reorder: '3000' });
                           });
                         }}>
                   Add tank

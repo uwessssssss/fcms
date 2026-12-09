@@ -20,11 +20,15 @@ public sealed class TankInventoryRow
     public decimal? WaterLitres { get; set; }
     public decimal FillPct { get; set; }
 
-    /// <summary>normal | low | critical | replenishing</summary>
+    /// <summary>normal | low | critical | replenishing (fn_tank_status).</summary>
     public string Status { get; set; } = "normal";
+    /// <summary>At or below this the tank is critical: order now. Set per tank.</summary>
+    public decimal ReorderLitres { get; set; }
 
     public decimal? DrawRateLph { get; set; }
     public decimal? HoursToEmpty { get; set; }
+    /// <summary>Trading days the stock above dead stock lasts at the recent draw.</summary>
+    public decimal? DaysOfCover { get; set; }
 
     public DateTime? LastDelivery { get; set; }
     public DateTime? LastDipped { get; set; }
@@ -44,8 +48,9 @@ public sealed class TankInventoryRow
 /// So the hours-to-empty figure is honest about being a planning number, not a
 /// countdown.
 ///
-/// STATUS follows the industry bands, with one addition: a tank that took a
-/// delivery today is REPLENISHING rather than low, however little is in it.
+/// STATUS is fn_tank_status (1050): critical at or below the tank's own reorder
+/// level, low at 30% of its size, and a tank that took a delivery today is
+/// REPLENISHING rather than low, however little is in it.
 /// Colouring a delivery in progress as an alarm is how an operator learns to
 /// ignore the colour.
 /// </summary>
@@ -81,21 +86,6 @@ public sealed class TankInventoryService
                 JOIN delivery d ON d.id = dl.delivery_id
                WHERE d.decant_ended_at IS NOT NULL
                GROUP BY dl.tank_id
-            ),
-            throughput AS (
-              -- A fortnight of sales, and the DAYS THAT ACTUALLY TRADED. A tank
-              -- on a site that was shut for a week would otherwise look half as
-              -- busy as it is.
-              SELECT n.tank_id,
-                     SUM(md.litres)                       AS litres,
-                     count(DISTINCT sh.business_date)     AS trading_days
-                FROM metered_disposition md
-                JOIN meter_event me ON me.id = md.meter_event_id
-                JOIN nozzle n       ON n.id = me.nozzle_id
-                JOIN shift sh       ON sh.id = me.shift_id
-               WHERE md.kind = 'SALE'
-                 AND sh.business_date > current_date - 14
-               GROUP BY n.tank_id
             )
             SELECT t.id                       AS Id,
                    si.name                    AS Site,
@@ -110,27 +100,22 @@ public sealed class TankInventoryService
                    round(COALESCE(d.product_litres, fn_book_stock(t.id))
                          / NULLIF(t.nominal_litres, 0) * 100, 1) AS FillPct,
 
-                   CASE
-                     -- Took fuel today: being filled, not running out.
-                     WHEN ld.at::date = current_date THEN 'replenishing'
-                     WHEN COALESCE(d.product_litres, fn_book_stock(t.id))
-                          / NULLIF(t.nominal_litres, 0) <= 0.15 THEN 'critical'
-                     WHEN COALESCE(d.product_litres, fn_book_stock(t.id))
-                          / NULLIF(t.nominal_litres, 0) <= 0.30 THEN 'low'
-                     ELSE 'normal'
-                   END                        AS Status,
+                   -- One definition, shared with the dashboard and the alerts (1050):
+                   -- critical at or below the tank's own reorder level.
+                   fn_tank_status(t.id)       AS Status,
+                   t.reorder_litres           AS ReorderLitres,
 
-                   -- Litres an hour, over the hours the station actually traded.
-                   CASE WHEN tp.trading_days > 0
-                        THEN round(tp.litres / (tp.trading_days * 24.0), 1)
-                   END                        AS DrawRateLph,
-
-                   CASE WHEN tp.trading_days > 0 AND tp.litres > 0
-                        THEN round(
-                               GREATEST(0, COALESCE(d.product_litres, fn_book_stock(t.id))
-                                           - t.dead_stock)
-                               / (tp.litres / (tp.trading_days * 24.0)), 1)
+                   -- Litres an hour and a day, over the days the site traded: nozzle
+                   -- sales, truck loads and transfers out (a depot has no nozzles).
+                   round(fn_tank_draw_per_day(t.id) / 24.0, 1) AS DrawRateLph,
+                   CASE WHEN fn_tank_draw_per_day(t.id) > 0
+                        THEN round(GREATEST(0, COALESCE(d.product_litres, fn_book_stock(t.id)) - t.dead_stock)
+                                   / (fn_tank_draw_per_day(t.id) / 24.0), 1)
                    END                        AS HoursToEmpty,
+                   CASE WHEN fn_tank_draw_per_day(t.id) > 0
+                        THEN round(GREATEST(0, COALESCE(d.product_litres, fn_book_stock(t.id)) - t.dead_stock)
+                                   / fn_tank_draw_per_day(t.id), 1)
+                   END                        AS DaysOfCover,
 
                    ld.at                      AS LastDelivery,
                    d.captured_at              AS LastDipped
@@ -139,7 +124,6 @@ public sealed class TankInventoryService
               JOIN product p  ON p.id = t.product_id
               LEFT JOIN latest_dip d    ON d.tank_id = t.id
               LEFT JOIN last_delivery ld ON ld.tank_id = t.id
-              LEFT JOIN throughput tp    ON tp.tank_id = t.id
              WHERE t.is_active
                -- A station's own tanks; head office every site's. Station staff
                -- were sent every station's stock and screens filtered it after.

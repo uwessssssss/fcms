@@ -87,6 +87,35 @@ await settle();
     // checked rounded to 0.1k, which hid any figure off by up to 50 L.
     const L = (n) => `${Math.round(n).toLocaleString('en-GB')} L`;
     await shows('Tanks', `${t.code} shows its litres`, `${L(t.currentLitres)} of ${L(t.capacityLitres)}`);
+    const [st, ro] = sql(`SELECT fn_tank_status('${t.id}'), reorder_litres FROM tank WHERE id = '${t.id}'`).split('|');
+    check('truth', 'Tanks', `${t.code}: status is the database's (${st})`, t.status === st, `${t.status} vs ${st}`);
+    check('truth', 'Tanks', `${t.code}: reorder level is the database's`, near(t.reorderLitres, Number(ro)), `${t.reorderLitres} vs ${ro}`);
+    check('logic', 'Tanks', `${t.code}: critical exactly when at or below its reorder level`,
+      t.status === 'replenishing' || (t.status === 'critical') === (t.currentLitres <= t.reorderLitres), `${t.currentLitres} L, level ${t.reorderLitres}, ${t.status}`);
+    const drawn = await page.locator(`[data-reorder="${Number(ro)}"]`).count();
+    check('display', 'Tanks', `${t.code} shows its reorder level`, drawn > 0);
+  }
+  // Raise one tank's level above what it holds, through the API the tank form
+  // uses: it goes critical, the dashboard counts it and lists it as an alert.
+  const t0 = tanks.find((t) => t.status === 'normal' || t.status === 'low');
+  if (t0) {
+    const token = (await page.context().cookies()).find((c) => c.name === 'fcms_session')?.value;
+    const h = { Authorization: 'Bearer ' + token, 'X-Forwarded-For': '10.30.0.1', 'Content-Type': 'application/json' };
+    const cur = await (await fetch(`${API}/api/admin/tanks/${t0.id}`, { headers: h })).json();
+    const level = Math.min(Math.ceil(t0.currentLitres) + 1000, t0.capacityLitres - 1);
+    const put = await fetch(`${API}/api/admin/tanks/${t0.id}`, { method: 'PUT', headers: h, body: JSON.stringify({ ...cur, reorderLitres: level }) });
+    check('logic', 'Tanks', `${t0.code}: head office sets its reorder level to ${level} L`, put.ok && Number(sql(`SELECT reorder_litres FROM tank WHERE id = '${t0.id}'`)) === level, `${put.status}`);
+    await open('/');
+    const o = seen.get('/api/v1/dashboard/overview');
+    const dbOrder = Number(sql(`SELECT count(*) FROM tank t JOIN staff s ON s.tenant_id = t.tenant_id JOIN tenant tn ON tn.id = t.tenant_id
+                                WHERE s.employee_no = 'HO01' AND tn.is_active AND t.is_active AND fn_tank_status(t.id) = 'critical'
+                                  AND tn.id = (SELECT tenant_id FROM tank WHERE id = '${t0.id}')`));
+    check('truth', 'Dashboard', 'tanks to order is the database\'s count', o && sum(o.sites, (x) => x.tanksToOrder) === dbOrder, `${o && sum(o.sites, (x) => x.tanksToOrder)} vs ${dbOrder}`);
+    const al = (seen.get('/api/v1/dashboard/alerts') || []).find((x) => x.id === `tank:${t0.id}`);
+    check('display', 'Dashboard', `${t0.code} is in the alerts, as stock, linked to its tank`, al && al.kind === 'stock' && al.link === `/inventory/tanks?tank=${t0.id}`, al ? al.message : 'not listed');
+    // Put it back: later checks read the demo as it was.
+    await fetch(`${API}/api/admin/tanks/${t0.id}`, { method: 'PUT', headers: h, body: JSON.stringify(cur) });
+    check('logic', 'Tanks', `${t0.code}: its level put back`, Number(sql(`SELECT reorder_litres FROM tank WHERE id = '${t0.id}'`)) === Number(cur.reorderLitres));
   }
 }
 

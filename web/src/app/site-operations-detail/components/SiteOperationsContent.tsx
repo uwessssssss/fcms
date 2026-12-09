@@ -82,6 +82,7 @@ interface SiteAlert {
   /** The record behind the alert: its shift, tank, delivery or customer. */
   link?: string | null;
   ruleKey?: string | null;
+  kind?: string;
 }
 
 // Site-specific data keyed by site name
@@ -183,6 +184,7 @@ function toSiteAlert(r: AlertRow): SiteAlert {
     acknowledged: r.acknowledged,
     link: r.link ?? null,
     ruleKey: r.ruleKey ?? null,
+    kind: r.kind,
   } as unknown as SiteAlert;
 }
 
@@ -651,7 +653,7 @@ export default function SiteOperationsContent() {
                     )}
                   </div>
                 </div>
-                {!alert.acknowledged && (
+                {!alert.acknowledged && alert.kind !== 'stock' && (
                   <button
                     onClick={() => acknowledgeAlert(alert.id)}
                       title="Resolve it in Shift Operations, with what was found"

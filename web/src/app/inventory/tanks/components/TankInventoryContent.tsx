@@ -5,6 +5,7 @@ import type { TankInventoryRow } from '@/types/api';
 import { useSites } from '@/lib/useSites';
 import React, { useState, useEffect} from 'react';
 import Icon from '@/components/ui/AppIcon';
+import Term from '@/components/ui/Term';
 import { useAuth } from '@/context/AuthContext';
 import { litres, litresShort } from '@/lib/format';
 
@@ -22,8 +23,9 @@ interface Tank {
   status: 'normal' | 'low' | 'critical' | 'replenishing';
   drawRateLPH: number;
   hoursToEmpty: number | null;
+  daysOfCover: number | null;
+  reorderLitres: number;
   lastDelivery: string;
-  nextDelivery: string | null;
 }
 
 /**
@@ -53,10 +55,9 @@ function toTank(r: TankInventoryRow): Tank {
     status: r.status as Tank['status'],
     drawRateLPH: r.drawRateLph ?? 0,
     hoursToEmpty: r.hoursToEmpty && r.hoursToEmpty > 0 ? r.hoursToEmpty : null,   // nothing drawing: no time to empty
+    daysOfCover: r.daysOfCover,
+    reorderLitres: r.reorderLitres,
     lastDelivery: r.lastDelivery ? r.lastDelivery.slice(0, 10) : '—',
-    // No delivery scheduling exists in this system yet, so this is null rather
-    // than a date invented to fill the column.
-    nextDelivery: null,
   };
 }
 
@@ -175,8 +176,8 @@ export default function TankInventoryContent() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total stock', value: litresShort(totalLitres), sub: `of ${litresShort(totalCapacity)} capacity`, icon: 'BeakerIcon', color: 'var(--primary)' },
-          { label: 'Critical tanks', value: String(criticalCount), sub: criticalCount ? 'Order a delivery today' : 'None below the critical level', icon: 'ExclamationTriangleIcon', color: 'var(--status-fault)' },
-          { label: 'Low stock', value: String(lowCount), sub: lowCount ? 'Order within 48 hours' : 'None running low', icon: 'ExclamationCircleIcon', color: 'var(--accent)' },
+          { label: 'At reorder level', value: String(criticalCount), sub: criticalCount ? 'Order a delivery today' : 'Every tank above its reorder level', icon: 'ExclamationTriangleIcon', color: 'var(--status-fault)' },
+          { label: 'Low stock', value: String(lowCount), sub: lowCount ? 'Below 30% full: plan the next order' : 'None below 30% full', icon: 'ExclamationCircleIcon', color: 'var(--accent)' },
           { label: isSiteManager ? 'Your site' : 'Sites monitored', value: isSiteManager ? '1' : String(new Set(scopedTanks.map((t) => t.site).filter(Boolean)).size), sub: isSiteManager ? (assignedSite ?? 'Assigned site') : 'Stations and depots with tanks', icon: 'MapPinIcon', color: 'var(--primary)' },
         ].map((card) => (
           <div
@@ -292,20 +293,22 @@ export default function TankInventoryContent() {
                 <p className="font-semibold text-foreground font-mono-nums">{tank.drawRateLPH} L/h</p>
               </div>
               <div>
-                <p style={{ color: 'var(--muted-foreground)' }}>Est. empty</p>
-                <p className="font-semibold text-foreground font-mono-nums">{tank.hoursToEmpty == null ? '—' : `${tank.hoursToEmpty.toFixed(1)}h`}</p>
+                <p style={{ color: 'var(--muted-foreground)' }}>Lasts about</p>
+                {/* Hours under two days, when the hour matters; days after. */}
+                <p className="font-semibold text-foreground font-mono-nums" data-days-of-cover={tank.daysOfCover ?? ''}>
+                  {tank.hoursToEmpty == null ? '—' : tank.hoursToEmpty < 48 ? `${tank.hoursToEmpty.toFixed(1)} hours` : `${(tank.daysOfCover ?? tank.hoursToEmpty / 24).toFixed(1)} days`}
+                </p>
               </div>
               <div>
                 <p style={{ color: 'var(--muted-foreground)' }}>Last delivery</p>
                 <p className="font-semibold text-foreground">{tank.lastDelivery}</p>
               </div>
               <div>
-                <p style={{ color: 'var(--muted-foreground)' }}>Next delivery</p>
-                <p
-                  className="font-semibold"
-                  style={{ color: tank.nextDelivery === 'Today' ? 'var(--status-fault)' : 'var(--foreground)' }}
-                >
-                  {tank.nextDelivery ?? '—'}
+                {/* There was a "Next delivery" here, always blank: nothing schedules deliveries. */}
+                <p style={{ color: 'var(--muted-foreground)' }}><Term k="reorderLevel">Reorder at</Term></p>
+                <p className="font-semibold font-mono-nums" data-reorder={tank.reorderLitres}
+                   style={{ color: tank.status === 'critical' ? 'var(--status-fault)' : 'var(--foreground)' }}>
+                  {litres(tank.reorderLitres, 0)}
                 </p>
               </div>
             </div>

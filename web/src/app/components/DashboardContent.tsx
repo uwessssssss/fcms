@@ -35,6 +35,7 @@ interface Site {
   pumps: { active: number; idle: number; fault: number; offline: number; total: number };
   lowestTankPct: number;
   lowestTankGrade: string;
+  tanksToOrder: number;
   todayRevenue: number;
   revenueTarget: number;
   litresDispensed: number;
@@ -75,6 +76,7 @@ function toSite(r: SiteOverviewRow): Site {
     },
     lowestTankPct: r.lowestTankPct ?? 0,
     lowestTankGrade: r.lowestTankGrade ?? '',
+    tanksToOrder: r.tanksToOrder,
     todayRevenue: r.todayRevenue,
     revenueTarget: r.revenueTarget ?? 0,
     litresDispensed: r.litresDispensed,
@@ -94,6 +96,7 @@ interface AlertItem {
   /** The screen that answers it: its shift, customer, delivery or tank. */
   link: string | null;
   ruleKey: string | null;
+  kind: string;
 }
 
 /** Unresolved exceptions, from GET /api/v1/dashboard/alerts. */
@@ -108,6 +111,7 @@ function toAlert(r: AlertRow): AlertItem {
     acknowledged: r.acknowledged,
     link: r.link ?? null,
     ruleKey: r.ruleKey ?? null,
+    kind: r.kind,
   };
 }
 
@@ -238,7 +242,8 @@ export default function DashboardContent() {
   const totalPumps = sites.reduce((s, x) => s + x.pumps.total, 0);
   const activePumps = sites.reduce((s, x) => s + x.pumps.active, 0);
   const pumpPct = totalPumps ? Math.round((activePumps / totalPumps) * 100) : 0;   // no pumps yet: 0, not NaN
-  const criticalTanks = sites.filter((s) => s.lowestTankPct <= 15).length;
+  // Tanks at or below their own reorder level (fn_tank_status), counted by the server.
+  const criticalTanks = sites.reduce((t, s) => t + s.tanksToOrder, 0);
   const lowTanks = sites.filter((s) => s.lowestTankPct <= 30).length;
   const openAlerts = alerts.filter((a) => !a.acknowledged).length;
   // Refused, with the reason. This used to change the screen and announce
@@ -323,10 +328,12 @@ export default function DashboardContent() {
           warning={pumpPct < 80}
         />
         <MetricCard
-          label="Tanks running low"
+          label="Tanks to order"
             href="/inventory/tanks"
           value={String(criticalTanks)}
-          subtext={lowTanks === 0 ? 'Every site has its tanks above 30%' : `${lowTanks} site${lowTanks === 1 ? ' has a tank' : 's have tanks'} below 30%${criticalTanks ? ' · order now' : ''}`}
+          subtext={criticalTanks
+            ? `At or below their reorder level: order now${lowTanks ? ` · ${lowTanks} site${lowTanks === 1 ? ' has a tank' : 's have tanks'} below 30%` : ''}`
+            : lowTanks === 0 ? 'Every tank above its reorder level and 30%' : `None at its reorder level · ${lowTanks} site${lowTanks === 1 ? ' has a tank' : 's have tanks'} below 30%`}
           icon="ExclamationTriangleIcon"
           alert={criticalTanks > 0}
         />
@@ -419,7 +426,7 @@ export default function DashboardContent() {
                       className="text-xs font-mono-nums font-semibold"
                       style={{
                         color:
-                          site.lowestTankPct <= 15
+                          site.tanksToOrder > 0
                             ? 'var(--tank-critical)'
                             : site.lowestTankPct <= 30
                             ? 'var(--tank-low)'
@@ -429,7 +436,8 @@ export default function DashboardContent() {
                       {site.lowestTankPct}%
                     </span>
                   </div>
-                  <TankFillBar percentage={site.lowestTankPct} height={6} />
+                  <TankFillBar percentage={site.lowestTankPct} height={6}
+                    status={site.tanksToOrder > 0 ? 'critical' : site.lowestTankPct <= 30 ? 'low' : 'normal'} />
                 </div>
 
                 {/* Revenue */}
@@ -584,7 +592,8 @@ export default function DashboardContent() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    {!alert.acknowledged && (
+                    {/* A stock alert is answered by ordering, not resolving: it clears when the tank is filled. */}
+                    {!alert.acknowledged && alert.kind !== 'stock' && (
                       <button
                         onClick={() => acknowledgeAlert(alert.id)}
                         className="btn-ghost text-xs px-2 py-1"

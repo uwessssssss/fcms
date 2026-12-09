@@ -30,6 +30,7 @@ interface Tank {
   grade: string;
   gradeColor: string;
   capacity: number;
+  reorder: number;
 }
 
 const GRADE_OPTIONS = [
@@ -48,6 +49,7 @@ function toSetupTank(r: TankInventoryRow): Tank {
     grade: r.gradeCode,
     gradeColor: colours[r.gradeCode] ?? 'var(--muted-foreground)',
     capacity: r.capacityLitres,
+    reorder: r.reorderLitres,
   } satisfies Tank;
 }
 
@@ -174,7 +176,7 @@ export default function PumpSetupContent() {
   // Tank modal state
   const [showTankModal, setShowTankModal] = useState(false);
   const [editTankId, setEditTankId] = useState<string | null>(null);
-  const [tankForm, setTankForm] = useState({ label: '', grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', capacity: 20000 });
+  const [tankForm, setTankForm] = useState({ label: '', grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', capacity: 20000, reorder: 3000 });
 
   useEffect(() => {
     let cancelled = false;
@@ -315,17 +317,20 @@ export default function PumpSetupContent() {
   // ── Tank CRUD ──
   const openAddTank = () => {
     setEditTankId(null);
-    setTankForm({ label: `Tank ${tanks.length + 1}`, grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', capacity: 20000 });
+    setTankForm({ label: `Tank ${tanks.length + 1}`, grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', capacity: 20000, reorder: 3000 });
     setShowTankModal(true);
   };
   const openEditTank = (t: Tank) => {
     setEditTankId(t.id);
-    setTankForm({ label: t.label, grade: t.grade, gradeColor: t.gradeColor, capacity: t.capacity });
+    setTankForm({ label: t.label, grade: t.grade, gradeColor: t.gradeColor, capacity: t.capacity, reorder: t.reorder });
     setShowTankModal(true);
   };
   const saveTank = async () => {
       clearProblem('p1');
     if (!tankForm.label.trim()) return;
+    if (!(tankForm.reorder >= 0) || tankForm.reorder >= tankForm.capacity) {
+      flagProblem('p1', 'The reorder level is litres left when you order: 0 or more, and below the capacity'); return;
+    }
     if (editTankId) {
       // EDIT: load the whole record, change what this form shows, send the
       // rest back untouched. If the change touches wiring that is frozen on
@@ -342,6 +347,7 @@ export default function PumpSetupContent() {
           nominalLitres: tankForm.capacity,
           // Safe fill cannot exceed the tank; keep it unless the tank shrank.
           safeFill: cur.safeFill > tankForm.capacity ? Math.round(tankForm.capacity * 0.95) : cur.safeFill,
+          reorderLitres: tankForm.reorder,
         });
         const [eqRows, tankRows] = await Promise.all([
           api.get<EquipmentRow[]>('/api/admin/equipment'),
@@ -375,6 +381,7 @@ export default function PumpSetupContent() {
         safeFill: Math.round(tankForm.capacity * 0.95),
         deadStock: 0,
         maxDipMm: 2400,
+        reorderLitres: tankForm.reorder,
       }, { idempotencyKey: `tank-${tankForm.label.trim().toUpperCase()}` });
       const [eqRows, tankRows] = await Promise.all([
         api.get<EquipmentRow[]>('/api/admin/equipment'),
@@ -644,6 +651,12 @@ export default function PumpSetupContent() {
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Capacity (Litres)</label>
                 <input aria-label="Capacity in litres" type="number" className={inputCls} style={inputStyle} value={tankForm.capacity} onChange={e => setTankForm(p => ({ ...p, capacity: Number(e.target.value) }))} min={1000} step={1000} />
+              </div>
+              <div>
+                <label htmlFor="tank-reorder" className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--muted-foreground)' }}>Reorder at (litres)</label>
+                <input id="tank-reorder" data-tank-reorder type="number" className={inputCls} style={inputStyle} value={tankForm.reorder}
+                       onChange={e => setTankForm(p => ({ ...p, reorder: Number(e.target.value) }))} min={0} step={500} />
+                <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>At or below this the tank shows red and appears in the dashboard alerts.</p>
               </div>
             </div>
             <div className="flex gap-3 mt-6">

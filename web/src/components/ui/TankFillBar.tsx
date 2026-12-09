@@ -19,6 +19,18 @@ interface TankFillBarProps {
   animated?: boolean;
 }
 
+/**
+ * The band. With a status (fn_tank_status), the status decides: critical is the
+ * tank at or below its own reorder level, whatever percentage that is. Without
+ * one, the percentage alone, as before.
+ */
+function band(pct: number, status?: TankFillBarProps['status']): number {
+  if (status === 'critical') return 0;
+  if (status === 'low') return 20;
+  if (status === 'normal') return Math.max(pct, 31);
+  return pct;
+}
+
 function getTankColor(pct: number): string {
   if (pct <= 15) return 'var(--status-offline)';
   if (pct <= 30) return 'var(--warning)';
@@ -37,11 +49,11 @@ export default function TankFillBar({ percentage, fillPct, status, height = 8, s
   const raw = percentage ?? fillPct ?? 0;
   const clampedPct = Math.min(100, Math.max(0, Number.isFinite(raw) ? raw : 0));
   const color =
-    status === 'replenishing' ? 'var(--info-light)' : getTankColor(clampedPct);
+    status === 'replenishing' ? 'var(--info-light)' : getTankColor(band(clampedPct, status));
   const gradient =
     status === 'replenishing'
       ? 'var(--info)'
-      : getTankGradient(clampedPct);
+      : getTankGradient(band(clampedPct, status));
 
   return (
     <div className="w-full">

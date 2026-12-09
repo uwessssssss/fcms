@@ -75,7 +75,7 @@ try {
     check('the revenue figure opens the shifts behind it', page.url().includes('/shift-closure/reports'), page.url());
 
     await go(page, '/');
-    await page.getByRole('link', { name: /^Tanks running low/ }).click();
+    await page.getByRole('link', { name: /^Tanks to order/ }).click();
     await settle(page);
     check('the low-tanks figure opens the tanks', page.url().includes('/inventory/tanks'), page.url());
 
