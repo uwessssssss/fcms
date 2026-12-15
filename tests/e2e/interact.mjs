@@ -994,14 +994,18 @@ try {
     const switched = admin2.page.waitForResponse((r) => r.url().includes('/switch-off') && r.request().method() === 'POST', { timeout: 15000 }).catch(() => null);
     await dlg.getByRole('button', { name: 'Switch off' }).click();
     const switchRes = await switched;
-    await admin2.page.locator(`[data-switched-off]`).first().waitFor({ timeout: 10000 }).catch(() => undefined);
-    const offShown = switchRes?.ok() ? await admin2.page.locator('[data-switched-off]').count() : 0;
+    // THIS company's card, marked switched off: any card's marker proved
+    // nothing, and the count hid which half failed (CI, 16 Dec 2026).
+    const offCard = admin2.page.locator(`[data-sign-in-code="${code}"]`).locator('xpath=ancestor::div[.//*[@data-switched-off]][1]');
+    await offCard.waitFor({ timeout: 15000 }).catch(() => undefined);
+    const offShown = await offCard.count();
+    const switchStatus = switchRes ? switchRes.status() : 'no response seen';
     const supAfter = await fetch(API + '/api/auth/me', { headers: { Authorization: 'Bearer ' + supJ.token, 'X-Forwarded-For': '10.70.0.22' } });
     const opts = await (await fetch(API + '/api/auth/sign-in-options')).json();
     const again = await fetch(API + '/api/auth/login', { method: 'POST', headers: ip, body: JSON.stringify({ employeeNo: 'SUP01', password: tempPw, company: code }) });
     check('onboarding: switched off on its card, with a reason -- its sessions end and nobody signs in to it',
       offShown >= 1 && supAfter.status === 401 && again.status === 401 && opts.askCompany === false,
-      `card ${offShown}, session ${supAfter.status}, sign-in ${again.status}, asks ${opts.askCompany}`);
+      `card ${offShown} (switch-off answered ${switchStatus}), session ${supAfter.status}, sign-in ${again.status}, asks ${opts.askCompany}`);
     await admin2.page.screenshot({ path: `${OUT}/company-switched-off.png`, fullPage: true });
     await admin2.ctx.close();
   }
