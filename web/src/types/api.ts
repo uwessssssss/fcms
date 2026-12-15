@@ -390,6 +390,14 @@ export interface ProductRow {
   isActive: boolean;
 }
 
+/** POST /api/ops/prices/{id}/execute: the shift closed at the old price and the one opened at the new. */
+export interface PriceBreakResult {
+  executed: boolean;
+  brokeShift: boolean;
+  closedShiftId: string | null;
+  nextShiftId: string | null;
+}
+
 /** A rule in force (GET /api/v1/settings): the trading policy, readable by anyone who reads reports. */
 export interface SettingRow {
   key: string;

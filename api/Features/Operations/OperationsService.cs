@@ -17,6 +17,10 @@ namespace Fcms.Api.Features.Operations;
 public record SchedulePriceChange(Guid ProductId, decimal NewPrice,
     DateTime EffectiveFrom, string Source, string? DirectiveRef, string? DocumentUrl);
 
+/// <summary>A price change executed: the shift it closed at the old price and the
+/// one it opened at the new (both null when no shift was open).</summary>
+public record PriceBreakResult(bool Executed, bool BrokeShift, Guid? ClosedShiftId, Guid? NextShiftId);
+
 public record ExecutePriceBreak(List<ClosingReading> Readings, List<ClosingDip> Dips,
     List<CashUpDeclaration> CashUps, List<RosterLine> NextRoster);
 
@@ -167,7 +171,7 @@ public sealed class OperationsService
     /// captured prices are the new ones. fn_execute_price_break does that
     /// ordering internally; nothing here can get it wrong.
     /// </summary>
-    public async Task<object> ExecutePriceBreakAsync(Guid priceChangeId,
+    public async Task<PriceBreakResult> ExecutePriceBreakAsync(Guid priceChangeId,
         ExecutePriceBreak req, CancellationToken ct)
     {
         Require("price.execute");
@@ -218,7 +222,15 @@ public sealed class OperationsService
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
 
-            return JsonDocument.Parse(raw ?? "{}").RootElement.Clone();
+            // The database's own keys (shift_closed, shift_opened) went to the
+            // screen as they were, and it read closedShiftId: the certificate
+            // link after a price change had no shift (audit, 15 Dec 2026).
+            var r = JsonDocument.Parse(raw ?? "{}").RootElement;
+            Guid? Id(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetGuid() : null;
+            return new PriceBreakResult(
+                r.TryGetProperty("executed", out var e) && e.GetBoolean(),
+                r.TryGetProperty("broke_shift", out var b) && b.GetBoolean(),
+                Id("shift_closed"), Id("shift_opened"));
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }

@@ -602,8 +602,17 @@ export default function DeliveriesContent() {
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && (
-                <tr><td colSpan={12} className="px-4 py-8 text-center text-xs" style={{ color: 'var(--muted-foreground)' }}>No deliveries found matching filters</td></tr>
+              {loadError && (
+                <tr><td colSpan={12} className="px-4 py-8 text-center text-xs" data-load-error>
+                  <span className="font-semibold" style={{ color: 'var(--destructive)' }}>Could not load the deliveries. </span>
+                  <span style={{ color: 'var(--muted-foreground)' }}>{loadError} </span>
+                  <button type="button" className="underline" onClick={() => reloadDeliveries()}>Try again</button>
+                </td></tr>
+              )}
+              {!loadError && filtered.length === 0 && (
+                <tr><td colSpan={12} className="px-4 py-8 text-center text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                  {loading ? 'Loading the deliveries…' : 'No deliveries found matching filters'}
+                </td></tr>
               )}
             </tbody>
             {filtered.length > 0 && (

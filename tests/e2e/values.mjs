@@ -71,6 +71,24 @@ await settle();
     check('logic', 'Dashboard', 'pumps active <= pumps', o.pumpsActive <= o.pumpsTotal, `${o.pumpsActive} of ${o.pumpsTotal}`);
     await shows('Dashboard', 'shows the total revenue', 'UGX ' + await fmtIn(o.totalRevenue, 0, 0));
   }
+  // The checks above pass on 0 = 0 when nothing has traded today, which proves
+  // nothing about the sums (audit, 15 Dec 2026). Ask for the demo's last
+  // trading day, and hold the totals to the database's, which must not be 0.
+  const tenant = sql(`SELECT t.id FROM tenant t JOIN staff s ON s.tenant_id = t.id WHERE s.employee_no = 'HO01' AND t.is_active
+                       ORDER BY t.created_at LIMIT 1`);
+  const lastDay = sql(`SELECT max(business_date) FROM shift WHERE tenant_id = '${tenant}' AND state IN ('DECLARED','APPROVED','POSTED')`);
+  const token = (await page.context().cookies()).find((c) => c.name === 'fcms_session')?.value;
+  const od = await (await fetch(`${API}/api/v1/dashboard/overview?date=${lastDay}`, {
+    headers: { Authorization: 'Bearer ' + token, 'X-Forwarded-For': '10.30.0.2' } })).json();
+  const [dbRev, dbLit] = sql(`SELECT round(COALESCE(sum(round(md.litres * md.unit_price, 2)), 0), 2), round(COALESCE(sum(md.litres), 0), 3)
+                               FROM shift s JOIN meter_event me ON me.shift_id = s.id
+                               JOIN metered_disposition md ON md.meter_event_id = me.id AND md.kind = 'SALE'
+                              WHERE s.tenant_id = '${tenant}' AND s.business_date = '${lastDay}'`).split('|').map(Number);
+  check('truth', 'Dashboard', `the last trading day (${lastDay}) sold something`, dbRev > 0 && dbLit > 0, `${dbRev} / ${dbLit} L`);
+  check('truth', 'Dashboard', `revenue on ${lastDay} is the database's, and the sum of the sites`,
+    near(od.totalRevenue, dbRev, 0.5) && near(od.totalRevenue, sum(od.sites, (x) => x.todayRevenue), 0.5), `${od.totalRevenue} vs ${dbRev}`);
+  check('truth', 'Dashboard', `litres on ${lastDay} are the database's, and the sum of the sites`,
+    near(od.totalLitres, dbLit, 0.5) && near(od.totalLitres, sum(od.sites, (x) => x.litresDispensed), 0.5), `${od.totalLitres} vs ${dbLit}`);
 }
 
 // ---- Tank inventory ------------------------------------------------------------
@@ -361,6 +379,25 @@ await settle();
     await link.click(); await settle();
     check('display', 'Rules in force', 'the alert opens its rule, marked', await page.locator(`[data-rule="${key}"][aria-current="true"]`).count() === 1, page.url());
   }
+}
+
+// ---- a failed load says so, not "nothing recorded" -----------------------------
+// Attendant shorts showed a green tick and "No shorts recorded" when its data
+// failed to load; Deliveries and Payments said "none" too (audit, 15 Dec 2026).
+for (const [route, key, screen, empty] of [
+  ['/attendant-shorts', 'shortages', 'Attendant shorts', 'No shorts recorded'],
+  ['/inventory/deliveries', 'deliveries', 'Deliveries', 'No deliveries found'],
+  ['/payments', 'mobile-money', 'Payments', 'No mobile money or card takings'],
+]) {
+  const pattern = new RegExp(`/api/statements/${key}(\\?|$)`);
+  await page.route(pattern, (r) => r.fulfill({ status: 500, contentType: 'application/json',
+    body: JSON.stringify({ code: 'TEST_FAILURE', message: 'The test made this call fail.' }) }));
+  await open(route);
+  const err = await page.locator('[data-load-error]').count();
+  const saysEmpty = await page.getByText(empty).count();
+  check('display', screen, 'a failed load shows an error, not an empty list', err > 0 && saysEmpty === 0,
+    `error shown ${err}, "${empty}" shown ${saysEmpty}`);
+  await page.unroute(pattern);
 }
 
 // ---- long lists page instead of running on ----------------------------------

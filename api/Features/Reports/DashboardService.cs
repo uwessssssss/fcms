@@ -281,6 +281,9 @@ public sealed class DashboardService
                        'Cash short at cash-up'
                      WHEN 'METER_DIVERGENCE' THEN
                        'Electronic and mechanical meters disagree'
+                     WHEN 'OPENING_NOT_LAST_CLOSE' THEN
+                       'A shift opened with a meter not at its last close: ' || COALESCE(e.detail->>'nozzle', '') ||
+                       ', ' || COALESCE(e.detail->>'litres', '') || ' L. Reason given: ' || COALESCE(e.detail->>'reason', '')
                      WHEN 'CREDIT_LIMIT_EXCEEDED' THEN
                        'A credit sale went past the customer limit'
                      WHEN 'ABOVE_SAFE_FILL' THEN

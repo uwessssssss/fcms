@@ -144,6 +144,9 @@ MIGRATIONS=(
   1030_controls_by_business_day.sql  # the controls date records by business day, as the ledger does
   1040_switch_off_and_unmatch.sql    # switch a company off from the screen; undo a bank match
   1050_tank_reorder_level.sql        # each tank's reorder level; one definition of a tank's state
+  1060_price_break_live.sql          # a price change while a shift is open completes
+  1070_opening_reading_continuity.sql # an opening reading is the last close, or says why
+  1080_nozzle_code_in_meter_errors.sql # meter errors name N1, not an id
 )
 
 ensure_ledger() {

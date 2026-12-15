@@ -96,14 +96,18 @@ SELECT 'M3', 'meters', 'assignment ' || a.assignment_id, a.v_open, a.v_close, 'c
 -- Continuity: each holding of a nozzle opens where the previous one closed.
 -- A gap is litres that left the tank and were billed to nobody.
 INSERT INTO audit_count
-SELECT 'M4', 'meters', count(*), 'each holding of a nozzle opens at the previous closing reading' FROM a_raw;
+SELECT 'M4', 'meters', count(*), 'each holding of a nozzle opens at the previous closing reading -- or is flagged with a reason (1070)' FROM a_raw;
 INSERT INTO audit
 SELECT 'M4', 'meters', 'nozzle ' || n.code || ' assignment ' || x.assignment_id, x.prev_close, x.v_open,
        'litres between holdings, billed to nobody: ' || round(x.v_open - x.prev_close, 3)
   FROM (SELECT a.*, lag(a.v_close) OVER (PARTITION BY a.nozzle_id ORDER BY a.open_at, a.assignment_id) AS prev_close
           FROM a_raw a) x
   JOIN nozzle n ON n.id = x.nozzle_id
- WHERE x.prev_close IS NOT NULL AND x.v_open <> x.prev_close;
+ WHERE x.prev_close IS NOT NULL AND x.v_open <> x.prev_close
+   -- (1070) a meter replaced or repaired: accepted only with its reason, CRITICAL
+   AND NOT EXISTS (SELECT 1 FROM exception_flag ef JOIN nozzle_assignment na ON na.id = x.assignment_id
+                    WHERE ef.shift_id = na.shift_id AND ef.code = 'OPENING_NOT_LAST_CLOSE'
+                      AND ef.entity_id = x.nozzle_id::text AND ef.level = 'CRITICAL');
 
 -- The two meters (730): the electronic head's litres match the manual meter's
 -- to within the policy's litres, or the close carries a CRITICAL flag with its

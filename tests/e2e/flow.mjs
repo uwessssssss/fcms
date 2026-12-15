@@ -33,15 +33,15 @@ async function signIn(employeeNo) {
   });
   const j = await r.json();
   if (!r.ok) throw new Error(`${employeeNo} could not sign in: ${JSON.stringify(j)}`);
-  const call = async (method, url, body) => {
+  const call = async (method, url, body, extra = {}) => {
     const res = await fetch(`${API}${url}`, {
-      method, headers: { Authorization: 'Bearer ' + j.token, 'Content-Type': 'application/json', 'X-Forwarded-For': xff },
+      method, headers: { Authorization: 'Bearer ' + j.token, 'Content-Type': 'application/json', 'X-Forwarded-For': xff, ...extra },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     let data = null; try { data = await res.json(); } catch { /* empty */ }
     return { status: res.status, data, code: data?.code };
   };
-  return { ...j, get: (u) => call('GET', u), post: (u, b) => call('POST', u, b ?? {}) };
+  return { ...j, get: (u) => call('GET', u), post: (u, b, h) => call('POST', u, b ?? {}, h) };
 }
 
 const sup = await signIn('SUP01');
@@ -148,6 +148,79 @@ const flag = sql(`SELECT level || '|' || (detail->>'divergence') || '|' || (deta
 check('the 3 L goes to the manager, CRITICAL, with its reason', flag[0] === 'CRITICAL' && near(flag[1], 3, 0.001) && flag[2]?.startsWith('Electronic head'), flag.join(' / '));
 check('each shortage carries its reason',
   sql(`SELECT count(*) FROM staff_shortage WHERE shift_id = '${shiftId}' AND reason = 'Flow test: nothing handed in'`) === '3');
+
+// ---- a price change while a shift is open ---------------------------------------
+// The Close shift screen's price-change button, through the API, shaped as the
+// screen sends it: dips in litres, the same people reopening where they closed.
+// It had never completed: the database refused the change half-executed, and
+// the reopen looked for dips in millimetres (audit, 15 Dec 2026; 1060).
+{
+  const dipNow = (t) => Number(sql(`SELECT round(product_litres, 1) FROM dip_reading WHERE tank_id = '${t}'
+                                    AND context = 'SHIFT_CLOSE' ORDER BY captured_at DESC, id DESC LIMIT 1`));
+  const g2 = Object.fromEntries(tanks.map((t) => [t, dipNow(t)]));
+  const o2 = await sup.post('/api/shifts/open', {
+    label: 'NIGHT', businessDate: today,
+    openingDips: tanks.map((t) => ({ tankId: t, productLitres: g2[t], waterLitres: 0 })),
+    roster: [
+      { nozzleId: nzA, attendantId: att1, volumeTotalizer: null, electronicTotalizer: null, photoUrl: null },
+      { nozzleId: nzB, attendantId: att2, volumeTotalizer: null, electronicTotalizer: null, photoUrl: null },
+    ],
+  });
+  check('price break: a second shift opens', o2.status === 200, `${o2.status} ${o2.code ?? ''} ${o2.data?.message ?? ''}`);
+  const s2 = o2.data?.shiftId;
+  const mgr = await signIn('MGR01');
+  const prodA = sql(`SELECT t.product_id FROM nozzle n JOIN tank t ON t.id = n.tank_id WHERE n.id = '${nzA}'`);
+  const oldPrice = Number(sql(`SELECT unit_price FROM shift_price WHERE shift_id = '${s2}' AND product_id = '${prodA}'`));
+  const newPrice = oldPrice + 60;
+  const pc = sql(`INSERT INTO price_change (tenant_id, site_id, product_id, old_price, new_price, effective_from, source,
+                                           directive_ref, status, authorised_by)
+                  SELECT tenant_id, id, '${prodA}', ${oldPrice}, ${newPrice}, now(), 'OMC_DIRECTIVE', 'Flow test notice',
+                         'PENDING', '${mgr.staffId}' FROM site WHERE id = '${site}' RETURNING id`).split('\n')[0];
+  const d2 = (await sup.get(`/api/shifts/${s2}`)).data;
+  const asg = d2.assignments.filter((a) => a.state === 'ACTIVE');
+  const tenOn = (t) => asg.filter((a) => sql(`SELECT tank_id FROM nozzle WHERE id = '${a.nozzleId}'`) === t).length * 10;
+  const req = {
+    readings: asg.map((a) => ({ assignmentId: a.id, volumeTotalizer: a.openingTotalizer + 10, electronicTotalizer: a.openingElectronic + 10,
+      amountTotalizer: null, isRollover: false, photoUrl: null, evidenceReason: null, capturedAt: null, differenceReason: null })),
+    dips: tanks.map((t) => ({ tankId: t, productLitres: Math.round((g2[t] - tenOn(t)) * 10) / 10, waterLitres: 0,
+      dipMm: null, waterDipMm: null, temperatureC: null, photoUrl: null, capturedAt: null })),
+    cashUps: [att1, att2].map((a) => ({ attendantId: a, cash: 0, tenders: [], shortageReason: 'Flow test: price break', notes: null })),
+    nextRoster: asg.map((a) => ({ nozzleId: a.nozzleId, attendantId: a.attendantId,
+      volumeTotalizer: a.openingTotalizer + 10, electronicTotalizer: a.openingElectronic + 10, photoUrl: null })),
+  };
+  r = await mgr.post(`/api/ops/prices/${pc}/execute`, req, { 'Idempotency-Key': `break-${pc}-${s2}` });
+  check('price break: the change executes with the shift open', r.status === 200, `${r.status} ${r.code ?? ''} ${r.data?.message ?? ''}`);
+  const next = r.data?.nextShiftId;
+  check('price break: the answer names the shift closed and the one opened', r.data?.closedShiftId === s2 && !!next && next !== s2,
+    JSON.stringify(r.data));
+  if (next) {
+    check('price break: the old shift closed for the price change, at the old price',
+      sql(`SELECT state || '|' || closed_reason FROM shift WHERE id = '${s2}'`).endsWith('|PRICE_CHANGE')
+      && near(sql(`SELECT unit_price FROM shift_price WHERE shift_id = '${s2}' AND product_id = '${prodA}'`), oldPrice),
+      sql(`SELECT state || ' ' || closed_reason FROM shift WHERE id = '${s2}'`));
+    check('price break: the new shift is open at the new price',
+      sql(`SELECT state FROM shift WHERE id = '${next}'`) === 'OPEN'
+      && near(sql(`SELECT unit_price FROM shift_price WHERE shift_id = '${next}' AND product_id = '${prodA}'`), newPrice),
+      `${sql(`SELECT unit_price FROM shift_price WHERE shift_id = '${next}' AND product_id = '${prodA}'`)} vs ${newPrice}`);
+    check('price break: each nozzle opens where it closed',
+      sql(`SELECT count(*) FROM meter_reading c JOIN nozzle_assignment na ON na.id = c.assignment_id AND na.shift_id = '${s2}'
+            WHERE NOT c.is_opening AND NOT EXISTS (SELECT 1 FROM meter_reading o WHERE o.shift_id = '${next}' AND o.is_opening
+              AND o.nozzle_id = c.nozzle_id AND o.volume_totalizer = c.volume_totalizer)`) === '0');
+    check('price break: the change is executed, naming both shifts',
+      sql(`SELECT status || '|' || shift_closed_id || '|' || shift_opened_id FROM price_change WHERE id = '${pc}'`) === `EXECUTED|${s2}|${next}`);
+    // Close the reopened shift with nothing sold, so the demo is left with no shift open.
+    const d3 = (await sup.get(`/api/shifts/${next}`)).data;
+    const a3 = d3.assignments.filter((a) => a.state === 'ACTIVE');
+    r = await sup.post(`/api/shifts/${next}/close`, {
+      reason: 'SCHEDULED',
+      readings: a3.map((a) => ({ assignmentId: a.id, volumeTotalizer: a.openingTotalizer, electronicTotalizer: a.openingElectronic,
+        amountTotalizer: null, isRollover: false, photoUrl: null, evidenceReason: null, capturedAt: null, differenceReason: null })),
+      dips: req.dips,
+      cashUps: [att1, att2].map((a) => ({ attendantId: a, cash: 0, tenders: [], shortageReason: null, notes: null })),
+    });
+    check('price break: the reopened shift closes in turn', r.status === 200, `${r.status} ${r.code ?? ''} ${r.data?.message ?? ''}`);
+  }
+}
 
 // ---- appointments: where a person is placed -----------------------------------
 const ho = await signIn('HO01'); const mgr = await signIn('MGR01'); const adm = await signIn('SYSADMIN');

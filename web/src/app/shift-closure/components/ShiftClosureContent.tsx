@@ -12,6 +12,7 @@ import type {
   DrySaleView,
   PendingPriceView,
   PreviewResult,
+  PriceBreakResult,
   ReturnToTankRow,
   ShiftDetail,
   ShiftSummary,
@@ -660,7 +661,7 @@ export default function ShiftClosureContent() {
     setClosing(true);
     try {
       const req = buildRequest();
-      const r = await api.post<{ closedShiftId: string; nextShiftId: string }>(
+      const r = await api.post<PriceBreakResult>(
         `/api/ops/prices/${pendingPrice.id}/execute`,
         {
           readings: req.readings,
@@ -680,7 +681,7 @@ export default function ShiftClosureContent() {
         { idempotencyKey: `break-${pendingPrice.id}-${shiftId}` },
       );
       setShiftStatus('closed');
-      setClosedAs({ id: r.closedShiftId, exceptions: 0, shorts: preview ? preview.cashUps.filter((c) => c.unallocated > 0).length : 0 });
+      setClosedAs({ id: r.closedShiftId ?? shiftId, exceptions: 0, shorts: preview ? preview.cashUps.filter((c) => c.unallocated > 0).length : 0 });
       showToast(
         `Closed at the old price and reopened at ${pendingPrice.newPrice.toLocaleString()} for ${pendingPrice.productCode}`,
         'success',

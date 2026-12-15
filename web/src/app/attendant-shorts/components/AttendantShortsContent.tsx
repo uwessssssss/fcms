@@ -374,7 +374,18 @@ export default function AttendantShortsContent() {
               ))}
             </tbody>
           </table>
-          {filtered.length === 0 && (
+          {/* A failed load is not "no shorts": it said so, and showed a green tick (audit, 15 Dec 2026). */}
+          {loadError && (
+            <div className="text-center py-12 px-4" data-load-error>
+              <p className="text-sm font-semibold" style={{ color: 'var(--destructive)' }}>Could not load the shorts</p>
+              <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>{loadError}</p>
+              <button type="button" className="btn-secondary mt-3 text-xs" onClick={() => reloadShorts()}>Try again</button>
+            </div>
+          )}
+          {!loadError && loading && filtered.length === 0 && (
+            <p className="text-center py-12 text-sm" style={{ color: 'var(--muted-foreground)' }}>Loading the shorts…</p>
+          )}
+          {!loadError && !loading && filtered.length === 0 && (
             <div className="text-center py-12">
               <Icon name="CheckCircleIcon" size={36} className="mx-auto mb-2" style={{ color: 'var(--success)' }} />
               <p className="text-foreground font-semibold">No shorts recorded</p>

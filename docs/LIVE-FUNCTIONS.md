@@ -23,10 +23,12 @@ copies it -- never an older copy.
 | `fn_ar_reconciliation` | function | `910_ageing_business_date.sql` | 3 |
 | `fn_customer_headroom` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_daily_stock_loss` | function | `995_loss_value_once.sql` | 3 |
+| `fn_execute_price_break` | function | `1060_price_break_live.sql` | 3 |
 | `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
 | `fn_gl_post_fuel_movement` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `fn_gl_source_link` | function | `930_payment_links.sql` | 3 |
 | `fn_open_depot_day` | function | `820_depot_shifts.sql` | 3 |
+| `fn_open_shift` | function | `1070_opening_reading_continuity.sql` | 3 |
 | `fn_platform_companies` | function | `1040_switch_off_and_unmatch.sql` | 3 |
 | `fn_record_bulk_credit` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_set_password` | function | `1020_sign_in_by_company.sql` | 3 |
@@ -45,7 +47,6 @@ copies it -- never an older copy.
 | `fn_capture_shift_prices` | function | `560_due_price_applies_at_open.sql` | 2 |
 | `fn_close_variance` | function | `710_variance_at_close_moment.sql` | 2 |
 | `fn_dry_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 2 |
-| `fn_execute_price_break` | function | `400_price_break_timing.sql` | 2 |
 | `fn_gl_close_period` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_close_year` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_manual_journal` | function | `650_security_hardening.sql` | 2 |
@@ -53,8 +54,8 @@ copies it -- never an older copy.
 | `fn_gl_post_shift` | function | `790_rounding_is_not_a_shortage.sql` | 2 |
 | `fn_gl_reverse` | function | `650_security_hardening.sql` | 2 |
 | `fn_may_create_staff` | function | `290_platform_and_grants.sql` | 2 |
+| `fn_meter_delta` | function | `1080_nozzle_code_in_meter_errors.sql` | 2 |
 | `fn_movement_sign` | function | `270_return_to_tank.sql` | 2 |
-| `fn_open_shift` | function | `830_second_shift_same_date.sql` | 2 |
 | `fn_platform_create_company` | function | `300_company_first_person.sql` | 2 |
 | `fn_receive_delivery` | function | `810_truck_gain_or_loss.sql` | 2 |
 | `fn_staff_no_director` | function | `740_no_director_coded.sql` | 2 |
@@ -111,7 +112,6 @@ copies it -- never an older copy.
 | `fn_install_company` | function | `1000_first_company.sql` | 1 |
 | `fn_issue_temporary_password` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_ledger_actor` | function | `650_security_hardening.sql` | 1 |
-| `fn_meter_delta` | function | `050_fuel_ledger.sql` | 1 |
 | `fn_money_account_book` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_money_account_line` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_money_scope_ok` | function | `660_money_scope.sql` | 1 |

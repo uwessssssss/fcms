@@ -33,7 +33,7 @@ import type {
   TankInventoryRow,
   TankView,
 } from '@/types/api';
-import { dateTime, timeOnly } from '@/lib/format';
+import { dateTime, litres, timeOnly } from '@/lib/format';
 
 /**
  * The shift, from opening it to approving it.
@@ -63,6 +63,23 @@ import { dateTime, timeOnly } from '@/lib/format';
  *                refuses the closer, a supervisor, and a manager from another
  *                site -- this screen only offers it.
  */
+/**
+ * How far a typed opening is from where the nozzle last closed, in words; null
+ * when it is not (nothing typed, nothing on record, or the same reading).
+ */
+function openingMoved(
+  n: { lastManual?: number | null; lastElectronic?: number | null },
+  r: { totalizer?: string; elec?: string } | undefined,
+): string | null {
+  if (!r) return null;
+  const apart = (typed: string | undefined, last: number | null | undefined) =>
+    typed != null && typed.trim() !== '' && last != null && Number.isFinite(Number(typed)) && Number(typed) !== last ? Number(typed) - last : null;
+  const m = apart(r.totalizer, n.lastManual), e = apart(r.elec, n.lastElectronic);
+  if (m == null && e == null) return null;
+  const say = (d: number, which: string) => `the ${which} meter is ${d > 0 ? '+' : ''}${litres(d, 2)}`;
+  return [m != null ? say(m, 'manual') : null, e != null ? say(e, 'electronic') : null].filter(Boolean).join(' and ');
+}
+
 export default function ShiftOperationsContent() {
   const [partial, setPartial] = useState<string[]>([]);
   const { showToast } = useToast();
@@ -93,7 +110,7 @@ export default function ShiftOperationsContent() {
       .then((rows) => setTankInfo(Object.fromEntries(rows.map((r) => [r.id, r]))))
       .catch(() => undefined);
   }, []);
-  const [roster, setRoster] = useState<Record<string, { attendantId: string; totalizer: string; elec?: string }>>({});
+  const [roster, setRoster] = useState<Record<string, { attendantId: string; totalizer: string; elec?: string; reason?: string }>>({});
   // Saved rosters: the usual nozzle-to-attendant pattern, applied in one go
   // instead of eight selections at six in the morning. Applying one fills the
   // attendants only -- the opening totalizers are still read off each pump.
@@ -228,6 +245,12 @@ export default function ShiftOperationsContent() {
         else if (n.lastManual == null) c.error(f, `${name}: read the manual meter - nothing is on record to carry`);
         if (!blank(r.elec)) c.number(f, r.elec, `${name}: the opening electronic reading`, { min: 0 });
         else if (n.lastElectronic == null) c.error(f, `${name}: read the electronic meter - nothing is on record to carry`);
+        // (1070) A meter does not move between shifts. Litres between the last
+        // close and a different opening would be billed to nobody.
+        const moved = openingMoved(n, r);
+        if (moved && blank(r.reason)) {
+          c.error(f, `${name}: ${moved} from where it last closed. Leave the meter blank to carry the last close, or say why it moved (a meter replaced or repaired) - the manager is told`);
+        }
       }
       else if (r && !blank(r.totalizer)) c.warn(f, `${name}: a reading but nobody holds it - it will not be opened`);
     }
@@ -343,6 +366,7 @@ export default function ShiftOperationsContent() {
           // (730) blank: carried from the nozzle's last close, as the manual one is
           electronicTotalizer: r.elec ? Number(r.elec) : null,
           photoUrl: null,
+          openingReason: r.reason?.trim() || null,
         }));
       // (status, code, message) -- the client's own order.
       if (dips.length === 0) {
@@ -500,6 +524,15 @@ export default function ShiftOperationsContent() {
                         setRoster((p) => ({ ...p, [n.id]: { ...p[n.id], attendantId: p[n.id]?.attendantId ?? '', totalizer: p[n.id]?.totalizer ?? '', elec: e.target.value } }))}
                     />
                   </label>
+                  {roster[n.id]?.attendantId && openingMoved(n, roster[n.id]) && (
+                    <label className="block col-span-2 sm:col-span-4">
+                      <span className="block text-[11px] mb-0.5" style={{ color: 'var(--muted-foreground)' }}>Why the meter moved since it last closed</span>
+                      <input type="text" className="input-field text-xs w-full" data-opening-reason={n.code}
+                             placeholder="For example: meter replaced by the pump technician"
+                             value={roster[n.id]?.reason ?? ''}
+                             onChange={(e) => setRoster((p) => ({ ...p, [n.id]: { ...p[n.id], reason: e.target.value } }))} />
+                    </label>
+                  )}
                   <div className="col-span-2 sm:col-span-4"><FieldIssues issues={openIssues} field={`roster:${n.id}`} tried={openTried} /></div>
                 </div>
               ))}

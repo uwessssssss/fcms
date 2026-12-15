@@ -124,7 +124,7 @@ export default function PaymentsContent() {
   // The period, read by the loader below: declared before it.
   const [filterDate, setFilterDate] = useState('');
   const [filterTo, setFilterTo] = useState('');
-  const { rows: liveRows, loading, error: loadError } =
+  const { rows: liveRows, loading, error: loadError, reload: reloadTakings } =
     useStatement<PaymentRecord>('mobile-money', toPaymentRecord, { from: filterDate || undefined, to: filterTo || undefined });
 
   const { isSiteManager, assignedSite } = useAuth();
@@ -401,8 +401,17 @@ export default function PaymentsContent() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.length === 0 && (
-                  <tr><td colSpan={12} className="px-4 py-6 text-xs text-center" style={{ color: 'var(--muted-foreground)' }}>No mobile money or card takings in this period.</td></tr>
+                {loadError && (
+                  <tr><td colSpan={12} className="px-4 py-6 text-xs text-center" data-load-error>
+                    <span className="font-semibold" style={{ color: 'var(--destructive)' }}>Could not load the takings. </span>
+                    <span style={{ color: 'var(--muted-foreground)' }}>{loadError} </span>
+                    <button type="button" className="underline" onClick={() => reloadTakings()}>Try again</button>
+                  </td></tr>
+                )}
+                {!loadError && filtered.length === 0 && (
+                  <tr><td colSpan={12} className="px-4 py-6 text-xs text-center" style={{ color: 'var(--muted-foreground)' }}>
+                    {loading ? 'Loading the takings…' : 'No mobile money or card takings in this period.'}
+                  </td></tr>
                 )}
                 {visible.map((r, i) => {
                   const sc = statusConfig[r.status] ?? { ...Object.values(statusConfig)[0], label: String(r.status) };   // unknown value: neutral, not a crash

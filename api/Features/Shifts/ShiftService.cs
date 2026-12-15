@@ -31,8 +31,11 @@ public record OpeningDip(Guid TankId, decimal ProductLitres, decimal? WaterLitre
     decimal? DipMm, decimal? WaterDipMm,
     decimal? TemperatureC, string? PhotoUrl, DateTime? CapturedAt);
 
+/// <summary>OpeningReason: needed only when a typed opening is not where the nozzle
+/// last closed (1070): a meter replaced or repaired. It goes to the manager flagged.</summary>
 public record RosterLine(Guid NozzleId, Guid AttendantId,
-    decimal? VolumeTotalizer, decimal? ElectronicTotalizer, string? PhotoUrl);
+    decimal? VolumeTotalizer, decimal? ElectronicTotalizer, string? PhotoUrl,
+    string? OpeningReason = null);
 
 public record OpenShiftRequest(string Label, List<OpeningDip> OpeningDips,
     List<RosterLine> Roster, DateOnly? BusinessDate);
@@ -341,7 +344,8 @@ public sealed class ShiftService
                         attendant_id = r.AttendantId,
                         volume_totalizer = r.VolumeTotalizer,
                         electronic_totalizer = r.ElectronicTotalizer,
-                        photo_url = r.PhotoUrl
+                        photo_url = r.PhotoUrl,
+                        opening_reason = r.OpeningReason
                     }), Json),
                     predecessor = predecessorId,
                     businessDate = req.BusinessDate
