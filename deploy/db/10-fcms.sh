@@ -36,6 +36,7 @@ CREATE ROLE fcms_auth NOLOGIN BYPASSRLS;
 CREATE ROLE fcms_readonly NOLOGIN;
 CREATE ROLE fcms_platform NOLOGIN BYPASSRLS;
 CREATE ROLE fcms_ledger NOLOGIN BYPASSRLS;   -- owns the books' posting functions (610)
+CREATE ROLE fcms_group NOLOGIN BYPASSRLS;    -- owns the group view's read-only totals (1090)
 CREATE DATABASE fcms;
 SQL
 
