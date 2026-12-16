@@ -70,6 +70,15 @@ entered on **Opening balances** (1010) and posts against equity; cash and bank
 openings stay in the accounting package. The order of setting up a company
 and the parallel run are in `GO-LIVE.md`.
 
+**The business day is the site's clock, not the device's.** `businessToday()`
+took the browser's clock and 06:00; a device on another timezone named the
+wrong business day for hours a day, and with stations in Juba (UTC+2) and
+Kinshasa (UTC+1) head office in Kampala would have, every day. `/api/auth/me`
+now returns the working site's `siteTimezone` and `dayStartsAt`; lib/dates
+keeps them per tab, like the currency, and every screen's business day and the
+top bar's clock use them. CI's browser runs on UTC, so values.mjs holds the top
+bar's business day to `fn_business_date` for the site.
+
 **The testing audit of 15 Dec 2026** found a price change during an open
 shift could never complete: the change was marked executed with only one of
 its two shifts named, which the schema refuses, and the reopen read dips in

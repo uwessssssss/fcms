@@ -9,7 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { isCompanyWide } from '@/lib/roles';
 import { useSiteOptions } from '@/lib/useSites';
 import { getWorkingSite, setWorkingSite } from '@/lib/workingSite';
-import { businessToday } from '@/lib/dates';
+import { businessToday, siteClock } from '@/lib/dates';
 import { useOpenAlerts } from '@/lib/useOpenAlerts';
 
 /**
@@ -63,7 +63,8 @@ export default function Topbar({ onMenu }: { onMenu?: () => void } = {}) {
   }, [q, visible]);
 
   const go = (href: string) => { setSearchOpen(false); setQ(''); router.push(href); };
-  const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  // The site's time, as its business day is: not the device's (dates.ts).
+  const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: siteClock().timeZone ?? undefined });
   const bday = businessToday();
   const bdayLabel = `${bday.slice(8, 10)}/${bday.slice(5, 7)}/${bday.slice(0, 4)}`;
 

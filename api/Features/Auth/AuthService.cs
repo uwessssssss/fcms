@@ -301,14 +301,27 @@ public static class AuthEndpoints
             // it. A company is created in one currency anywhere in East Africa;
             // the screens had Uganda shillings written into them.
             var conn = await uow.ConnectionAsync(ct);
-            var co = await conn.QuerySingleOrDefaultAsync<(string Currency, string Country)>(new CommandDefinition(
-                "SELECT base_currency, country_code FROM tenant WHERE id = @t",
-                new { t = u.TenantId }, transaction: uow.Transaction, cancellationToken: ct));
+            // And the site's clock: its timezone and the hour its business day
+            // starts. The screens took the browser's clock and 06:00, so a
+            // device on another timezone -- head office in Kampala looking at
+            // Juba, a laptop left on UTC -- named the wrong business day for
+            // hours a day (CI, 16 Dec 2026). Head office with no working site
+            // gets the company's timezone.
+            var co = await conn.QuerySingleOrDefaultAsync<(string Currency, string Country, string Timezone, string DayStartsAt)>(new CommandDefinition(
+                """
+                SELECT t.base_currency, t.country_code,
+                       COALESCE(si.timezone, t.default_tz, 'Africa/Kampala'),
+                       COALESCE(to_char(si.day_starts_at, 'HH24:MI'), '06:00')
+                  FROM tenant t LEFT JOIN site si ON si.id = @s
+                 WHERE t.id = @t
+                """,
+                new { t = u.TenantId, s = u.SiteId }, transaction: uow.Transaction, cancellationToken: ct));
             return Results.Ok(new
             {
                 staffId = u.StaffId, name = u.FullName, role = u.Role,
                 siteId = u.SiteId, permissions = RolePermissions.For(u.Role),
-                currency = co.Currency ?? "UGX", countryCode = co.Country ?? "UG"
+                currency = co.Currency ?? "UGX", countryCode = co.Country ?? "UG",
+                siteTimezone = co.Timezone ?? "Africa/Kampala", dayStartsAt = co.DayStartsAt ?? "06:00"
             });
         }).RequireAuthorization();
     }

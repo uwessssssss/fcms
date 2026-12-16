@@ -381,6 +381,20 @@ await settle();
   }
 }
 
+// ---- the business day is the site's, not the device's --------------------------
+// The screens took the browser's clock and 06:00; CI's browser is on UTC, so for
+// three hours a day it named the day before the server's (CI, 16 Dec 2026).
+{
+  await open('/');
+  const shown = ((await page.getByText(/^Business day \d\d\/\d\d\/\d{4}$/).first().innerText().catch(() => '')) || '').match(/(\d\d)\/(\d\d)\/(\d{4})/);
+  const said = shown ? `${shown[3]}-${shown[2]}-${shown[1]}` : '';
+  const me = seen.get('/api/auth/me');
+  const site = me?.siteId ?? sql(`SELECT id FROM site WHERE kind = 'STATION' ORDER BY created_at LIMIT 1`);
+  const server = sql(`SELECT fn_business_date('${site}', now())`);
+  check('truth', 'Top bar', `the business day is the site's (${server}), whatever the device's clock`, said === server,
+    `${said || 'not shown'} vs ${server}; test runner on ${Intl.DateTimeFormat().resolvedOptions().timeZone}`);
+}
+
 // ---- a failed load says so, not "nothing recorded" -----------------------------
 // Attendant shorts showed a green tick and "No shorts recorded" when its data
 // failed to load; Deliveries and Payments said "none" too (audit, 15 Dec 2026).

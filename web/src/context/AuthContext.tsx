@@ -1,5 +1,6 @@
 'use client';
 import { setWorkingSite } from '@/lib/workingSite';
+import { setSiteClock } from '@/lib/dates';
 import { setCurrency } from '@/lib/currency';
 import { api, ApiError, setSignedIn, SESSION_ENDED_EVENT } from '@/lib/api';
 import { isCompanyWide } from '@/lib/roles';
@@ -15,6 +16,9 @@ interface MeResponse {
   /** The company's currency: every screen writes money in it. */
   currency?: string;
   countryCode?: string;
+  /** The working site's clock: its timezone and the hour its business day starts. */
+  siteTimezone?: string;
+  dayStartsAt?: string;
 }
 
 export interface AuthUser {
@@ -97,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .get<MeResponse>('/api/auth/me')
       .then((me) => {
         setCurrency(me.currency);
+        setSiteClock(me.siteTimezone, me.dayStartsAt);
         const wide = isCompanyWide(me.role);
         const fresh: AuthUser = {
           ...base,
@@ -203,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setWorkingSite(null);   // the next person chooses their own
     setCurrency(null);      // and comes with their own company's currency
+    setSiteClock(null, null);
     void api.post<unknown>('/api/auth/logout', {}).catch(() => undefined);
     setUser(null);
     setSignedIn(false);

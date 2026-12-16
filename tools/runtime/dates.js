@@ -19,4 +19,12 @@ check('...where the OLD UTC date said', at('2026-10-01T04:00:00+03:00').toISOStr
 check('a file at 01:00 is named by the calendar', localDate(at('2026-10-01T01:00:00+03:00')), '2026-10-01');
 check('a site whose day starts at midnight', businessToday(0, at('2026-10-01T01:00:00+03:00')), '2026-10-01');
 check('month start', monthStartOf('2026-09-30'), '2026-09-01');
+// The SITE's clock, whatever the device's (CI, 16 Dec 2026): 07:37 in Kampala
+// is 04:37 UTC -- a device on UTC took 06:00 off its own clock and said the 15th.
+check('07:37 in Kampala, the site\'s clock given: the 16th', businessToday(6, at('2026-12-16T07:37:00+03:00'), 'Africa/Kampala'), '2026-12-16');
+check('...where a UTC device\'s own clock said the 15th', businessToday(6, at('2026-12-16T07:37:00+03:00'), 'UTC'), '2026-12-15');
+// Juba is UTC+2: 06:30 in Kampala is 05:30 in Juba, still yesterday there.
+check('06:30 Kampala time is 05:30 in Juba: Juba is still on the 30th', businessToday(6, at('2026-10-01T06:30:00+03:00'), 'Africa/Juba'), '2026-09-30');
+check('...and Kampala is on the 1st', businessToday(6, at('2026-10-01T06:30:00+03:00'), 'Africa/Kampala'), '2026-10-01');
+check('Kinshasa (UTC+1) at 07:30 Kampala time: 05:30 there, the 30th', businessToday(6, at('2026-10-01T07:30:00+03:00'), 'Africa/Kinshasa'), '2026-09-30');
 console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

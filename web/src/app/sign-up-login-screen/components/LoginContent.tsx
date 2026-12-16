@@ -1,6 +1,7 @@
 'use client';
 import ThemeToggle from '@/components/ThemeToggle';
 import { setCurrency, cur } from '@/lib/currency';
+import { setSiteClock } from '@/lib/dates';
 import { api, ApiError, setSignedIn } from '@/lib/api';
 import { isCompanyWide } from '@/lib/roles';
 import type { LoginResponse, SignInOptions } from '@/types/api';
@@ -91,8 +92,9 @@ export default function LoginContent() {
       setSignedIn(true);
       // The company's currency, before any screen draws money.
       try {
-        const me = await api.get<{ currency?: string }>('/api/auth/me');
+        const me = await api.get<{ currency?: string; siteTimezone?: string; dayStartsAt?: string }>('/api/auth/me');
         setCurrency(me.currency);
+        setSiteClock(me.siteTimezone, me.dayStartsAt);
       } catch { /* the stored or default currency stands */ }
 
       if (res.mustChangePassword) {
