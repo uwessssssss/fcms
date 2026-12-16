@@ -100,7 +100,7 @@ public static class RolePermissions
         },
         ["AUDITOR"] = new(StringComparer.OrdinalIgnoreCase)
         {
-            "audit.view", "report.view"
+            "audit.view", "group.view", "report.view"
         },
         ["HEAD_OFFICE"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -108,10 +108,10 @@ public static class RolePermissions
             "credit_customer.manage", "credit_payment.record", "credit_sale.record",
             "delivery.approve", "delivery.receive", "dip.record", "discount.authorise",
             "dry_sale.record", "dry_stock.manage", "equipment.manage", "exception.resolve",
-            "opening_balance.record", "policy.configure", "price.execute", "pump_test.record",
-            "reading.record", "report.view", "session.revoke", "shift.approve", "shift.close",
-            "shift.open", "shortage.approve", "staff.manage", "stock_count.approve",
-            "stock_count.conduct"
+            "group.rates", "group.view", "opening_balance.record", "policy.configure",
+            "price.execute", "pump_test.record", "reading.record", "report.view",
+            "session.revoke", "shift.approve", "shift.close", "shift.open", "shortage.approve",
+            "staff.manage", "stock_count.approve", "stock_count.conduct"
         },
         ["MANAGER"] = new(StringComparer.OrdinalIgnoreCase)
         {

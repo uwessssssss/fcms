@@ -9,12 +9,13 @@
 /depot
 /expenses
 /full-reports
+/group
 /inventory/deliveries
 /inventory/tanks
 /losses
 /management-reports
-/other-income
 /opening-balances
+/other-income
 /other-stocks
 /payments
 /products

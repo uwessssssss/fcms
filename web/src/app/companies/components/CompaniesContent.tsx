@@ -120,6 +120,25 @@ export default function CompaniesContent() {
   const [firstPw, setFirstPw] = useState<{ company: string; employeeNo: string; fullName: string; signInCode: string; password: string } | null>(null);
   // (1040) Switching a company off: its sessions end, nobody signs in, its
   // records stay. A reason is asked for and kept.
+  // (1090) A company into a group read together, or out of one.
+  const [groupFor, setGroupFor] = useState<CompanyRow | null>(null);
+  const [groupForm, setGroupForm] = useState({ name: '', currency: 'USD' });
+  const [groupProblem, setGroupProblem] = useState('');
+  const [savingGroup, setSavingGroup] = useState(false);
+  const groups = Array.from(new Map(companies.filter((c) => c.groupName).map((c) => [c.groupName as string, c.groupCurrency as string])));
+  const saveGroup = async (c: CompanyRow, name: string | null) => {
+    setSavingGroup(true); setGroupProblem('');
+    try {
+      await api.post(`/api/v1/organisation/companies/${c.id}/group`, { groupName: name, reportingCurrency: name ? groupForm.currency : null });
+      showToast(name ? `${c.name} is read in ${name}` : `${c.name} is out of its group`, 'success');
+      setGroupFor(null);
+      load();
+    } catch (e) {
+      setGroupProblem((e as ApiError).message);
+    } finally {
+      setSavingGroup(false);
+    }
+  };
   const [switchOff, setSwitchOff] = useState<CompanyRow | null>(null);
   const [offReason, setOffReason] = useState('');
   const [switching, setSwitching] = useState(false);
@@ -355,6 +374,11 @@ export default function CompaniesContent() {
                   {c.countryCode} · {c.baseCurrency}
                   {c.registrationNo ? ` · ${c.registrationNo}` : ''}
                 </p>
+                <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }} data-company-group={c.groupName ?? ''}>
+                  {c.groupName
+                    ? <>Group: <span style={{ color: 'var(--foreground)' }}>{c.groupName}</span>, read in {c.groupCurrency}</>
+                    : 'Not in a group'}
+                </p>
                 {c.siteCount === 0 && (
                   <p className="text-xs mt-2 font-semibold" style={{ color: 'var(--warning)' }}>
                     No trading site yet — this company cannot sell anything.
@@ -366,6 +390,14 @@ export default function CompaniesContent() {
                   style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}
                 >
                   Add a station or depot
+                </button>
+                <button
+                  onClick={() => { setGroupProblem(''); setGroupForm({ name: c.groupName ?? '', currency: c.groupCurrency ?? 'USD' }); setGroupFor(c); }}
+                  data-company-group-open
+                  className="mt-2 w-full py-2 rounded-lg text-xs font-semibold border"
+                  style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                >
+                  {c.groupName ? 'Change its group' : 'Put in a group'}
                 </button>
                 <button
                   onClick={() => void giveFirstPassword(c)}
@@ -393,6 +425,51 @@ export default function CompaniesContent() {
           ))}
         </div>
       )}
+
+      <Modal isOpen={!!groupFor} onClose={() => setGroupFor(null)} title="Group" size="sm">
+        {groupFor && (() => {
+          const existing = groups.find(([n]) => n.toLowerCase() === groupForm.name.trim().toLowerCase());
+          return (
+            <div className="space-y-3" data-company-group-dialog>
+              <p className="text-sm text-foreground">{groupFor.name}</p>
+              <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                Companies in one group are read together on its Group view by their head office and auditors: each in its
+                own currency, converted at the rates head office enters each month. Each keeps its own books.
+              </p>
+              <label className="block text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                Group name
+                <input className="input-field w-full text-sm mt-1" list="company-groups" value={groupForm.name}
+                       placeholder="e.g. Astro Group" onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })} />
+                <datalist id="company-groups">{groups.map(([n]) => <option key={n} value={n} />)}</datalist>
+              </label>
+              {existing ? (
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{existing[0]} reports in {existing[1]}.</p>
+              ) : (
+                <label className="block text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                  A new group: it reports in
+                  <select className="input-field w-full text-sm mt-1" value={groupForm.currency}
+                          onChange={(e) => setGroupForm({ ...groupForm, currency: e.target.value })}>
+                    {['USD', 'UGX', 'KES', 'TZS', 'RWF', 'BIF', 'SSP', 'CDF'].map((cc) => <option key={cc} value={cc}>{cc}</option>)}
+                  </select>
+                </label>
+              )}
+              <FormProblem msg={groupProblem} />
+              <div className="flex justify-between gap-2">
+                {groupFor.groupName ? (
+                  <button type="button" className="px-3 py-2 rounded-lg text-sm border" disabled={savingGroup}
+                          style={{ borderColor: 'var(--border)', color: 'var(--foreground)' }}
+                          onClick={() => void saveGroup(groupFor, null)}>Take out of {groupFor.groupName}</button>
+                ) : <span />}
+                <button type="button" className="btn-primary px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-40"
+                        disabled={savingGroup || groupForm.name.trim().length < 2}
+                        onClick={() => void saveGroup(groupFor, groupForm.name.trim())}>
+                  {savingGroup ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
 
       <Modal isOpen={!!switchOff} onClose={() => setSwitchOff(null)} title="Switch off a company" size="sm">
         {switchOff && (

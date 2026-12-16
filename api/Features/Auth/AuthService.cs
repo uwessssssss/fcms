@@ -307,11 +307,12 @@ public static class AuthEndpoints
             // Juba, a laptop left on UTC -- named the wrong business day for
             // hours a day (CI, 16 Dec 2026). Head office with no working site
             // gets the company's timezone.
-            var co = await conn.QuerySingleOrDefaultAsync<(string Currency, string Country, string Timezone, string DayStartsAt)>(new CommandDefinition(
+            var co = await conn.QuerySingleOrDefaultAsync<(string Currency, string Country, string Timezone, string DayStartsAt, bool InGroup)>(new CommandDefinition(
                 """
                 SELECT t.base_currency, t.country_code,
                        COALESCE(si.timezone, t.default_tz, 'Africa/Kampala'),
-                       COALESCE(to_char(si.day_starts_at, 'HH24:MI'), '06:00')
+                       COALESCE(to_char(si.day_starts_at, 'HH24:MI'), '06:00'),
+                       t.group_id IS NOT NULL
                   FROM tenant t LEFT JOIN site si ON si.id = @s
                  WHERE t.id = @t
                 """,
@@ -321,7 +322,9 @@ public static class AuthEndpoints
                 staffId = u.StaffId, name = u.FullName, role = u.Role,
                 siteId = u.SiteId, permissions = RolePermissions.For(u.Role),
                 currency = co.Currency ?? "UGX", countryCode = co.Country ?? "UG",
-                siteTimezone = co.Timezone ?? "Africa/Kampala", dayStartsAt = co.DayStartsAt ?? "06:00"
+                siteTimezone = co.Timezone ?? "Africa/Kampala", dayStartsAt = co.DayStartsAt ?? "06:00",
+                // (1090) Read with other companies: the Group view is offered.
+                inGroup = co.InGroup
             });
         }).RequireAuthorization();
     }

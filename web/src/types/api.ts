@@ -269,6 +269,9 @@ export interface CompanyRow {
   deactivationReason: string | null;
   /** The company the administrator works in: never switched off. */
   isYours: boolean;
+  /** (1090) The group it is read with, and that group's reporting currency. */
+  groupName: string | null;
+  groupCurrency: string | null;
 }
 
 // --- dry stock --------------------------------------------------------------
@@ -1662,4 +1665,49 @@ export interface BankMatchRow {
   bookLines: number;
   statementLines: number;
   description: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// The group view (/api/group, 1090): companies in several countries read
+// together, each converted at the group's own monthly rates.
+// ---------------------------------------------------------------------------
+export interface GroupSummaryRow {
+  groupName: string;
+  reportingCurrency: string;
+  /** The currencies, other than the reporting one, that need a rate. */
+  currencies: string[];
+}
+
+/** One company for a month, in its OWN currency; rates are units of it per 1 of the reporting currency, null when none entered. */
+export interface GroupCompanyRow {
+  tenantId: string;
+  company: string;
+  country: string;
+  currency: string;
+  isActive: boolean;
+  reportingCurrency: string;
+  averageRate: number | null;
+  closingRate: number | null;
+  sales: number;
+  grossMargin: number;
+  stockGainLoss: number;
+  netResult: number;
+  litresSold: number;
+  cashAndBank: number;
+  receivables: number;
+  fuelStock: number;
+  fuelStockLitres: number;
+  payables: number;
+}
+
+export interface SetGroupRate {
+  currency: string;
+  month: string;
+  averageRate: number;
+  closingRate: number;
+}
+
+export interface SetCompanyGroup {
+  groupName: string | null;
+  reportingCurrency: string | null;
 }

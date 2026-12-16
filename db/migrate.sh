@@ -147,6 +147,7 @@ MIGRATIONS=(
   1060_price_break_live.sql          # a price change while a shift is open completes
   1070_opening_reading_continuity.sql # an opening reading is the last close, or says why
   1080_nozzle_code_in_meter_errors.sql # meter errors name N1, not an id
+  1090_group_view.sql                # companies read together, converted at the group's rates
 )
 
 ensure_ledger() {

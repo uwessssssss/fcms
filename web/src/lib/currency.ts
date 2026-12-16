@@ -38,6 +38,15 @@ export function moneyPlaces(currency: string = code): number {
   return ['UGX', 'RWF', 'BIF'].includes(currency) ? 0 : 2;
 }
 
+/**
+ * An amount in a NAMED currency, for the few screens that show more than the
+ * company's own (the group view, 1090): "USD 1,250.50", "CDF 2,300.00".
+ */
+export function moneyIn(amount: number | null | undefined, currency: string, places: number = moneyPlaces(currency)): string {
+  const n = Number(amount ?? 0);
+  return `${currency} ${n.toLocaleString('en-UG', { minimumFractionDigits: places, maximumFractionDigits: places })}`;
+}
+
 /** An amount in the company's currency: "KES 1,250.50", "UGX 1,250". */
 export function money(amount: number | null | undefined, places: number = moneyPlaces()): string {
   const n = Number(amount ?? 0);

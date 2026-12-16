@@ -101,9 +101,15 @@ public sealed class CompanyRow
     public string? DeactivationReason { get; set; }
     /// <summary>The company the administrator works in: never switched off.</summary>
     public bool IsYours { get; set; }
+    /// <summary>(1090) The group it is read with, and that group's reporting currency.</summary>
+    public string? GroupName { get; set; }
+    public string? GroupCurrency { get; set; }
 }
 
 public record SwitchCompany(string? Reason);
+
+/// <summary>(1090) Into a group by name (made if new, in that reporting currency), or out (empty name).</summary>
+public record SetCompanyGroup(string? GroupName, string? ReportingCurrency);
 
 public sealed class CompanySwitched
 {
@@ -181,10 +187,28 @@ public sealed class OrganisationService
                    sign_in_code     AS SignInCode,
                    deactivated_at   AS DeactivatedAt,
                    deactivation_reason AS DeactivationReason,
-                   id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AS IsYours
-              FROM fn_platform_companies()
+                   c.id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AS IsYours,
+                   g.group_name     AS GroupName,
+                   g.reporting_currency AS GroupCurrency
+              FROM fn_platform_companies() c
+              LEFT JOIN fn_platform_company_groups() g ON g.tenant_id = c.id
             """,
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>(1090) Put a company into a group, or take it out. Only the platform administrator.</summary>
+    public async Task SetGroupAsync(Guid id, SetCompanyGroup r, CancellationToken ct)
+    {
+        Require("system.admin");
+        var conn = await _uow.ConnectionAsync(ct);
+        try
+        {
+            await conn.ExecuteAsync(new CommandDefinition(
+                "SELECT fn_platform_set_company_group(@id, @name, @currency::char(3))",
+                new { id, name = r.GroupName, currency = string.IsNullOrWhiteSpace(r.ReportingCurrency) ? null : r.ReportingCurrency },
+                transaction: _uow.Transaction, cancellationToken: ct));
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }
 
     /// <summary>
@@ -490,6 +514,13 @@ public static class OrganisationEndpoints
             async (Guid id, SwitchCompany req, OrganisationService s, CancellationToken ct) =>
                 Results.Ok(await s.SwitchAsync(id, false, req.Reason, ct)))
          .WithSummary("Switch a company off: its sessions end, nobody signs in, its records stay");
+        g.MapPost("/companies/{id:guid}/group",
+            async (Guid id, SetCompanyGroup req, OrganisationService s, CancellationToken ct) =>
+            {
+                await s.SetGroupAsync(id, req, ct);
+                return Results.Ok(new { saved = true });
+            })
+         .WithSummary("Put a company into a group read together, or take it out (1090)");
         g.MapPost("/companies/{id:guid}/switch-on",
             async (Guid id, OrganisationService s, CancellationToken ct) =>
                 Results.Ok(await s.SwitchAsync(id, true, null, ct)))

@@ -108,6 +108,10 @@ copies it -- never an older copy.
 | `fn_gl_tank_avg` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_tank_qty` | function | `610_general_ledger.sql` | 1 |
 | `fn_gl_trial_balance` | function | `620_books_reports.sql` | 1 |
+| `fn_group_of_caller` | function | `1090_group_view.sql` | 1 |
+| `fn_group_report` | function | `1090_group_view.sql` | 1 |
+| `fn_group_set_rate` | function | `1090_group_view.sql` | 1 |
+| `fn_group_summary` | function | `1090_group_view.sql` | 1 |
 | `fn_has_permission` | function | `020_people.sql` | 1 |
 | `fn_install_company` | function | `1000_first_company.sql` | 1 |
 | `fn_issue_temporary_password` | function | `1020_sign_in_by_company.sql` | 1 |
@@ -119,9 +123,11 @@ copies it -- never an older copy.
 | `fn_nozzle_holder` | function | `520_credit_sale_attendant.sql` | 1 |
 | `fn_operators_without_password` | function | `090_admin.sql` | 1 |
 | `fn_platform_assert_admin` | function | `290_platform_and_grants.sql` | 1 |
+| `fn_platform_company_groups` | function | `1090_group_view.sql` | 1 |
 | `fn_platform_create_site` | function | `290_platform_and_grants.sql` | 1 |
 | `fn_platform_first_password` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_platform_set_company_active` | function | `1040_switch_off_and_unmatch.sql` | 1 |
+| `fn_platform_set_company_group` | function | `1090_group_view.sql` | 1 |
 | `fn_post_dry_count` | function | `045_dry_stock.sql` | 1 |
 | `fn_post_stock_count` | function | `070_operations.sql` | 1 |
 | `fn_raise_flag` | function | `040_shift.sql` | 1 |

@@ -19,6 +19,8 @@ interface MeResponse {
   /** The working site's clock: its timezone and the hour its business day starts. */
   siteTimezone?: string;
   dayStartsAt?: string;
+  /** The company is read with others in a group (1090). */
+  inGroup?: boolean;
 }
 
 export interface AuthUser {
@@ -40,6 +42,8 @@ export interface AuthUser {
   permissions?: string[];
   /** Who is signed in, for defaults such as the witness to a cash drop. */
   staffId?: string;
+  /** The company is read with others in a group: the Group view is offered. */
+  inGroup?: boolean;
 }
 
 // Sign-in and /api/auth/me give a site's id. Every screen compares and shows
@@ -111,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           scope: wide ? 'All sites' : 'This site',
           scopeDetail: me.permissions.length + ' permissions',
           permissions: me.permissions,
+          inGroup: !!me.inGroup,
           assignedSiteId: wide ? null : me.siteId,
           // keep the name already looked up while the station is the same
           assignedSite: wide ? null : (base.assignedSiteId === me.siteId ? base.assignedSite : null),

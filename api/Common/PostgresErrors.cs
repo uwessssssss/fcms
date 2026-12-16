@@ -172,6 +172,10 @@ public static class PostgresErrors
             or "UNKNOWN_ASSIGNMENT" or "UNKNOWN_COUNT" or "NO_CALIBRATION_CHART"
             or "NO_PRICE" or "NO_SHIFT_PRICE" => 404,
 
+        // The group view (1090): who may read it, and a company in no group.
+        "GROUP_NOT_ALLOWED" => 403,
+        "NOT_IN_A_GROUP" => 404,
+
         // Everything else is a refusal to accept bad data.
         _ => 422
     };

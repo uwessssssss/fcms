@@ -4,6 +4,8 @@ export const GLOSSARY = {
   book: 'Book stock is what the tank should hold: the last closing dip, plus deliveries and fuel returned to it, minus what its meters counted and bulk draws.',
   dip: 'A dip is the litres measured in the tank with the dipstick or the gauge, read at each shift open and close.',
   variance: 'Variance is the closing dip minus the book stock. Below zero is fuel missing; above zero is fuel the books did not expect.',
+  averageRate: 'The average rate is the month\'s average exchange rate. Sales, margin and the month\'s result happen across the month, so they are converted at it.',
+  closingRate: 'The closing rate is the exchange rate on the last day of the month. Cash, debtors, stock and what is owed are held at the month\'s end, so they are converted at it.',
   reorderLevel: 'The reorder level is the litres left in a tank when you order. At or below it the tank is critical, shown red, and listed in the dashboard alerts. Head office sets it for each tank.',
   tolerance: 'Tolerance is how far a tank may vary, in litres or as a share of litres sold, before it is flagged as a loss.',
   manual: 'The manual meter is the mechanical totalizer on the pump. It is the legal figure the attendant is billed on.',

@@ -21,6 +21,8 @@ export interface NavItem {
   systemAdminOnly?: boolean;
   /** Shown only to a company that runs a depot. */
   needsDepot?: boolean;
+  /** Only for a company read with others in a group (1090). */
+  needsGroup?: boolean;
   /** A permission the screen's data needs; not offered without it. */
   needs?: string;
 }
@@ -50,6 +52,7 @@ export const navItems: NavItem[] = [
   { key: 'nav-books', label: 'Books & reconciliations', icon: 'BookOpenIcon', href: '/books', group: 'Reports', needs: 'report.view' },
   { key: 'nav-full-reports', label: 'All reports', icon: 'ChartBarSquareIcon', href: '/full-reports', group: 'Reports', needs: 'report.view' },
   { key: 'nav-losses', label: 'Losses', icon: 'ArrowTrendingDownIcon', href: '/losses', group: 'Reports', needs: 'report.view' },
+  { key: 'nav-group', label: 'Group view', icon: 'GlobeAltIcon', href: '/group', group: 'Reports', needs: 'group.view', needsGroup: true },
   { key: 'nav-management', label: 'Management reports', icon: 'PresentationChartLineIcon', href: '/management-reports', group: 'Reports', needs: 'report.view' },
   { key: 'nav-sales', label: 'Sales reports', icon: 'ChartBarIcon', href: '/reports', group: 'Reports', headOfficeOnly: true },
   // Above a company, not inside one. The endpoint refuses anybody but a system
@@ -87,6 +90,9 @@ export function useVisibleNav(): NavItem[] {
     if (n.systemAdminOnly && user?.role !== 'system-admin') return false;
     // Most companies have no depot: the menu appears once one is set up.
     if (n.needsDepot && hasDepot !== true) return false;
+    // Most companies are one country on their own: the group view appears once
+    // the platform puts the company in a group.
+    if (n.needsGroup && !user?.inGroup) return false;
     // A screen whose data the person may not read is not offered: a supervisor
     // was shown 13 menu items that each opened onto a refusal. (D4) A session
     // saved before permissions were kept shows everything, as before.

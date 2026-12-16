@@ -70,6 +70,20 @@ entered on **Opening balances** (1010) and posts against equity; cash and bank
 openings stay in the accounting package. The order of setting up a company
 and the parallel run are in `GO-LIVE.md`.
 
+**The group view (1090).** One company per country, each in its own currency
+for its own tax authority, read together: `/group`, for head office and
+auditors of a company the platform administrator has put in a group (Companies,
+"Put in a group"). Every figure is its company's ledger, converted into the
+group's reporting currency at rates head office enters each month: the average
+rate for sales, margin and the month's result, the closing rate for cash,
+debtors, stock and payables (IAS 21). A currency with no rate for the month is
+shown unconverted, marked, and left out of the group total, which says so.
+Isolation holds: `fn_group_report` runs as `fcms_group`, a role that can only
+read the ledger and sales tables, and returns totals per company of the
+caller's own group, never a row; the app cannot read the group tables at all
+(`db/test/group_view.sql`). There is no Director user (690): directors read it
+through head-office accounts.
+
 **The business day is the site's clock, not the device's.** `businessToday()`
 took the browser's clock and 06:00; a device on another timezone named the
 wrong business day for hours a day, and with stations in Juba (UTC+2) and

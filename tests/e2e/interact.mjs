@@ -1046,6 +1046,76 @@ try {
       await ctx.close();
     }
   }
+
+  // ---- 12. the group view: two countries read together (1090) ------------------------
+  {
+    const api = async (who, xff) => {
+      const r = await fetch(API + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': xff },
+        body: JSON.stringify({ employeeNo: who, password: PASSWORD,
+          company: sql(`SELECT sign_in_code FROM tenant WHERE is_active ORDER BY created_at LIMIT 1`) }) });
+      const j = r.ok ? await r.json() : {};
+      const call = async (method, url, body) => {
+        const res = await fetch(API + url, { method, headers: { Authorization: 'Bearer ' + j.token, 'Content-Type': 'application/json', 'X-Forwarded-For': xff },
+          body: body === undefined ? undefined : JSON.stringify(body) });
+        let data = null; try { data = await res.json(); } catch { /* empty */ }
+        return { status: res.status, data };
+      };
+      return { get: (u) => call('GET', u), post: (u, b) => call('POST', u, b ?? {}) };
+    };
+    const demo = sql(`SELECT t.id FROM tenant t JOIN staff s ON s.tenant_id = t.id WHERE s.employee_no = 'HO01' AND t.is_active ORDER BY t.created_at LIMIT 1`);
+    const kenya = sql(`SELECT id FROM tenant WHERE base_currency = 'KES' AND name LIKE 'Nakuru Fuels %' ORDER BY created_at DESC LIMIT 1`);
+    const groupName = `Group test ${Date.now() % 100000}`;
+    const admin = await api('SYSADMIN', '10.70.0.40');
+    try {
+      check('group: there is a Kenyan company to group with (flow.mjs made it)', !!kenya);
+      const a1 = await admin.post(`/api/v1/organisation/companies/${demo}/group`, { groupName, reportingCurrency: 'USD' });
+      const a2 = await admin.post(`/api/v1/organisation/companies/${kenya}/group`, { groupName, reportingCurrency: null });
+      check('group: the platform administrator puts Uganda and Kenya in one group', a1.status === 200 && a2.status === 200,
+        `${a1.status} ${a1.data?.message ?? ''} / ${a2.status} ${a2.data?.message ?? ''}`);
+      const sup = await api('SUP01', '10.70.0.41');
+      const refused = await sup.get('/api/group');
+      check('group: a supervisor is refused the group view', refused.status === 403, `${refused.status}`);
+
+      // The month the demo has books in, and its fuel sales from the ledger.
+      const month = sql(`SELECT to_char(max(posting_date), 'YYYY-MM') FROM gl_journal WHERE tenant_id = '${demo}'`);
+      const sales = Number(sql(`SELECT -COALESCE(sum(l.amount), 0) FROM gl_line l JOIN gl_journal j ON j.id = l.journal_id
+                                  JOIN gl_account a ON a.id = l.account_id
+                                 WHERE j.tenant_id = '${demo}' AND a.code IN ('4000','4010','4020','4090')
+                                   AND to_char(j.posting_date, 'YYYY-MM') = '${month}'`));
+      const { ctx, page } = await signIn('HO01', '10.70.0.42');
+      await go(page, '/');
+      check('group: head office is offered the Group view', await page.locator('aside a[href="/group"]').count() > 0);
+      await go(page, '/group');
+      await page.fill('[data-group-month]', month);
+      await settle(page);
+      check('group: both companies are listed, each in its own currency',
+        await page.locator('[data-group-company="UGX"]').count() === 1 && await page.locator('[data-group-company="KES"]').count() === 1);
+      check('group: with no rates, it says so rather than converting', await page.locator('[data-group-missing-rates]').count() === 1);
+      const rate = page.locator('[data-group-rate="UGX"]');
+      await rate.locator('input').nth(0).fill('3700');
+      await rate.locator('input').nth(1).fill('3650');
+      await rate.getByRole('button', { name: 'Save UGX rates' }).click();
+      await settle(page);
+      const want = 'USD ' + (sales / 3700).toLocaleString('en-UG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const shown = (await page.locator('[data-group-company="UGX"] [data-value="sales"]').innerText().catch(() => '')).trim();
+      check(`group: Uganda's ${month} sales are the ledger's, converted at the average rate`, sales > 0 && shown === want,
+        `${shown} vs ${want} (UGX ${sales} / 3,700)`);
+      const total = (await page.locator('[data-group-total]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+      check('group: the group total takes Uganda, and says Kenya has no rate', total.includes(want) && /1 of 2 companies: no rate for the rest/.test(total),
+        total.slice(0, 160));
+      check('group: the rate is kept', sql(`SELECT average_rate || '/' || closing_rate FROM group_fx_rate r JOIN company_group g ON g.id = r.group_id
+                                            WHERE g.name = '${groupName}' AND r.currency = 'UGX'`) === '3700.000000/3650.000000');
+      await page.screenshot({ path: `${OUT}/group-view.png`, fullPage: true });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await settle(page);
+      await page.screenshot({ path: `${OUT}/group-view-phone.png`, fullPage: true });
+      await ctx.close();
+    } finally {
+      // Out of the group again: every later check reads the demo on its own.
+      await admin.post(`/api/v1/organisation/companies/${demo}/group`, { groupName: null, reportingCurrency: null });
+      if (kenya) await admin.post(`/api/v1/organisation/companies/${kenya}/group`, { groupName: null, reportingCurrency: null });
+    }
+  }
 } finally {
   // A test company left on (a crash mid-section) would make every later
   // script's sign-in ask for a company. Only test data is named this way.
