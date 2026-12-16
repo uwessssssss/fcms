@@ -330,7 +330,8 @@ public sealed class CreditService
                     },
                     transaction: _uow.Transaction, cancellationToken: ct));
 
-            await conn.ExecuteAsync(new CommandDefinition(
+            await StationScope.RequireCustomerAsync(conn, _uow, id.Value, ct);
+            var changed = await conn.ExecuteAsync(new CommandDefinition(
                 """
                 UPDATE credit_customer
                    SET code = @code, name = @name, contact_phone = @phone,
@@ -343,6 +344,9 @@ public sealed class CreditService
                     limit = req.CreditLimit, terms = req.PaymentTermsDays
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            // It answered with the id for any id at all (audit 16 Dec 2026, item 11).
+            if (changed == 0)
+                throw new DomainException("NOT_FOUND", "No such customer.", 404);
             return id.Value;
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }

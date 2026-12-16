@@ -970,6 +970,14 @@ try {
     const supJ = supLogin.ok ? await supLogin.json() : {};
     check('onboarding: the supervisor signs in to their own company, and must change the password',
       supLogin.status === 200 && supJ.fullName === 'Pilot Supervisor' && supJ.mustChangePassword === true, `${supLogin.status} ${supJ.fullName}`);
+    // Audit 16 Dec 2026, item 3: until it is changed, a temporary password
+    // opens only the way to change it -- not the rest of the API.
+    const tH = { Authorization: 'Bearer ' + supJ.token, 'X-Forwarded-For': '10.70.0.22' };
+    const tAlerts = await fetch(API + '/api/v1/dashboard/alerts', { headers: tH });
+    const tAlertsJ = await tAlerts.json().catch(() => ({}));
+    const tMe = await fetch(API + '/api/auth/me', { headers: tH });
+    check('onboarding: on the temporary password the API refuses everything but changing it',
+      tAlerts.status === 403 && tAlertsJ.code === 'PASSWORD_CHANGE_REQUIRED' && tMe.status === 200, `alerts ${tAlerts.status} ${tAlertsJ.code}, me ${tMe.status}`);
 
     // The first company's HO01, same number: refused without a company, in with its own code.
     const firstCode = sql(`SELECT t.sign_in_code FROM tenant t JOIN staff s ON s.tenant_id = t.id WHERE s.employee_no = 'HO01' AND t.id <> '${company?.id}' ORDER BY t.created_at LIMIT 1`);

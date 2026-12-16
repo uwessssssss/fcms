@@ -148,6 +148,11 @@ MIGRATIONS=(
   1070_opening_reading_continuity.sql # an opening reading is the last close, or says why
   1080_nozzle_code_in_meter_errors.sql # meter errors name N1, not an id
   1090_group_view.sql                # companies read together, converted at the group's rates
+  1100_flag_resolution.sql           # CRITICAL flags cleared by a manager; never your own shift
+  1110_staff_identity_rule.sql       # number, name, phone held to the appointment rule
+  1120_session_rules.sql             # idle 30 min ends a session; temp password opens only change-password
+  1130_index_tidy.sql                # ten duplicate indexes out; last reading per nozzle indexed
+  1140_close_note.sql                # a month closed over differing controls keeps head office's reason
 )
 
 ensure_ledger() {

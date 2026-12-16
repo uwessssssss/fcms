@@ -40,6 +40,11 @@ public static class StationScope
               JOIN credit_customer c ON c.id = p.customer_id WHERE p.id = @id
             """, agreementId, ct);
 
+    /// <summary>A site's own records: its depot day, its loads (audit 16 Dec 2026, item 5).</summary>
+    public static Task RequireSiteAsync(NpgsqlConnection conn, IUnitOfWork uow, Guid siteId,
+                                        CancellationToken ct) =>
+        Check(conn, uow, "SELECT fn_station_scope_ok(@id)", siteId, ct);
+
     private static async Task Check(NpgsqlConnection conn, IUnitOfWork uow, string sql, Guid id,
                                     CancellationToken ct)
     {

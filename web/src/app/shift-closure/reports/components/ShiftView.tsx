@@ -71,7 +71,7 @@ function Statement({ c }: { c: CashUpView }) {
 }
 
 export default function ShiftView({
-  id, site, detail, activity, tenders, onClose,
+  id, site, detail, activity, tenders, onClose, error = null,
 }: {
   id: string;
   site: string | null;
@@ -79,6 +79,8 @@ export default function ShiftView({
   activity: ShiftActivity | null;
   tenders: AttendantTenderRow[];
   onClose: () => void;
+  /** Why part of the shift could not be loaded; shown in place of "Loading...". */
+  error?: string | null;
 }) {
   const s = detail?.shift;
   const cashUps = detail?.cashUps ?? [];
@@ -115,7 +117,8 @@ export default function ShiftView({
       ] : []}
     >
       <div data-shift-view={id} className="space-y-5">
-        {!detail && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Loading...</p>}
+        {error && <p className="text-xs" style={{ color: 'var(--danger)' }} data-shift-view-error="">{error}</p>}
+        {!detail && !error && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Loading...</p>}
 
         {/* What to do from here. */}
         {s && (

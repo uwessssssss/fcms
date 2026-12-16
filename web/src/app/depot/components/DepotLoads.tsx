@@ -7,6 +7,7 @@ import { useQueryParam } from '@/lib/useQueryParam';
 import { cur } from '@/lib/currency';
 import { businessToday, daysBefore } from '@/lib/dates';
 import { api, ApiError } from '@/lib/api';
+import { useCan } from '@/lib/useCan';
 import DetailDrawer from '@/components/ui/DetailDrawer';
 import type { BulkSaleRow, DepotDayRow } from '@/types/api';
 
@@ -41,6 +42,11 @@ export default function DepotLoads({ depotId, refresh, focus }: {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  // Cost and margin are office figures: the server sends them only with
+  // report.view, and the table drops the columns rather than show blanks.
+  const can = useCan();
+  const seesCost = can('report.view');
+  const headers = seesCost ? HEADERS : HEADERS.filter((h) => h !== 'Cost' && h !== 'Margin');
   const panel = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -97,7 +103,8 @@ export default function DepotLoads({ depotId, refresh, focus }: {
     for (const l of shown) {
       litres += l.litres; amount += l.amount;
       const m = marginOf(l);
-      if (m === null) unknown += 1; else { margin += m; if (m < 0) below += 1; }
+      if (l.belowCost) below += 1;
+      if (m === null) unknown += 1; else margin += m;
     }
     return { litres, amount, margin, below, unknown };
   }, [shown]);
@@ -127,7 +134,7 @@ export default function DepotLoads({ depotId, refresh, focus }: {
       <div className="flex flex-wrap items-center justify-between gap-2 p-3">
         <div>
           <h2 className="text-sm font-semibold text-foreground">Loads, {period}</h2>
-          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Tap a load for the meter against the dip, its cost and who recorded it.</p>
+          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Tap a load for the meter against the dip{seesCost ? ', its cost' : ''} and who recorded it.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {chip('Today', today, 'today')}
@@ -164,7 +171,7 @@ export default function DepotLoads({ depotId, refresh, focus }: {
       <table className="w-full text-xs">
         <thead>
           <tr style={{ color: 'var(--muted-foreground)' }}>
-            {HEADERS.map((h) => sort.th(h, 'text-left p-3'))}
+            {headers.map((h) => sort.th(h, 'text-left p-3'))}
           </tr>
         </thead>
         <tbody>
@@ -179,9 +186,10 @@ export default function DepotLoads({ depotId, refresh, focus }: {
                 <td className="p-3">{l.truckReg}</td>
                 <td className="p-3">{l.productCode}</td>
                 <td className="p-3 font-mono-nums">{fmt(l.litres)}</td>
-                <td className="p-3 font-mono-nums" style={{ color: m !== null && m < 0 ? 'var(--danger)' : 'var(--foreground)' }}>{fmt(l.unitPrice)}</td>
-                <td className="p-3 font-mono-nums">{l.unitCost === null ? '—' : fmt(l.unitCost)}</td>
-                <td className="p-3 font-mono-nums" style={{ color: m !== null && m < 0 ? 'var(--danger)' : 'var(--foreground)' }}>{m === null ? '—' : fmt(m)}</td>
+                <td className="p-3 font-mono-nums" style={{ color: l.belowCost ? 'var(--danger)' : 'var(--foreground)' }}
+                    title={l.belowCost ? 'Sold below what the fuel cost' : undefined}>{fmt(l.unitPrice)}</td>
+                {seesCost && <td className="p-3 font-mono-nums">{l.unitCost === null ? '—' : fmt(l.unitCost)}</td>}
+                {seesCost && <td className="p-3 font-mono-nums" style={{ color: m !== null && m < 0 ? 'var(--danger)' : 'var(--foreground)' }}>{m === null ? '—' : fmt(m)}</td>}
                 <td className="p-3 font-mono-nums">{fmt(l.amount)}</td>
                 <td className="p-3">{l.paymentTerms === 'CREDIT' ? 'Credit' : l.paymentTerms === 'CASH' ? 'Cash' : l.paymentTerms}</td>
               </tr>
@@ -193,11 +201,13 @@ export default function DepotLoads({ depotId, refresh, focus }: {
                 {shown.length} loads{totals.below > 0 ? `, ${totals.below} below cost` : ''}
               </td>
               <td className="p-3 font-mono-nums">{fmt(totals.litres)}</td>
-              <td className="p-3" colSpan={2} />
+              <td className="p-3" colSpan={seesCost ? 2 : 1} />
+              {seesCost && (
               <td className="p-3 font-mono-nums" style={{ color: totals.margin < 0 ? 'var(--danger)' : 'var(--foreground)' }}
                   title={totals.unknown ? `${totals.unknown} load(s) carry no cost and are left out` : undefined}>
                 {fmt(totals.margin)}{totals.unknown ? '*' : ''}
               </td>
+              )}
               <td className="p-3 font-mono-nums">{fmt(totals.amount)}</td>
               <td className="p-3" />
             </tr>
@@ -212,7 +222,7 @@ export default function DepotLoads({ depotId, refresh, focus }: {
           title={`Load ${open.invoiceNo}`}
           subtitle={`${open.customerName} · ${open.businessDate} ${(open.loadedClock ?? '')}`}
           onClose={() => setOpenId(null)}
-          fields={[
+          fields={([
             ['Customer', open.customerName],
             ['Truck', open.truckReg],
             ['Driver', open.driverName],
@@ -230,14 +240,14 @@ export default function DepotLoads({ depotId, refresh, focus }: {
             ['Margin', marginOf(open) === null ? null : `${cur()} ${fmt(marginOf(open) as number)}`],
             ['Terms', open.paymentTerms === 'CREDIT' ? 'On account' : open.paymentTerms === 'CASH' ? 'Cash' : open.paymentTerms],
             ['Recorded by', open.recordedByName],
-          ]}>
+          ] as [string, React.ReactNode][]).filter(([k]) => seesCost || (k !== 'Cost per litre' && k !== 'Margin'))}>
           {open.meteredLitres !== null && open.dippedLitres !== null && open.meteredLitres !== open.dippedLitres && (
             <p className="text-xs" style={{ color: 'var(--muted-foreground)' }} data-load-meter-dip="">
               The meter and the dip differ by {fmt(Math.abs(open.meteredLitres - open.dippedLitres))} L;
               the customer was billed on {open.basis === 'METER' ? 'the meter' : 'the dip'}.
             </p>
           )}
-          {marginOf(open) !== null && (marginOf(open) as number) < 0 && (
+          {open.belowCost && (
             <p className="text-xs" style={{ color: 'var(--danger)' }}>Sold below what the fuel cost.</p>
           )}
           <a href={`/credit-customers?customer=${open.customerId}`} data-load-customer=""

@@ -583,6 +583,8 @@ export interface ExceptionView {
   resolvedByName: string | null;
   resolvedAt: string | null;
   resolution: string | null;
+  /** (1100) Why you may not clear it (your own shift; CRITICAL below manager), or null. */
+  cannotResolve: string | null;
 }
 
 // --- admin and operations ---------------------------------------------------
@@ -705,8 +707,10 @@ export interface DepotDayRow {
   loads: number;
   litresOut: number;
   revenue: number;
-  cost: number;
-  margin: number;
+  /** Null without report.view: cost is not a forecourt figure. */
+  cost: number | null;
+  /** Null without report.view: revenue less margin is the cost. */
+  margin: number | null;
   loadsBelowCost: number;
   transfersOut: number;
   transferLitres: number;
@@ -733,8 +737,10 @@ export interface BulkSaleRow {
   /** METER or DIP: which figure the customer is billed on. */
   basis: string;
   unitPrice: number;
-  /** What the fuel cost, carried with the sale so a loss is visible. */
+  /** What the fuel cost, carried with the sale so a loss is visible. Null without report.view. */
   unitCost: number | null;
+  /** Sold under cost: sent to everyone, without the figure. */
+  belowCost: boolean;
   amount: number;
   paymentTerms: string;
   loadedAt: string;
@@ -755,8 +761,10 @@ export interface TransferRow {
   toTank: string;
   productCode: string;
   litres: number;
-  unitCost: number;
-  value: number;
+  /** Null without report.view. */
+  unitCost: number | null;
+  /** Null without report.view. */
+  value: number | null;
   truckReg: string | null;
   movedAt: string;
   recordedByName: string;

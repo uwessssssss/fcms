@@ -122,16 +122,22 @@ export default function ShiftReportsContent() {
   const [tenders, setTenders] = useState<AttendantTenderRow[]>([]);
   // The shift's tanks and meters: why its stock gained or lost.
   const [detail, setDetail] = useState<ShiftDetail | null>(null);
+  // A failed load said nothing: the drawer sat on "Loading..." and the
+  // activity simply never appeared, as if there were none (audit 16 Dec 2026, item 12).
+  const [detailError, setDetailError] = useState<string | null>(null);
   useEffect(() => {
     if (!detailFor) return;
     setActivity(null);
     setTenders([]);
     setDetail(null);
+    setDetailError(null);
+    const failed = (what: string) => (e: unknown) =>
+      setDetailError(`Could not load ${what}: ${e instanceof Error ? e.message : 'no reply from the server'}. Close and open the shift to try again.`);
     void Promise.all([
       api.get<ShiftActivity>(`/api/shifts/${detailFor}/activity`),
       api.get<AttendantTenderRow[]>(`/api/shifts/${detailFor}/tenders`),
-    ]).then(([x, t]) => { setActivity(x); setTenders(t); }).catch(() => undefined);
-    void api.get<ShiftDetail>(`/api/shifts/${detailFor}`).then(setDetail).catch(() => undefined);
+    ]).then(([x, t]) => { setActivity(x); setTenders(t); }).catch(failed("the shift's activity and tenders"));
+    void api.get<ShiftDetail>(`/api/shifts/${detailFor}`).then(setDetail).catch(failed('the shift'));
   }, [detailFor]);
   // Stable, so the drawer does not re-run its focus and key handling each
   // time the shift's figures arrive.
@@ -755,6 +761,7 @@ export default function ShiftReportsContent() {
           detail={detail}
           activity={activity}
           tenders={tenders}
+          error={detailError}
           onClose={closeDetail}
         />
       )}

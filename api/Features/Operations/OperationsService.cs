@@ -328,6 +328,17 @@ public sealed class OperationsService
     {
         Require("stock_count.conduct");
         var conn = await _uow.ConnectionAsync(ct);
+        // The tank must be on this count, and the count at this person's
+        // station -- checked BEFORE the dip is written. An unknown count or
+        // tank used to answer "counted" and leave a stray stock-take dip
+        // behind (audit of 16 Dec 2026, item 11).
+        var onCount = await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "SELECT EXISTS (SELECT 1 FROM stock_count_tank WHERE count_id = @count AND tank_id = @tank)",
+            new { count = countId, tank = req.TankId },
+            transaction: _uow.Transaction, cancellationToken: ct));
+        if (!onCount)
+            throw new DomainException("NOT_FOUND", "That tank is not on this stock count.", 404);
+        await StationScope.RequireStockCountAsync(conn, _uow, countId, ct);
         try
         {
             var dipId = await conn.ExecuteScalarAsync<long>(new CommandDefinition(

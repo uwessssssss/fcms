@@ -118,6 +118,8 @@ public record ManualLine(string Code, decimal Amount, string? Memo, Guid? Custom
                          Guid? StaffId, Guid? TankId, decimal? Qty);
 public record ManualJournal(Guid? SiteId, DateOnly Date, string Memo, List<ManualLine> Lines);
 public record ReverseJournal(string Reason);
+/// <summary>Closing a month. Reason: required, from head office, when a control differs at month end (1140).</summary>
+public record ClosePeriod(string? Reason);
 
 /// <summary>
 /// The books (migrations 610/620): read them, reconcile them, correct them.
@@ -344,7 +346,7 @@ public sealed class BooksService
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }
 
-    public async Task ClosePeriodAsync(int year, int month, CancellationToken ct)
+    public async Task ClosePeriodAsync(int year, int month, ClosePeriod req, CancellationToken ct)
     {
         Require(null);
         // The database allows only these two; say so here rather than let an
@@ -352,12 +354,40 @@ public sealed class BooksService
         if (!_user.Role.Equals("ACCOUNTANT", StringComparison.OrdinalIgnoreCase)
             && !_user.Role.Equals("HEAD_OFFICE", StringComparison.OrdinalIgnoreCase))
             throw new DomainException("NOT_AUTHORISED", "A month is closed by an accountant or head office.", 403);
+        if (month is < 1 or > 12)
+            throw new DomainException("INVALID_MONTH", "A month is 1 to 12.", 400);
         var conn = await _uow.ConnectionAsync(ct);
+
+        // (1140) The controls at the month's last day, read here as the
+        // signed-in user -- under the company's row security. Any that
+        // differ: only head office may close, and only with a reason, which
+        // is kept with the month. It was a browser "are you sure?" before
+        // (audit of 16 Dec 2026, item 8).
+        var monthEnd = new DateTime(year, month, 1).AddMonths(1).AddDays(-1);
+        var differing = (await conn.QueryAsync<string>(new CommandDefinition(
+            "SELECT control FROM fn_gl_controls_checked(@monthEnd::date) WHERE ok = false ORDER BY control",
+            new { monthEnd },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+        var reason = req.Reason?.Trim();
+        if (differing.Count > 0)
+        {
+            var which = string.Join(", ", differing);
+            if (!_user.Role.Equals("HEAD_OFFICE", StringComparison.OrdinalIgnoreCase))
+                throw new DomainException("CONTROLS_DIFFER",
+                    $"{differing.Count} control(s) differ at {monthEnd:d MMM yyyy}: {which}. "
+                    + "Explain them first; if the month must close anyway, head office closes it with a written reason.", 422);
+            if (string.IsNullOrEmpty(reason) || reason.Length < 15)
+                throw new DomainException("CLOSE_REASON_REQUIRED",
+                    $"{differing.Count} control(s) differ at {monthEnd:d MMM yyyy}: {which}. "
+                    + "Write why the month closes anyway (at least 15 characters); it is kept with the month.", 422);
+        }
+
         try
         {
             await conn.ExecuteAsync(new CommandDefinition(
-                "SELECT fn_gl_close_period(@month::date, @actor)",
-                new { month = new DateTime(year, month, 1), actor = _user.StaffId },
+                "SELECT fn_gl_close_period(@month::date, @actor, @note)",
+                new { month = new DateTime(year, month, 1), actor = _user.StaffId,
+                      note = differing.Count > 0 ? reason : null },
                 transaction: _uow.Transaction, cancellationToken: ct));
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
@@ -392,9 +422,9 @@ public static class BooksEndpoints
             Results.Ok(new { journalId = await s.ManualJournalAsync(req, ct) }));
         g.MapPost("/journals/{id:guid}/reverse", async (Guid id, ReverseJournal req, BooksService s, CancellationToken ct) =>
             Results.Ok(new { journalId = await s.ReverseAsync(id, req, ct) }));
-        g.MapPost("/periods/{year:int}/{month:int}/close", async (int year, int month, BooksService s, CancellationToken ct) =>
+        g.MapPost("/periods/{year:int}/{month:int}/close", async (int year, int month, ClosePeriod req, BooksService s, CancellationToken ct) =>
         {
-            await s.ClosePeriodAsync(year, month, ct);
+            await s.ClosePeriodAsync(year, month, req, ct);
             return Results.NoContent();
         });
     }

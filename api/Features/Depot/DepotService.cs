@@ -24,7 +24,10 @@ public sealed class BulkSaleRow
     public decimal? DippedLitres { get; set; }
     public string Basis { get; set; } = "";
     public decimal UnitPrice { get; set; }
+    /// <summary>Null for anyone without report.view (SeesCost).</summary>
     public decimal? UnitCost { get; set; }
+    /// <summary>Sold under cost. Sent to everyone: it is the control, without the figure.</summary>
+    public bool BelowCost { get; set; }
     public decimal Amount { get; set; }
     public string PaymentTerms { get; set; } = "";
     public DateTime LoadedAt { get; set; }
@@ -52,8 +55,10 @@ public sealed class TransferRow
     public string ToTank { get; set; } = "";
     public string ProductCode { get; set; } = "";
     public decimal Litres { get; set; }
-    public decimal UnitCost { get; set; }
-    public decimal Value { get; set; }
+    /// <summary>Null for anyone without report.view: cost is not a forecourt figure.</summary>
+    public decimal? UnitCost { get; set; }
+    /// <summary>Null for anyone without report.view.</summary>
+    public decimal? Value { get; set; }
     public string? TruckReg { get; set; }
     public DateTime MovedAt { get; set; }
     public string RecordedByName { get; set; } = "";
@@ -121,8 +126,10 @@ public sealed class DepotDayRow
     public int Loads { get; set; }
     public decimal LitresOut { get; set; }
     public decimal Revenue { get; set; }
-    public decimal Cost { get; set; }
-    public decimal Margin { get; set; }
+    /// <summary>Null for anyone without report.view: cost is not a forecourt figure.</summary>
+    public decimal? Cost { get; set; }
+    /// <summary>Null for anyone without report.view: revenue less margin is the cost.</summary>
+    public decimal? Margin { get; set; }
     public int LoadsBelowCost { get; set; }
     public int TransfersOut { get; set; }
     public decimal TransferLitres { get; set; }
@@ -289,8 +296,8 @@ public sealed class DepotService
                 bulkSaleId = id,
                 creditSaleId,
                 amount,
-                unitCost = ctx.UnitCost,
-                marginPerLitre = Math.Round(r.UnitPrice - ctx.UnitCost, 4),
+                unitCost = SeesCost ? ctx.UnitCost : (decimal?)null,
+                marginPerLitre = SeesCost ? Math.Round(r.UnitPrice - ctx.UnitCost, 4) : (decimal?)null,
                 belowCost,
                 divergenceLitres = divergence,
             };
@@ -315,7 +322,9 @@ public sealed class DepotService
                    c.name AS CustomerName, p.code AS ProductCode, t.code AS TankCode,
                    bs.litres AS Litres, bs.metered_litres AS MeteredLitres,
                    bs.dipped_litres AS DippedLitres, bs.basis AS Basis,
-                   bs.unit_price AS UnitPrice, bs.unit_cost AS UnitCost,
+                   bs.unit_price AS UnitPrice,
+                   CASE WHEN @seesCost THEN bs.unit_cost END AS UnitCost,
+                   COALESCE(bs.unit_price < bs.unit_cost, false) AS BelowCost,
                    bs.amount AS Amount, bs.payment_terms AS PaymentTerms,
                    bs.loaded_at AS LoadedAt, s.full_name AS RecordedByName,
                    fn_business_date(bs.site_id, bs.loaded_at) AS BusinessDate,
@@ -330,9 +339,10 @@ public sealed class DepotService
              -- the night shift that began the evening before.
              WHERE bs.loaded_at >= @from::date - 3 AND bs.loaded_at < @to::date + 4 AND fn_business_date(bs.site_id, bs.loaded_at) BETWEEN @from AND @to
                AND (@site::uuid IS NULL OR bs.site_id = @site)
+               AND fn_station_scope_ok(bs.site_id)
              ORDER BY bs.loaded_at DESC
             """,
-            new { from, to, site },
+            new { from, to, site, seesCost = SeesCost },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
@@ -372,7 +382,8 @@ public sealed class DepotService
                    fs.name AS FromSite, ft.code AS FromTank,
                    ts.name AS ToSite,   tt.code AS ToTank,
                    p.code AS ProductCode, st.litres AS Litres,
-                   st.unit_cost AS UnitCost, st.value AS Value,
+                   CASE WHEN @seesCost THEN st.unit_cost END AS UnitCost,
+                   CASE WHEN @seesCost THEN st.value END AS Value,
                    st.truck_reg AS TruckReg, st.moved_at AS MovedAt,
                    s.full_name AS RecordedByName
               FROM stock_transfer st
@@ -383,9 +394,10 @@ public sealed class DepotService
               JOIN product p ON p.id = st.product_id
               JOIN staff s ON s.id = st.recorded_by
              WHERE st.moved_at > now() - (@days || ' days')::interval
+               AND (fn_station_scope_ok(st.from_site_id) OR fn_station_scope_ok(st.to_site_id))
              ORDER BY st.moved_at DESC
             """,
-            new { days },
+            new { days, seesCost = SeesCost },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
@@ -531,13 +543,20 @@ public sealed class DepotService
 
     public async Task<DepotDayRow?> CurrentDayAsync(Guid siteId, CancellationToken ct)
     {
+        // It had no check at all: any signed-in user could read a depot's
+        // revenue, cost and margin (audit of 16 Dec 2026, item 5).
+        if (!_user.Can("report.view") && !_user.Can("shift.open"))
+            throw new DomainException("FORBIDDEN", "This needs report.view or shift.open.", 403);
         var conn = await _uow.ConnectionAsync(ct);
+        await StationScope.RequireSiteAsync(conn, _uow, siteId, ct);
         return await conn.QuerySingleOrDefaultAsync<DepotDayRow>(new CommandDefinition(
             """
             SELECT shift_id AS ShiftId, business_date AS BusinessDate, state AS State,
                    opened_at AS OpenedAt, closed_at AS ClosedAt, loads AS Loads,
-                   litres_out AS LitresOut, revenue AS Revenue, cost AS Cost,
-                   margin AS Margin, loads_below_cost AS LoadsBelowCost,
+                   litres_out AS LitresOut, revenue AS Revenue,
+                   CASE WHEN @seesCost THEN cost END AS Cost,
+                   CASE WHEN @seesCost THEN margin END AS Margin,
+                   loads_below_cost AS LoadsBelowCost,
                    transfers_out AS TransfersOut, transfer_litres AS TransferLitres,
                    deliveries_in AS DeliveriesIn, delivered_litres AS DeliveredLitres,
                    label AS Label
@@ -545,7 +564,7 @@ public sealed class DepotService
              WHERE site_id = @site AND state = 'OPEN'
              ORDER BY opened_at DESC LIMIT 1
             """,
-            new { site = siteId },
+            new { site = siteId, seesCost = SeesCost },
             transaction: _uow.Transaction, cancellationToken: ct));
     }
 
@@ -558,12 +577,15 @@ public sealed class DepotService
             throw new DomainException("FORBIDDEN", "This needs report.view or shift.open.", 403);
 
         var conn = await _uow.ConnectionAsync(ct);
+        await StationScope.RequireSiteAsync(conn, _uow, siteId, ct);
         return (await conn.QueryAsync<DepotDayRow>(new CommandDefinition(
             """
             SELECT shift_id AS ShiftId, business_date AS BusinessDate, state AS State,
                    opened_at AS OpenedAt, closed_at AS ClosedAt, loads AS Loads,
-                   litres_out AS LitresOut, revenue AS Revenue, cost AS Cost,
-                   margin AS Margin, loads_below_cost AS LoadsBelowCost,
+                   litres_out AS LitresOut, revenue AS Revenue,
+                   CASE WHEN @seesCost THEN cost END AS Cost,
+                   CASE WHEN @seesCost THEN margin END AS Margin,
+                   loads_below_cost AS LoadsBelowCost,
                    transfers_out AS TransfersOut, transfer_litres AS TransferLitres,
                    deliveries_in AS DeliveriesIn, delivered_litres AS DeliveredLitres,
                    label AS Label
@@ -572,7 +594,7 @@ public sealed class DepotService
                AND business_date > current_date - @days
              ORDER BY business_date DESC, opened_at DESC
             """,
-            new { site = siteId, days },
+            new { site = siteId, days, seesCost = SeesCost },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
@@ -585,6 +607,14 @@ public sealed class DepotService
         public decimal Available { get; set; }
         public string TankCode { get; set; } = "";
     }
+
+    /// <summary>
+    /// Cost, and the margin that gives it away, go only to report.view: a
+    /// supervisor loading trucks needs the price, not what the fuel cost
+    /// (audit of 16 Dec 2026, item 5). belowCost still tells them a price is
+    /// under cost -- that is the control, and it does not say by how much.
+    /// </summary>
+    private bool SeesCost => _user.Can("report.view");
 
     private void Require(string permission)
     {

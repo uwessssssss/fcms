@@ -316,14 +316,15 @@ export default function DepotContent() {
               ['Loads out', `${day.loads}`],
               ['Litres out', `${fmt(day.litresOut)} L`],
               ['Revenue', `${cur()} ${fmt(day.revenue)}`],
-              ['Margin', `${cur()} ${fmt(day.margin)}`],
+              // Margin only with report.view: the server sends null otherwise.
+              ...(day.margin === null ? [] : [['Margin', `${cur()} ${fmt(day.margin)}`]]),
               ['Below cost', `${day.loadsBelowCost}`],
               ['Transferred', `${fmt(day.transferLitres)} L`],
             ].map(([k, v]) => (
               <div key={k} className="rounded-xl border p-3" style={card}>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{k}</p>
                 <p className="text-sm font-bold mt-1"
-                   style={{ color: k === 'Below cost' && day.loadsBelowCost > 0 ? 'var(--danger)' : k === 'Margin' && day.margin < 0 ? 'var(--danger)' : 'var(--foreground)' }}>
+                   style={{ color: k === 'Below cost' && day.loadsBelowCost > 0 ? 'var(--danger)' : k === 'Margin' && (day.margin ?? 0) < 0 ? 'var(--danger)' : 'var(--foreground)' }}>
                   {v}
                 </p>
               </div>
@@ -517,7 +518,7 @@ export default function DepotContent() {
           {transfers.map((t) => (
             <p key={t.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
               <span className="text-foreground">{t.reference}</span> · {fmt(t.litres)} L {t.productCode} · {t.fromTank} → {t.toSite} {t.toTank}
-              {' '}· {cur()} {fmt(t.value)} at cost
+              {t.value !== null && <>{' '}· {cur()} {fmt(t.value)} at cost</>}
             </p>
           ))}
           {transfers.length === 0 && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>None.</p>}
@@ -528,7 +529,7 @@ export default function DepotContent() {
             <p key={h.shiftId} className="text-xs" style={{ color: 'var(--muted-foreground)' }} data-depot-shift={h.shiftId}
                {...rowOpen(() => setLoadFocus({ kind: 'shift', day: h, n: Date.now() }), `Show the loads of the ${h.label === 'NIGHT' ? 'night' : 'day'} shift of ${h.businessDate}`)}>
               <span className="text-foreground">{h.businessDate}, {h.label === 'NIGHT' ? 'night' : 'day'}</span> · {h.loads} {h.loads === 1 ? 'load' : 'loads'} · {fmt(h.litresOut)} L
-              {' '}· margin <span style={{ color: h.margin < 0 ? 'var(--danger)' : 'var(--foreground)' }}>{cur()} {fmt(h.margin)}</span>
+              {h.margin !== null && <>{' '}· margin <span style={{ color: h.margin < 0 ? 'var(--danger)' : 'var(--foreground)' }}>{cur()} {fmt(h.margin)}</span></>}
               {h.state !== 'OPEN' ? '' : ' · open'}
             </p>
           ))}

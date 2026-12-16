@@ -24,6 +24,7 @@ copies it -- never an older copy.
 | `fn_customer_headroom` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_daily_stock_loss` | function | `995_loss_value_once.sql` | 3 |
 | `fn_execute_price_break` | function | `1060_price_break_live.sql` | 3 |
+| `fn_gl_close_period` | function | `1140_close_note.sql` | 3 |
 | `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
 | `fn_gl_post_fuel_movement` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `fn_gl_source_link` | function | `930_payment_links.sql` | 3 |
@@ -33,6 +34,7 @@ copies it -- never an older copy.
 | `fn_record_bulk_credit` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_set_password` | function | `1020_sign_in_by_company.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
+| `trg_staff_appointment_rule` | function | `1110_staff_identity_rule.sql` | 3 |
 | `trg_tenant_chart` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `v_depot_day_activity` | view | `820_depot_shifts.sql` | 3 |
 | `v_supplier_balance` | view | `1010_opening_balances.sql` | 3 |
@@ -47,7 +49,6 @@ copies it -- never an older copy.
 | `fn_capture_shift_prices` | function | `560_due_price_applies_at_open.sql` | 2 |
 | `fn_close_variance` | function | `710_variance_at_close_moment.sql` | 2 |
 | `fn_dry_avg_cost` | function | `540_cost_includes_opening_stock.sql` | 2 |
-| `fn_gl_close_period` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_close_year` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_manual_journal` | function | `650_security_hardening.sql` | 2 |
 | `fn_gl_post_banking` | function | `630_bank_reconciliation.sql` | 2 |
@@ -64,7 +65,6 @@ copies it -- never an older copy.
 | `trg_credit_allowed` | function | `480_credit_trigger_per_table.sql` | 2 |
 | `trg_fuel_stock_not_negative` | function | `950_stock_check_locks_tank.sql` | 2 |
 | `trg_gl_shift` | function | `650_security_hardening.sql` | 2 |
-| `trg_staff_appointment_rule` | function | `290_platform_and_grants.sql` | 2 |
 | `v_cash_position` | view | `360_cash_accountability.sql` | 2 |
 | `v_duty_period` | view | `180_duty_period_links.sql` | 2 |
 | `v_truck_statement` | view | `840_transporters.sql` | 2 |
@@ -88,6 +88,7 @@ copies it -- never an older copy.
 | `fn_dry_on_hand` | function | `045_dry_stock.sql` | 1 |
 | `fn_dry_price` | function | `045_dry_stock.sql` | 1 |
 | `fn_dry_sign` | function | `045_dry_stock.sql` | 1 |
+| `fn_flag_resolve_refusal` | function | `1100_flag_resolution.sql` | 1 |
 | `fn_fuel_running_from` | function | `990_running_stock_and_cost.sql` | 1 |
 | `fn_gl_account_ledger` | function | `620_books_reports.sql` | 1 |
 | `fn_gl_backfill` | function | `610_general_ledger.sql` | 1 |
@@ -139,6 +140,7 @@ copies it -- never an older copy.
 | `fn_require_operator_author` | function | `020_people.sql` | 1 |
 | `fn_rls_on_create` | function | `080_security.sql` | 1 |
 | `fn_role_permission_no_director` | function | `690_station_records.sql` | 1 |
+| `fn_session_check` | function | `1120_session_rules.sql` | 1 |
 | `fn_session_is_live` | function | `020_people.sql` | 1 |
 | `fn_shift_price` | function | `042_pricing.sql` | 1 |
 | `fn_sign_in_code_for` | function | `1020_sign_in_by_company.sql` | 1 |
@@ -164,6 +166,7 @@ copies it -- never an older copy.
 | `trg_disposition_balances` | function | `050_fuel_ledger.sql` | 1 |
 | `trg_dry_no_negative_stock` | function | `045_dry_stock.sql` | 1 |
 | `trg_dry_sale_totals` | function | `045_dry_stock.sql` | 1 |
+| `trg_exception_flag_resolver` | function | `1100_flag_resolution.sql` | 1 |
 | `trg_fuel_running` | function | `990_running_stock_and_cost.sql` | 1 |
 | `trg_gl_account_keeps_meaning` | function | `650_security_hardening.sql` | 1 |
 | `trg_gl_balanced` | function | `610_general_ledger.sql` | 1 |

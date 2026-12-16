@@ -317,6 +317,10 @@ public sealed class IdempotencyHit
         private static readonly HashSet<string> WorkingSiteRoles =
             new(StringComparer.OrdinalIgnoreCase) { "HEAD_OFFICE", "AUDITOR", "SYSTEM_ADMIN" };
 
+        /// <summary>All a temporary password may reach (1120).</summary>
+        private static readonly HashSet<string> PasswordChangePaths =
+            new(StringComparer.OrdinalIgnoreCase) { "/api/auth/change-password", "/api/auth/me", "/api/auth/logout" };
+
         private readonly RequestDelegate _next;
         public SessionCheckMiddleware(RequestDelegate next) => _next = next;
 
@@ -325,28 +329,49 @@ public sealed class IdempotencyHit
             if (user.IsAuthenticated && user.SessionId != Guid.Empty)
             {
                 var conn = await uow.ConnectionAsync(ctx.RequestAborted);
-                var live = await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
-                    "SELECT fn_session_is_live(@id)", new { id = user.SessionId },
+                // (1120) Why this session may not be used, or null: ended,
+                // idle for 30 minutes, or still on a temporary password.
+                var refusal = await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
+                    "SELECT fn_session_check(@id)", new { id = user.SessionId },
                     transaction: uow.Transaction, cancellationToken: ctx.RequestAborted));
 
-                if (!live)
+                if (refusal is "SESSION_REVOKED" or "SESSION_IDLE")
                 {
                     ctx.Response.StatusCode = 401;
                     await ctx.Response.WriteAsJsonAsync(new
                     {
-                        code = "SESSION_REVOKED",
-                        message = "This session has ended. Sign in again."
+                        code = refusal,
+                        message = refusal == "SESSION_IDLE"
+                            ? "Signed out after 30 minutes without use. Sign in again."
+                            : "This session has ended. Sign in again."
                     });
                     return;
                 }
 
-                await conn.ExecuteAsync(new CommandDefinition(
-                    // At most once a minute: written on every request, inside the
-                    // request's transaction, it held the session row until the request
-                    // ended -- so one person's requests queued behind each other.
-                    "UPDATE staff_session SET last_seen_at = now() WHERE id = @id AND last_seen_at < now() - interval '1 minute'",
-                    new { id = user.SessionId },
-                    transaction: uow.Transaction, cancellationToken: ctx.RequestAborted));
+                // A temporary password opens only the way to change it.
+                if (refusal == "PASSWORD_CHANGE_REQUIRED" && !PasswordChangePaths.Contains(ctx.Request.Path.Value ?? ""))
+                {
+                    ctx.Response.StatusCode = 403;
+                    await ctx.Response.WriteAsJsonAsync(new
+                    {
+                        code = refusal,
+                        message = "This is a temporary password. Choose your own before doing anything else."
+                    });
+                    return;
+                }
+
+                // A background poll (the alert bell) is not someone using the
+                // app: it must not keep an idle session alive.
+                if (ctx.Request.Headers["X-FCMS-Background"] != "1")
+                {
+                    await conn.ExecuteAsync(new CommandDefinition(
+                        // At most once a minute: written on every request, inside the
+                        // request's transaction, it held the session row until the request
+                        // ended -- so one person's requests queued behind each other.
+                        "UPDATE staff_session SET last_seen_at = now() WHERE id = @id AND last_seen_at < now() - interval '1 minute'",
+                        new { id = user.SessionId },
+                        transaction: uow.Transaction, cancellationToken: ctx.RequestAborted));
+                }
 
                 // Head office's working site: the station or depot its station
                 // screens act on. Asked for in X-Site-Id; otherwise the first

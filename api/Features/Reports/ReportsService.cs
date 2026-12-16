@@ -408,7 +408,7 @@ public sealed class ReportsService
         var conn = await _uow.ConnectionAsync(ct);
         try
         {
-            await conn.ExecuteAsync(new CommandDefinition(
+            var changed = await conn.ExecuteAsync(new CommandDefinition(
                 """
                 UPDATE dry_count_line
                    SET counted_qty = @qty, variance_reason = @reason
@@ -417,6 +417,9 @@ public sealed class ReportsService
                 new { qty = req.CountedQty, reason = req.VarianceReason,
                       count = countId, item = req.ItemId },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            // It answered "counted" for any count and item (audit 16 Dec 2026, item 11).
+            if (changed == 0)
+                throw new DomainException("NOT_FOUND", "That item is not on this count.", 404);
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }

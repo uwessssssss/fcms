@@ -108,6 +108,11 @@ interface RequestOptions {
    */
   submission?: string;
   signal?: AbortSignal;
+  /**
+   * A poll nobody asked for (the alert bell). The server does not count it
+   * as use, so a phone left on the counter still signs out after 30 minutes.
+   */
+  background?: boolean;
 }
 
 // One open key per named save, until the server confirms it.
@@ -145,6 +150,7 @@ async function request<T>(
   if (signedIn && site) headers["X-Site-Id"] = site;
   const key = opts.idempotencyKey ?? (opts.submission ? submissionKey(opts.submission) : undefined);
   if (key) headers["Idempotency-Key"] = key;
+  if (opts.background) headers["X-FCMS-Background"] = "1";
 
   let res: Response;
   try {
@@ -212,6 +218,15 @@ async function request<T>(
         undefined,
         traceId,
       );
+    }
+
+    // Still on a temporary password: the server opens nothing else until it
+    // is changed, so go there rather than show the refusal on every screen.
+    if (res.status === 403 && p.code === "PASSWORD_CHANGE_REQUIRED") {
+      if (typeof window !== "undefined" && window.location.pathname !== "/change-password") {
+        window.location.assign("/change-password");
+      }
+      throw new ApiError(403, p.code, p.message ?? "Choose your own password first.", undefined, traceId);
     }
 
     // The key was already used for a DIFFERENT save: the earlier attempt went

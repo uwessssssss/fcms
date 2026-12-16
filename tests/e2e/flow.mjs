@@ -41,7 +41,7 @@ async function signIn(employeeNo) {
     let data = null; try { data = await res.json(); } catch { /* empty */ }
     return { status: res.status, data, code: data?.code };
   };
-  return { ...j, get: (u) => call('GET', u), post: (u, b, h) => call('POST', u, b ?? {}, h) };
+  return { ...j, get: (u) => call('GET', u), post: (u, b, h) => call('POST', u, b ?? {}, h), put: (u, b) => call('PUT', u, b ?? {}) };
 }
 
 const sup = await signIn('SUP01');
@@ -329,6 +329,89 @@ check('a currency FCMS does not keep books in is refused', r.status === 422 && r
 // one company again: since 1020, a second active one makes the sign-in screen
 // ask every later script for a company code (as it should for real clients).
 if (ke?.id) sql(`UPDATE tenant SET is_active = false WHERE id = '${ke.id}'`);
+
+// ── Audit of 16 Dec 2026: who sees and changes what ───────────────────────
+{
+  const ho = await signIn('HO01');
+  const supSite = sql(`SELECT name FROM site WHERE id = '${site}'`);
+  const supStaff = await sup.get('/api/admin/staff');
+  const hoStaff = await ho.get('/api/admin/staff');
+  const supSites = [...new Set((supStaff.data ?? []).map((x) => x.siteName))];
+  check('item 15: a supervisor sees only their own station\'s people; head office sees the company',
+    supStaff.status === 200 && supSites.length === 1 && supSites[0] === supSite
+      && new Set((hoStaff.data ?? []).map((x) => x.siteName)).size > 1,
+    `${supStaff.status} sup sees ${supSites.join(', ')}; ho sees ${new Set((hoStaff.data ?? []).map((x) => x.siteName)).size} sites`);
+
+  const from = sql(`SELECT (current_date - 30)::text`), to = sql(`SELECT current_date::text`);
+  const hoLoads = await ho.get(`/api/depot/bulk-sales?from=${from}&to=${to}`);
+  const dsup = await signIn('DSUP01');
+  const supLoads = await dsup.get(`/api/depot/bulk-sales?from=${from}&to=${to}`);
+  check('item 5: the depot supervisor gets the loads without their cost; head office gets the cost',
+    supLoads.status === 200 && (supLoads.data ?? []).length > 0 && supLoads.data.every((l) => l.unitCost === null)
+      && (hoLoads.data ?? []).some((l) => l.unitCost !== null),
+    `${supLoads.status} ${(supLoads.data ?? []).length} loads, costs shown ${(supLoads.data ?? []).filter((l) => l.unitCost !== null).length}; ho ${(hoLoads.data ?? []).filter((l) => l.unitCost !== null).length}`);
+
+  const mgr = await signIn('MGR01');
+  const other = sql(`SELECT id || '|' || employee_no || '|' || full_name FROM staff
+                      WHERE role = 'MANAGER' AND employee_no <> 'MGR01' AND is_active
+                        AND tenant_id = (SELECT tenant_id FROM staff WHERE employee_no = 'MGR01' ORDER BY created_at LIMIT 1)
+                      ORDER BY employee_no LIMIT 1`).split('|');
+  const r2 = await mgr.put(`/api/admin/staff/${other[0]}`, { employeeNo: other[1] + 'X', fullName: other[2], role: 'MANAGER', phone: null, hiredOn: null });
+  const still = sql(`SELECT employee_no FROM staff WHERE id = '${other[0]}'`);
+  check('item 2: a manager cannot renumber the other manager (their sign-in code)',
+    r2.status === 422 && r2.code === 'MAY_NOT_CHANGE_IDENTITY' && still === other[1], `${r2.status} ${r2.code ?? ''} now ${still}`);
+  const r404 = await ho.put('/api/admin/staff/00000000-0000-4000-8000-00000000dead', { employeeNo: 'NOONE', fullName: 'No One', role: 'SUPERVISOR', phone: null, hiredOn: null });
+  check('item 2: changing someone who does not exist is a 404, not a quiet success', r404.status === 404, `${r404.status} ${r404.code ?? ''}`);
+
+  // Item 11: five calls answered "done" for an id that does not exist.
+  const nobody = '00000000-0000-4000-8000-00000000dead';
+  const dipsBefore = sql(`SELECT count(*) FROM dip_reading WHERE context = 'STOCK_TAKE'`);
+  const got = {
+    unlock: (await ho.post(`/api/admin/staff/${nobody}/unlock`)).status,
+    revoke: (await ho.post(`/api/admin/staff/${nobody}/revoke-access`)).status,
+    tank: (await sup.post(`/api/ops/stock-counts/${nobody}/tanks`, { tankId: tanks[0], productLitres: 1000, varianceReason: null })).status,
+    dry: (await sup.post(`/api/dry-counts/${nobody}/items`, { itemId: nobody, countedQty: 1, varianceReason: null })).status,
+    customer: (await mgr.put(`/api/credit/customers/${nobody}`, { code: 'NOONE', name: 'No one', contactPhone: null, creditLimit: 0, paymentTermsDays: 30 })).status,
+  };
+  const dipsAfter = sql(`SELECT count(*) FROM dip_reading WHERE context = 'STOCK_TAKE'`);
+  check('item 11: unlock, revoke access, count a tank, count an item and change a customer are 404 for an id that does not exist',
+    Object.values(got).every((x) => x === 404) && dipsAfter === dipsBefore,
+    `${JSON.stringify(got)}; stock-take dips ${dipsBefore} -> ${dipsAfter}`);
+
+  // Item 10: a body missing a required field is a 400 that names it -- it
+  // reached a .Trim() on null and came back a 500.
+  const noCode = await mgr.post('/api/credit/customers', { name: 'Field test', contactPhone: null, creditLimit: 0, paymentTermsDays: 30 });
+  const noNumber = await ho.put(`/api/admin/staff/${other[0]}`, { fullName: other[2], role: 'MANAGER' });
+  check('item 10: a missing field is refused with 400 naming it, not a server error',
+    noCode.status === 400 && noCode.code === 'MISSING_FIELD' && /'code'/.test(noCode.data?.message ?? '')
+      && noNumber.status === 400 && /'employeeNo'/.test(noNumber.data?.message ?? ''),
+    `${noCode.status} ${noCode.data?.message ?? ''} / ${noNumber.status} ${noNumber.data?.message ?? ''}`);
+
+  // Item 8: a month whose controls differ at its end does not close on a
+  // click. Found through the API (company-scoped), never closed by this test.
+  let target = null;
+  for (let back = 1; back <= 6 && !target; back++) {
+    const ym = sql(`SELECT to_char(date_trunc('month', current_date) - interval '${back} month', 'YYYY-MM')`);
+    const end = sql(`SELECT (date_trunc('month', current_date) - interval '${back - 1} month' - interval '1 day')::date`);
+    const open = sql(`SELECT count(*) FROM gl_period WHERE period_start = '${ym}-01' AND closed_at IS NOT NULL`) === '0';
+    const ctl = await ho.get(`/api/books/controls?asOf=${end}`);
+    if (open && (ctl.data ?? []).some((c) => c.ok === false)) target = ym;
+  }
+  if (!target) {
+    check('item 8: a recent open month with a control that differs exists in the demo', false, 'none in the last 6 months');
+  } else {
+    const [y, m] = target.split('-').map(Number);
+    const acc = await signIn('ACC01');
+    const byAcc = await acc.post(`/api/books/periods/${y}/${m}/close`, { reason: null });
+    const byHo = await ho.post(`/api/books/periods/${y}/${m}/close`, { reason: null });
+    const shortWhy = await ho.post(`/api/books/periods/${y}/${m}/close`, { reason: 'ok' });
+    const stillOpen = sql(`SELECT count(*) FROM gl_period WHERE period_start = '${target}-01' AND closed_at IS NOT NULL`) === '0';
+    check(`item 8: ${target} has a control that differs -- the accountant cannot close it, head office only with a written reason`,
+      byAcc.status === 422 && byAcc.code === 'CONTROLS_DIFFER' && byHo.status === 422 && byHo.code === 'CLOSE_REASON_REQUIRED'
+        && shortWhy.code === 'CLOSE_REASON_REQUIRED' && stillOpen,
+      `acc ${byAcc.status} ${byAcc.code}; ho ${byHo.status} ${byHo.code}; "ok" ${shortWhy.code}; still open ${stillOpen}`);
+  }
+}
 
 fs.mkdirSync('out', { recursive: true });
 fs.writeFileSync('out/FLOW.json', JSON.stringify(results, null, 2));

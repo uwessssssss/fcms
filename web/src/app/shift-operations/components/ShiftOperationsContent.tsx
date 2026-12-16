@@ -92,6 +92,12 @@ export default function ShiftOperationsContent() {
   const [closed, setClosed] = useState<ShiftSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // A part of the screen that did not load. Each used to fail silently: the
+  // tank figures the opening dips are checked against, and the saved rosters,
+  // which then looked like none had been saved (audit 16 Dec 2026, item 12).
+  const [partErrors, setPartErrors] = useState<string[]>([]);
+  const partFailed = useCallback((what: string) => (e: unknown) =>
+    setPartErrors((p) => [...p, `${what} (${e instanceof Error ? e.message : 'no reply from the server'}). Reload the page to try again.`]), []);
   const [busy, setBusy] = useState(false);
 
   // ---- opening ----
@@ -108,8 +114,8 @@ export default function ShiftOperationsContent() {
   useEffect(() => {
     api.get<TankInventoryRow[]>('/api/v1/inventory/tanks')
       .then((rows) => setTankInfo(Object.fromEntries(rows.map((r) => [r.id, r]))))
-      .catch(() => undefined);
-  }, []);
+      .catch(partFailed('Tank capacities did not load, so dips are not checked against them'));
+  }, [partFailed]);
   const [roster, setRoster] = useState<Record<string, { attendantId: string; totalizer: string; elec?: string; reason?: string }>>({});
   // Saved rosters: the usual nozzle-to-attendant pattern, applied in one go
   // instead of eight selections at six in the morning. Applying one fills the
@@ -117,8 +123,8 @@ export default function ShiftOperationsContent() {
   const [templates, setTemplates] = useState<RosterTemplateView[]>([]);
   const [templateName, setTemplateName] = useState('');
   useEffect(() => {
-    void api.get<RosterTemplateView[]>('/api/rosters').then(setTemplates).catch(() => undefined);
-  }, []);
+    void api.get<RosterTemplateView[]>('/api/rosters').then(setTemplates).catch(partFailed('Saved rosters did not load'));
+  }, [partFailed]);
 
   // ---- during the shift ----
   const [dip, setDip] = useState({ tankId: '', litres: '', water: '' });
@@ -417,6 +423,9 @@ export default function ShiftOperationsContent() {
             : companyWide ? 'Head office' : 'No shift is open. Everything below waits on one.'}
         </p>
       </div>
+      {partErrors.map((m) => (
+        <p key={m} className="text-xs" style={{ color: 'var(--danger)' }} data-part-error="">{m}</p>
+      ))}
 
       {/* Head office runs no shifts: it has no tanks or pumps (240). The form
           below only ever said "this site has no tanks". */}
@@ -1019,7 +1028,9 @@ export default function ShiftOperationsContent() {
                   </span>
                 </div>
                 <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{x.detail}</p>
-{can('exception.resolve') ? (
+{can('exception.resolve') && x.cannotResolve ? (
+                  <p className="text-xs" style={{ color: 'var(--muted-foreground)' }} data-cannot-resolve>{x.cannotResolve}</p>
+                ) : can('exception.resolve') ? (
                   <form className="flex gap-2" onSubmit={(e) => {
                     e.preventDefault();
                     const input = e.currentTarget.querySelector('input[name="resolution"]') as HTMLInputElement | null;

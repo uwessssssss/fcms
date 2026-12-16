@@ -29,6 +29,8 @@ global.fetch = async (url, init) => {
     return new Response(JSON.stringify(r.reply), { status: 200 });          // replay
   }
   if (outcome === 'bad-password') return new Response(JSON.stringify({ code: 'INVALID_CREDENTIALS', message: 'That employee number or password is not right.' }), { status: 401 });
+  if (outcome === 'temp-password') return new Response(JSON.stringify({ code: 'PASSWORD_CHANGE_REQUIRED', message: 'x' }), { status: 403 });
+  if (outcome === 'headers') return new Response(JSON.stringify(init.headers), { status: 200 });
   if (outcome === 'expired') return new Response(JSON.stringify({ code: 'UNAUTHENTICATED', message: 'x' }), { status: 401 });
   if (typeof outcome === 'number') return new Response(JSON.stringify({ code: 'E', message: 'refused' }), { status: outcome });
   sales.push(JSON.parse(body || '{}'));
@@ -130,6 +132,21 @@ const attempt = async (fn) => { try { return { ok: await fn() }; } catch (e) { r
   script = ['expired'];
   const ex = await api.get('/api/anything').catch((err) => ({ err }));
   check('a real 401 still ends the session', ex.err?.code === 'SESSION_ENDED' && isSignedIn() === false, `(code ${ex.err?.code})`);
+
+  // 1120: a poll is marked so the server does not count it as use; a
+  // temporary password sends the person to change it, and keeps the session.
+  script = ['headers'];
+  const bg = await api.get('/api/v1/dashboard/alerts', { background: true });
+  script = ['headers'];
+  const fg = await api.get('/api/v1/dashboard/alerts');
+  check('the bell\'s poll is marked as background; a person\'s request is not',
+    bg['X-FCMS-Background'] === '1' && fg['X-FCMS-Background'] === undefined);
+  setSignedIn(true);
+  let went = null; global.location = { pathname: '/', assign: (u) => { went = u; } };
+  script = ['temp-password'];
+  const tp = await api.get('/api/anything').catch((err) => ({ err }));
+  check('a temporary password goes to /change-password and keeps the session',
+    tp.err?.code === 'PASSWORD_CHANGE_REQUIRED' && went === '/change-password' && isSignedIn() === true, `(code ${tp.err?.code}, went ${went})`);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

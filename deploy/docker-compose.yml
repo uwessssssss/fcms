@@ -64,6 +64,8 @@ services:
       # the sign-in limit is then per visitor, not one for everybody.
       Proxy__TrustForwardedFor: "true"
       Cors__Origins__0: ${PUBLIC_URL:?set PUBLIC_URL in deploy/.env}
+      # production/restore: no localhost origin is trusted (Program.cs).
+      FCMS_MODE: ${FCMS_MODE:-demo}
       TZ: Africa/Kampala
 
   web:

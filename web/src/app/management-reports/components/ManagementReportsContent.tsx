@@ -147,7 +147,8 @@ export default function ManagementReportsContent() {
     void api.get<TankInventoryRow[]>('/api/v1/inventory/tanks').then((t) => {
       setTanks(t);
       setTankId((cur) => cur || t[0]?.id || '');
-    }).catch(() => undefined);
+    // An empty picker said "no tanks" when the list had failed (audit 16 Dec 2026, item 12).
+    }).catch((e) => setLoadError(`Could not load the tank list: ${(e as ApiError).message}`));
   }, [tab, tanks.length]);
 
   useEffect(() => {
@@ -156,7 +157,7 @@ export default function ManagementReportsContent() {
       const list = ov.sites.filter((x) => x.kind !== 'DEPOT').map((x) => ({ id: x.id, name: x.name }));
       setSites(list);
       setSiteId((cur) => cur || list[0]?.id || '');
-    }).catch(() => undefined);
+    }).catch((e) => setLoadError(`Could not load the station list: ${(e as ApiError).message}`));
   }, [tab, sites.length]);
 
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 0 });

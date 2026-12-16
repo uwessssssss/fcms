@@ -75,18 +75,11 @@ public sealed class TankInventoryService
 
         return (await conn.QueryAsync<TankInventoryRow>(new CommandDefinition(
             """
-            WITH latest_dip AS (
-              SELECT DISTINCT ON (tank_id) tank_id, product_litres, water_litres, captured_at
-                FROM dip_reading
-               ORDER BY tank_id, captured_at DESC
-            ),
-            last_delivery AS (
-              SELECT dl.tank_id, max(d.decant_ended_at) AS at
-                FROM delivery_line dl
-                JOIN delivery d ON d.id = dl.delivery_id
-               WHERE d.decant_ended_at IS NOT NULL
-               GROUP BY dl.tank_id
-            )
+            -- Each tank's figures computed once (audit of 16 Dec 2026, item 9):
+            -- the draw rate ran five times per tank and book stock up to five,
+            -- and the latest dip was sorted out of every site's dips before
+            -- the station filter. OFFSET 0 keeps the planner from inlining a
+            -- lateral back into each place it is used.
             SELECT t.id                       AS Id,
                    si.name                    AS Site,
                    p.name                     AS Grade,
@@ -95,10 +88,9 @@ public sealed class TankInventoryService
                    t.nominal_litres           AS CapacityLitres,
                    t.safe_fill                AS SafeFill,
                    t.dead_stock               AS DeadStock,
-                   COALESCE(d.product_litres, fn_book_stock(t.id)) AS CurrentLitres,
+                   cur.litres                 AS CurrentLitres,
                    d.water_litres             AS WaterLitres,
-                   round(COALESCE(d.product_litres, fn_book_stock(t.id))
-                         / NULLIF(t.nominal_litres, 0) * 100, 1) AS FillPct,
+                   round(cur.litres / NULLIF(t.nominal_litres, 0) * 100, 1) AS FillPct,
 
                    -- One definition, shared with the dashboard and the alerts (1050):
                    -- critical at or below the tank's own reorder level.
@@ -107,14 +99,12 @@ public sealed class TankInventoryService
 
                    -- Litres an hour and a day, over the days the site traded: nozzle
                    -- sales, truck loads and transfers out (a depot has no nozzles).
-                   round(fn_tank_draw_per_day(t.id) / 24.0, 1) AS DrawRateLph,
-                   CASE WHEN fn_tank_draw_per_day(t.id) > 0
-                        THEN round(GREATEST(0, COALESCE(d.product_litres, fn_book_stock(t.id)) - t.dead_stock)
-                                   / (fn_tank_draw_per_day(t.id) / 24.0), 1)
+                   round(dr.per_day / 24.0, 1) AS DrawRateLph,
+                   CASE WHEN dr.per_day > 0
+                        THEN round(GREATEST(0, cur.litres - t.dead_stock) / (dr.per_day / 24.0), 1)
                    END                        AS HoursToEmpty,
-                   CASE WHEN fn_tank_draw_per_day(t.id) > 0
-                        THEN round(GREATEST(0, COALESCE(d.product_litres, fn_book_stock(t.id)) - t.dead_stock)
-                                   / fn_tank_draw_per_day(t.id), 1)
+                   CASE WHEN dr.per_day > 0
+                        THEN round(GREATEST(0, cur.litres - t.dead_stock) / dr.per_day, 1)
                    END                        AS DaysOfCover,
 
                    ld.at                      AS LastDelivery,
@@ -122,8 +112,23 @@ public sealed class TankInventoryService
               FROM tank t
               JOIN site si    ON si.id = t.site_id
               JOIN product p  ON p.id = t.product_id
-              LEFT JOIN latest_dip d    ON d.tank_id = t.id
-              LEFT JOIN last_delivery ld ON ld.tank_id = t.id
+              LEFT JOIN LATERAL (
+                SELECT product_litres, water_litres, captured_at
+                  FROM dip_reading WHERE tank_id = t.id
+                 ORDER BY captured_at DESC LIMIT 1
+              ) d ON TRUE
+              CROSS JOIN LATERAL (
+                SELECT COALESCE(d.product_litres, fn_book_stock(t.id)) AS litres OFFSET 0
+              ) cur
+              CROSS JOIN LATERAL (
+                SELECT fn_tank_draw_per_day(t.id) AS per_day OFFSET 0
+              ) dr
+              LEFT JOIN LATERAL (
+                SELECT max(dv.decant_ended_at) AS at
+                  FROM delivery_line dl
+                  JOIN delivery dv ON dv.id = dl.delivery_id
+                 WHERE dl.tank_id = t.id AND dv.decant_ended_at IS NOT NULL
+              ) ld ON TRUE
              WHERE t.is_active
                -- A station's own tanks; head office every site's. Station staff
                -- were sent every station's stock and screens filtered it after.

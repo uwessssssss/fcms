@@ -443,19 +443,20 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
         if (configured.Contains(origin, StringComparer.OrdinalIgnoreCase))
             return true;
 
-        // Any localhost origin is accepted, in EVERY environment, and that is
-        // deliberate rather than lax.
+        // Any localhost origin is accepted on a demo or development run, so
+        // Next starting on 3001 (3000 taken) does not fail with a network
+        // error that names nothing.
         //
-        // An origin of "localhost" can only come from a browser running on this
-        // same machine -- another computer cannot make its browser claim it.
-        // So this widens nothing an attacker can reach; it only stops the case
-        // where Next starts on 3001 because 3000 was taken and every request
-        // then fails with a network error that names nothing.
-        //
-        // This was gated on IsDevelopment() first, which was worse than
-        // useless: the API runs as Production unless ASPNETCORE_ENVIRONMENT is
-        // set, so the gate would have been shut on exactly the machine that
-        // needed it open.
+        // Never on a live server (audit of 16 Dec 2026, item 16): "localhost"
+        // is the VISITOR's machine, not this one. With credentials allowed,
+        // any page served on a manager's own laptop -- a dev server, a bad
+        // package -- could call the API with their cookie and read the reply.
+        // Gated on FCMS_MODE, not IsDevelopment(): the API runs as Production
+        // unless ASPNETCORE_ENVIRONMENT is set, so that gate would also shut
+        // on a developer's machine. deploy/docker-compose.yml passes FCMS_MODE.
+        var mode = Environment.GetEnvironmentVariable("FCMS_MODE");
+        if (mode is "production" or "restore")
+            return false;
         return Uri.TryCreate(origin, UriKind.Absolute, out var u)
                && (u.Host is "localhost" or "127.0.0.1" or "[::1]");
     })
@@ -632,34 +633,38 @@ await using (var probe = app.Services.GetRequiredService<NpgsqlDataSource>()
 }
 
 app.MapHealthChecks("/health").AllowAnonymous();
-app.MapAuth();
-app.MapShifts();
-app.MapShiftActivity();
-app.MapCashDrops();
-app.MapCustomerPrices();
-app.MapBooks();
-app.MapMoneyAccounts();
-app.MapCredit();
-app.MapForecourt();
-app.MapDeliveries();
-app.MapDryStock();
-app.MapSetup();
-app.MapOperations();
-app.MapReports();
-app.MapStockLoss();
-app.MapAdmin();
-app.MapAccounts();
-app.MapOpeningBalances();
-Fcms.Api.Features.Group.GroupEndpoints.MapGroupView(app);
-app.MapDepot();
-app.MapDirectors();
-app.MapStatements();
-app.MapDashboard();
-app.MapTankInventory();
-app.MapAnalytics();
-app.MapOrganisation();
-app.MapCatalogue();
-app.MapShiftClosure();
+// Every feature maps into one group, so one filter covers them all: a body
+// missing a field its record requires is a 400 naming it, not a 500 from a
+// null deep in a service (RequiredFields; audit of 16 Dec 2026, item 10).
+var api = app.MapGroup("").AddEndpointFilterFactory(Fcms.Api.Infrastructure.RequiredFields.Factory);
+api.MapAuth();
+api.MapShifts();
+api.MapShiftActivity();
+api.MapCashDrops();
+api.MapCustomerPrices();
+api.MapBooks();
+api.MapMoneyAccounts();
+api.MapCredit();
+api.MapForecourt();
+api.MapDeliveries();
+api.MapDryStock();
+api.MapSetup();
+api.MapOperations();
+api.MapReports();
+api.MapStockLoss();
+api.MapAdmin();
+api.MapAccounts();
+api.MapOpeningBalances();
+Fcms.Api.Features.Group.GroupEndpoints.MapGroupView(api);
+api.MapDepot();
+api.MapDirectors();
+api.MapStatements();
+api.MapDashboard();
+api.MapTankInventory();
+api.MapAnalytics();
+api.MapOrganisation();
+api.MapCatalogue();
+api.MapShiftClosure();
 
 app.Run();
 

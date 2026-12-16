@@ -148,29 +148,52 @@ function Reconciliations({ openAccount }: { openAccount: OpenAccount }) {
 
 // Closing a month: nothing more posts into it. It does not reopen, and the
 // database refuses it while any shift of that month is still open.
+// (1140) If a control differs at the month's end the server refuses it,
+// unless head office gives a written reason -- kept with the month. That was a
+// browser "are you sure?" before (audit of 16 Dec 2026, item 8).
 function Closing({ differ }: { differ: number }) {
   const { showToast } = useToast();
   const { user } = useAuth();
   const [month, setMonth] = useState(today().slice(0, 7));
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState<string | null>(null);   // the server's reason for wanting one
+  const [reason, setReason] = useState('');
   const closeMonth = async () => {
-    if (differ && !window.confirm(`${differ} control(s) differ. Close ${month} anyway? It cannot be reopened.`)) return;
+    if (!window.confirm(`Close ${month}? A closed month does not reopen.`)) return;
     setBusy(true);
     try {
       const [y, m] = month.split('-').map(Number);
-      await api.post(`/api/books/periods/${y}/${m}/close`, {}, { submission: `close-month:${month}` });
+      await api.post(`/api/books/periods/${y}/${m}/close`, { reason: asked ? reason.trim() : null }, { submission: `close-month:${month}` });
       showToast(`${month} closed: anything later dated in it posts to the next open month`, 'success');
-    } catch (e) { showToast((e as ApiError).message, 'error'); }
+      setAsked(null); setReason('');
+    } catch (e) {
+      const err = e as ApiError;
+      if (err.code === 'CLOSE_REASON_REQUIRED') setAsked(err.message);
+      else showToast(err.message, 'error');
+    }
     finally { setBusy(false); }
   };
   // The server lets only these two close a month; an auditor reads the books.
   if (user?.role !== 'accountant' && user?.role !== 'head-office') return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs rounded-lg border p-2" style={card}>
-      <span style={muted}>Accountant or head office:</span>
-      <input aria-label="Month" type="month" className="input-field text-xs" value={month} onChange={(e) => setMonth(e.target.value)} />
-      <button disabled={busy} className="px-2 py-1 rounded-md font-semibold" style={{ background: 'var(--muted)' }} onClick={() => void closeMonth()}>Close month</button>
-      <span style={muted}>A closed month does not reopen.</span>
+    <div className="text-xs rounded-lg border p-2 space-y-2" style={card}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span style={muted}>Accountant or head office:</span>
+        <input aria-label="Month" type="month" className="input-field text-xs" value={month}
+               onChange={(e) => { setMonth(e.target.value); setAsked(null); setReason(''); }} />
+        <button disabled={busy || (!!asked && reason.trim().length < 15)} className="px-2 py-1 rounded-md font-semibold" style={{ background: 'var(--muted)' }}
+                onClick={() => void closeMonth()} data-close-month="">
+          {asked ? 'Close with this reason' : 'Close month'}
+        </button>
+        <span style={muted}>A closed month does not reopen.{differ ? ` ${differ} control(s) differ on the date shown above.` : ''}</span>
+      </div>
+      {asked && (
+        <div className="space-y-1" data-close-reason="">
+          <p style={{ color: 'var(--danger)' }}>{asked}</p>
+          <textarea aria-label="Why the month closes anyway" className="input-field w-full text-xs" rows={2} value={reason}
+                    placeholder="What differs, why, and when it will be put right" onChange={(e) => setReason(e.target.value)} />
+        </div>
+      )}
     </div>
   );
 }

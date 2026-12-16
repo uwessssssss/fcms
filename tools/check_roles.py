@@ -73,7 +73,7 @@ for f, src in CS.items():
             [re.findall(r'"([a-z_.]+)"', x) for x in re.findall(r"RequireAny\(([^)]*)\)", b)]
             # RequireSiteView: report.view for any station, shift.open for one's own.
             + ([["report.view", "shift.open"]] if "RequireSiteView(" in b else []),
-            re.findall(r'Can\("([a-z_.]+)"\)', b),
+            re.findall(r'!_user\.Can\("([a-z_.]+)"\)', b),   # a gate is a negated Can and a throw; a bare Can only shapes the reply
         )
 
 routes = {}

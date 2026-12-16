@@ -204,6 +204,11 @@ public sealed class AdminService
                                                           CancellationToken ct)
     {
         RequireAny("staff.manage", "shift.open", "report.view");
+        // A supervisor sees the people of their own site -- the attendants
+        // they assign, the colleague who witnesses a count -- not the whole
+        // company's staff list, phones and sign-in state (audit of 16 Dec
+        // 2026, item 15). Staff managers and the office see everyone.
+        var wholeCompany = _user.Can("staff.manage") || _user.Can("report.view");
         var conn = await _uow.ConnectionAsync(ct);
         return (await conn.QueryAsync<StaffRow>(new CommandDefinition(
             """
@@ -221,9 +226,10 @@ public sealed class AdminService
                  WHERE staff_id = s.id AND revoked_at IS NULL AND expires_at > now()
               ) sess ON TRUE
              WHERE (@includeInactive = true OR s.is_active)
+               AND (@wholeCompany OR s.site_id = @mySite)
              ORDER BY s.is_active DESC, s.role, s.full_name
             """,
-            new { includeInactive },
+            new { includeInactive, wholeCompany, mySite = _user.HomeSiteId },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
@@ -278,7 +284,9 @@ public sealed class AdminService
                         + "their access before changing the role to attendant.");
             }
 
-            await conn.ExecuteAsync(new CommandDefinition(
+            // (1110) The database holds number, name and phone to the
+            // appointment rule too: a manager cannot renumber the other one.
+            var changed = await conn.ExecuteAsync(new CommandDefinition(
                 """
                 UPDATE staff
                    SET employee_no = @employeeNo, full_name = @fullName,
@@ -291,6 +299,8 @@ public sealed class AdminService
                     role = req.Role.ToUpperInvariant(), phone = req.Phone, hiredOn = req.HiredOn
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            if (changed == 0)
+                throw new DomainException("NOT_FOUND", "No such person on the staff list.", 404);
             return id.Value;
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
@@ -346,6 +356,7 @@ public sealed class AdminService
     {
         Require("staff.manage");
         var conn = await _uow.ConnectionAsync(ct);
+        await RequireStaffAsync(conn, id, ct);
         await conn.ExecuteAsync(new CommandDefinition(
             """
             UPDATE staff_session SET revoked_at = now(), revoked_by = @actor,
@@ -379,11 +390,27 @@ public sealed class AdminService
     {
         Require("staff.manage");
         var conn = await _uow.ConnectionAsync(ct);
+        await RequireStaffAsync(conn, id, ct);
         await conn.ExecuteAsync(new CommandDefinition(
             "UPDATE staff_credential SET failed_logins = 0, locked_until = NULL " +
             " WHERE staff_id = @id",
             new { id },
             transaction: _uow.Transaction, cancellationToken: ct));
+    }
+
+    /// <summary>
+    /// 404 for someone not on this company's staff list. revoke-access and
+    /// unlock answered "done" for any id at all (audit of 16 Dec 2026, item
+    /// 11). Someone who simply has no sign-in -- an attendant -- is not
+    /// missing: for them both are correctly nothing to do.
+    /// </summary>
+    private async Task RequireStaffAsync(NpgsqlConnection conn, Guid id, CancellationToken ct)
+    {
+        var exists = await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "SELECT EXISTS (SELECT 1 FROM staff WHERE id = @id)", new { id },
+            transaction: _uow.Transaction, cancellationToken: ct));
+        if (!exists)
+            throw new DomainException("NOT_FOUND", "No such person on the staff list.", 404);
     }
 
     // === EQUIPMENT ===========================================================

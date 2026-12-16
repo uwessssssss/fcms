@@ -15,7 +15,7 @@ export function useOpenAlerts(): number | null {
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      api.get<unknown[]>('/api/v1/dashboard/alerts')
+      api.get<unknown[]>('/api/v1/dashboard/alerts', { background: true })
         .then((rows) => { if (!cancelled) setN(rows.length); })
         .catch(() => { if (!cancelled) setN(null); });
     void load();

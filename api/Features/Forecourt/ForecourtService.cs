@@ -47,6 +47,12 @@ public sealed class ExceptionView
     public string? ResolvedByName { get; set; }
     public DateTime? ResolvedAt { get; set; }
     public string? Resolution { get; set; }
+    /// <summary>
+    /// (1100) Why the person asking may not clear it -- a flag on a shift they
+    /// opened or closed, or a CRITICAL flag for a role below manager -- or null
+    /// when they may. The database's own rule (fn_flag_resolve_refusal).
+    /// </summary>
+    public string? CannotResolve { get; set; }
 }
 
 public record ResolveException(string Resolution);
@@ -421,7 +427,10 @@ public sealed class ForecourtService
             SELECT e.id, e.entity, e.entity_id AS EntityId, e.code,
                    e.level::text AS Level, e.detail::text AS Detail,
                    e.raised_at AS RaisedAt, r.full_name AS ResolvedByName,
-                   e.resolved_at AS ResolvedAt, e.resolution
+                   e.resolved_at AS ResolvedAt, e.resolution,
+                   CASE WHEN e.resolved_at IS NULL
+                        THEN regexp_replace(fn_flag_resolve_refusal(e.id, @actor), '^[A-Z_]+: ', '')
+                   END AS CannotResolve
               FROM exception_flag e
               LEFT JOIN staff r ON r.id = e.resolved_by
              WHERE (@shift::uuid IS NULL OR e.shift_id = @shift)
@@ -429,7 +438,7 @@ public sealed class ForecourtService
              ORDER BY e.level DESC, e.raised_at DESC
              LIMIT 200
             """,
-            new { shift = shiftId, openOnly },
+            new { shift = shiftId, openOnly, actor = _user.StaffId },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 

@@ -174,6 +174,9 @@ public static class PostgresErrors
 
         // The group view (1090): who may read it, and a company in no group.
         "GROUP_NOT_ALLOWED" => 403,
+        // Who may clear a flag (1100).
+        "FLAG_OWN_ENTRY" => 403,
+        "FLAG_CRITICAL_ROLE" => 403,
         "NOT_IN_A_GROUP" => 404,
 
         // Everything else is a refusal to accept bad data.
