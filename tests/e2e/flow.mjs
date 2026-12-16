@@ -158,8 +158,14 @@ check('each shortage carries its reason',
   const dipNow = (t) => Number(sql(`SELECT round(product_litres, 1) FROM dip_reading WHERE tank_id = '${t}'
                                     AND context = 'SHIFT_CLOSE' ORDER BY captured_at DESC, id DESC LIMIT 1`));
   const g2 = Object.fromEntries(tanks.map((t) => [t, dipNow(t)]));
+  // A label not yet run today: one of each runs per business day, and the
+  // suites before this one may have used any of them (CI, 16 Dec 2026).
+  const freeLabel = sql(`SELECT l FROM unnest(ARRAY['DAY','MID','NIGHT']) AS l
+                          WHERE NOT EXISTS (SELECT 1 FROM shift WHERE site_id = '${site}'
+                                             AND business_date = '${today}' AND label = l)
+                          LIMIT 1`);
   const o2 = await sup.post('/api/shifts/open', {
-    label: 'NIGHT', businessDate: today,
+    label: freeLabel || 'NIGHT', businessDate: today,
     openingDips: tanks.map((t) => ({ tankId: t, productLitres: g2[t], waterLitres: 0 })),
     roster: [
       { nozzleId: nzA, attendantId: att1, volumeTotalizer: null, electronicTotalizer: null, photoUrl: null },

@@ -137,9 +137,11 @@ try {
     inStock === 4970 && owed === 120000, `${inStock} L into stock, transporter owes ${owed}`);
   await page.goto(BASE + '/inventory/deliveries?tab=trucks', { waitUntil: 'domcontentloaded' }); await settle();
   await page.getByRole('button', { name: 'Truck statement' }).click().catch(() => undefined);
-  await page.waitForTimeout(500);
+  // The statement loads from the server: wait for the truck, not a fixed
+  // 500 ms, which a slow runner missed (CI, 16 Dec 2026).
   const stmt = page.locator('[data-truck="UBK777E"]');
-  const stmtText = (await stmt.count()) ? await stmt.innerText() : '';
+  await stmt.first().waitFor({ timeout: 10000 }).catch(() => undefined);
+  const stmtText = (await stmt.count()) ? await stmt.first().innerText() : '';
   check('the truck statement shows the truck, its loss and what is owed', /30/.test(stmtText) && /120,000/.test(stmtText),
     stmtText.replace(/\s+/g, ' ').slice(0, 160));
   await shot('3d-truck-statement');
