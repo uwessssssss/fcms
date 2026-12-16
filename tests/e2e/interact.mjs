@@ -996,8 +996,14 @@ try {
     const switchRes = await switched;
     // THIS company's card, marked switched off: any card's marker proved
     // nothing, and the count hid which half failed (CI, 16 Dec 2026).
-    const offCard = admin2.page.locator(`[data-sign-in-code="${code}"]`).locator('xpath=ancestor::div[.//*[@data-switched-off]][1]');
-    await offCard.waitFor({ timeout: 15000 }).catch(() => undefined);
+    // Read back from a fresh load: the card as saved, found with Playwright's
+    // own has/filter (an XPath ancestor lookup missed it while the screen
+    // showed it -- audit-shots, 16 Dec 2026).
+    await go(admin2.page, '/companies');
+    // The block whose own child is THIS sign-in code: a wrapper around every
+    // card would hold another company's marker too.
+    const offCard = admin2.page.locator(`div:has(> [data-sign-in-code="${code}"])`).locator('[data-switched-off]');
+    await offCard.first().waitFor({ timeout: 15000 }).catch(() => undefined);
     const offShown = await offCard.count();
     const switchStatus = switchRes ? switchRes.status() : 'no response seen';
     const supAfter = await fetch(API + '/api/auth/me', { headers: { Authorization: 'Bearer ' + supJ.token, 'X-Forwarded-For': '10.70.0.22' } });
