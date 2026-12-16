@@ -90,8 +90,18 @@ public sealed class PumpEditRow
     public string? SerialNo { get; set; }
 }
 
+/// <summary>ConfirmNozzleCount: a pump with other than 1, 2 or 4 nozzles is refused
+/// (NOZZLE_COUNT_UNUSUAL) until the person confirms; a 4-nozzle pump passes
+/// through 3 while it is set up, so it is asked, not forbidden.</summary>
 public record UpsertNozzle(string Code, Guid PumpId, Guid TankId,
-    int IntegerDigits, decimal MaxFlowLpm);
+    int IntegerDigits, decimal MaxFlowLpm, bool ConfirmNozzleCount = false);
+
+/// <summary>A pump's code and how many active nozzles it would have.</summary>
+public sealed class PumpNozzleCount
+{
+    public string Code { get; set; } = "";
+    public int After { get; set; }
+}
 
 /// <summary>Materialised by Dapper, then converted to <see cref="UpsertNozzle"/>: Dapper
 /// builds positional records through their constructor, which has failed before.</summary>
@@ -622,6 +632,31 @@ public sealed class AdminService
         var conn = await _uow.ConnectionAsync(ct);
         try
         {
+            // A pump has 1, 2 or 4 nozzles. Anything else is usually a nozzle
+            // put on the wrong pump, so it is asked about, not forbidden: a
+            // 4-nozzle pump has 3 while it is being set up.
+            var moving = id is null || await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT pump_id IS DISTINCT FROM @pump FROM nozzle WHERE id = @id",
+                new { pump = r.PumpId, id }, transaction: _uow.Transaction, cancellationToken: ct));
+            if (moving && !r.ConfirmNozzleCount)
+            {
+                var pump = await conn.QuerySingleAsync<PumpNozzleCount>(new CommandDefinition(
+                    """
+                    SELECT p.code AS Code,
+                           (SELECT count(*)::int FROM nozzle n
+                             WHERE n.pump_id = p.id AND n.is_active
+                               AND n.id IS DISTINCT FROM @id) + 1 AS After
+                      FROM pump p WHERE p.id = @pump
+                    """,
+                    new { pump = r.PumpId, id },
+                    transaction: _uow.Transaction, cancellationToken: ct));
+                if (pump.After is not (1 or 2 or 4))
+                    throw new DomainException("NOZZLE_COUNT_UNUSUAL",
+                        $"Pump {pump.Code} would have {pump.After} nozzles. Most pumps have 1, 2 or 4. "
+                        + (pump.After == 3 ? "If you are setting up a 4-nozzle pump, confirm and add the fourth next. " : "")
+                        + "Are you sure this nozzle belongs on this pump?", 409);
+            }
+
             if (id is null)
                 return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
                     """

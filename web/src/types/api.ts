@@ -1150,6 +1150,8 @@ export interface UpsertNozzle {
   tankId: string;
   integerDigits: number;
   maxFlowLpm: number;
+  /** Set after the person confirms a pump with other than 1, 2 or 4 nozzles. */
+  confirmNozzleCount?: boolean;
 }
 
 // --- cash position, shift detail, rosters ----------------------------------------

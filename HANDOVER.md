@@ -81,9 +81,11 @@ closed, unless a reason is given (a meter replaced); with one, a CRITICAL flag
 goes to the manager, and the shift-math audit's M4 accepts it only so
 (`db/test/opening_continuity.sql`). 1080 names nozzles by code in meter
 errors. Attendant shorts, Deliveries and Payments now say when their data
-failed to load, instead of "none". Open from the audit: lint is not in CI
-(6,322 errors, nearly all formatting), and a pump's number of nozzles is not
-limited.
+failed to load, instead of "none". A pump with other than 1, 2 or 4 nozzles is asked about,
+not forbidden (a 4-nozzle pump has 3 while it is set up): the server refuses
+with NOZZLE_COUNT_UNUSUAL until the request confirms, and Pump setup asks "Are
+you sure?" in the nozzle form. Open from the audit: lint is not in CI (6,322
+errors, nearly all formatting).
 
 **Each tank has its own reorder level** (1050), set by head office on the
 tank form (Pump setup, or Administration for a depot), 3,000 L until set. At or

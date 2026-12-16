@@ -169,6 +169,8 @@ export default function PumpSetupContent() {
 
   // Nozzle modal state
   const [showNozzleModal, setShowNozzleModal] = useState(false);
+  // The server's question when a pump would have other than 1, 2 or 4 nozzles.
+  const [countAsk, setCountAsk] = useState<string | null>(null);
   const [editNozzleId, setEditNozzleId] = useState<string | null>(null);
   const [nozzleTargetPumpId, setNozzleTargetPumpId] = useState<string>('');
   const [nozzleForm, setNozzleForm] = useState({ nozzleNo: 1, grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', tankId: '' });
@@ -251,16 +253,19 @@ export default function PumpSetupContent() {
     setNozzleTargetPumpId(pumpId);
     setEditNozzleId(null);
     setNozzleForm({ nozzleNo: (pump?.nozzles.length ?? 0) + 1, grade: 'AGO (Diesel)', gradeColor: 'var(--warning)', tankId: tanks[0]?.id ?? '' });
+    setCountAsk(null);
     setShowNozzleModal(true);
   };
   const openEditNozzle = (pumpId: string, nozzle: Nozzle) => {
     setNozzleTargetPumpId(pumpId);
     setEditNozzleId(nozzle.id);
     setNozzleForm({ nozzleNo: nozzle.nozzleNo, grade: nozzle.grade, gradeColor: nozzle.gradeColor, tankId: nozzle.tankId });
+    setCountAsk(null);
     setShowNozzleModal(true);
   };
-  const saveNozzle = async () => {
+  const saveNozzle = async (confirmCount = false) => {
       clearProblem('p0');
+      setCountAsk(null);
     if (editNozzleId) {
       // EDIT: load the whole record, change what this form shows, send the
       // rest back untouched. If the change touches wiring that is frozen on
@@ -299,7 +304,9 @@ export default function PumpSetupContent() {
         // and a genuine rollover reads as a meter running backwards.
         integerDigits: 6,
         maxFlowLpm: 50,
-      }, { idempotencyKey: `nozzle-${nozzleTargetPumpId}-${nozzleForm.nozzleNo}` });
+        confirmNozzleCount: confirmCount,
+        // A new key once confirmed: the same key would replay the refusal.
+      }, { idempotencyKey: `nozzle-${nozzleTargetPumpId}-${nozzleForm.nozzleNo}${confirmCount ? '-confirmed' : ''}` });
       const [eqRows, tankRows] = await Promise.all([
         api.get<EquipmentRow[]>('/api/admin/equipment'),
         api.get<TankInventoryRow[]>('/api/v1/inventory/tanks'),
@@ -309,6 +316,7 @@ export default function PumpSetupContent() {
       setShowNozzleModal(false);
       showToast('Nozzle added', 'success');
     } catch (e) {
+      if ((e as ApiError).code === 'NOZZLE_COUNT_UNUSUAL') { setCountAsk((e as ApiError).message); return; }
       showToast((e as ApiError).message, 'error');
     }
   };
@@ -623,10 +631,21 @@ export default function PumpSetupContent() {
                 </select>
               </div>
             </div>
+            {countAsk && (
+              <div className="rounded-xl border p-3 mb-3 text-sm" role="alertdialog" aria-live="assertive" data-nozzle-count-ask
+                   style={{ borderColor: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 8%, transparent)' }}>
+                <p className="font-semibold text-foreground">Are you sure?</p>
+                <p className="mt-1 text-foreground">{countAsk}</p>
+                <div className="flex gap-2 mt-3">
+                  <button type="button" className="btn-secondary text-xs" onClick={() => setCountAsk(null)}>Cancel</button>
+                  <button type="button" className="btn-primary text-xs" data-nozzle-count-confirm onClick={() => saveNozzle(true)}>Yes, add it</button>
+                </div>
+              </div>
+            )}
             <div className="flex gap-3 mt-6">
               <button onClick={() => setShowNozzleModal(false)} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'rgb(var(--overlay-rgb) / 0.05)', color: 'var(--muted-foreground)' }}>Cancel</button>
               <FormProblem msg={problems.p0} />
-              <button onClick={saveNozzle} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-primary">Save</button>
+              <button onClick={() => saveNozzle()} className="flex-1 py-2.5 rounded-xl text-sm font-semibold btn-primary">Save</button>
             </div>
           </div>
         </div>

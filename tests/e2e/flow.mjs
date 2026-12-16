@@ -222,6 +222,37 @@ check('each shortage carries its reason',
   }
 }
 
+// ---- a pump's nozzle count: 1, 2 or 4, anything else asked -------------------
+// Most pumps have 1, 2 or 4 nozzles; another count is usually a nozzle put on
+// the wrong pump. The server asks (NOZZLE_COUNT_UNUSUAL) until confirmed: a
+// 4-nozzle pump has 3 while it is set up, so it cannot be forbidden.
+{
+  const ho = await signIn('HO01');
+  const nz = Date.now() % 100000;   // its own: n is declared further down
+  const at = { 'X-Site-Id': site };
+  const tank = sql(`SELECT id FROM tank WHERE site_id = '${site}' AND is_active ORDER BY code LIMIT 1`);
+  const pr = await ho.post('/api/admin/pumps', { code: `PX${nz}`, make: null, serialNo: null }, at);
+  check('nozzle count: head office adds a pump', pr.status === 200, `${pr.status} ${pr.data?.message ?? ''}`);
+  const pump = pr.data?.pumpId;
+  const add = (no, confirm) => ho.post('/api/admin/nozzles',
+    { code: `PX${nz}-N${no}${confirm ? 'C' : ''}`, pumpId: pump, tankId: tank, integerDigits: 6, maxFlowLpm: 50, confirmNozzleCount: confirm }, at);
+  const n1 = await add(1, false), n2 = await add(2, false);
+  check('nozzle count: a first and second nozzle go on without a question', n1.status === 200 && n2.status === 200, `${n1.status} ${n2.status}`);
+  const n3 = await add(3, false);
+  check('nozzle count: a third is asked about, and nothing is added', n3.status === 409 && n3.code === 'NOZZLE_COUNT_UNUSUAL'
+    && /Are you sure/.test(n3.data?.message ?? '') && sql(`SELECT count(*) FROM nozzle WHERE pump_id = '${pump}'`) === '2',
+    `${n3.status} ${n3.code} ${n3.data?.message ?? ''}`);
+  const n3c = await add(3, true);
+  const n4 = await add(4, false);
+  check('nozzle count: confirmed, the third goes on; the fourth needs no question', n3c.status === 200 && n4.status === 200
+    && sql(`SELECT count(*) FROM nozzle WHERE pump_id = '${pump}' AND is_active`) === '4', `${n3c.status} ${n4.status}`);
+  // Take the test pump out of service again: no shift ever used it.
+  for (const id of sql(`SELECT id FROM nozzle WHERE pump_id = '${pump}'`).split('\n').filter(Boolean)) {
+    await ho.post(`/api/admin/equipment/nozzle/${id}/active?active=false`, {}, at);
+  }
+  await ho.post(`/api/admin/equipment/pump/${pump}/active?active=false`, {}, at);
+}
+
 // ---- appointments: where a person is placed -----------------------------------
 const ho = await signIn('HO01'); const mgr = await signIn('MGR01'); const adm = await signIn('SYSADMIN');
 const depot = sql(`SELECT id FROM site WHERE kind = 'DEPOT' LIMIT 1`);
