@@ -195,9 +195,9 @@ export default function GroupContent() {
                       {r.company}
                       <span className="block font-normal" style={muted}>{r.country} · {r.currency}{r.isActive ? '' : ' · switched off'}</span>
                     </td>
-                    {FLOWS.map(([k, l]) => <td key={k} className="p-3 text-right font-mono-nums" data-label={l} data-value={k}>{cell(r, k)}</td>)}
-                    <td className="p-3 text-right font-mono-nums" data-label="Litres sold">{litres(r.litresSold, 0)}</td>
-                    {HELD.map(([k, l]) => <td key={k} className="p-3 text-right font-mono-nums" data-label={l} data-value={k}>{cell(r, k)}</td>)}
+                    {FLOWS.map(([k, l]) => <td key={k} className="p-3 text-right font-mono-nums whitespace-nowrap" data-label={l} data-value={k}>{cell(r, k)}</td>)}
+                    <td className="p-3 text-right font-mono-nums whitespace-nowrap" data-label="Litres sold">{litres(r.litresSold, 0)}</td>
+                    {HELD.map(([k, l]) => <td key={k} className="p-3 text-right font-mono-nums whitespace-nowrap" data-label={l} data-value={k}>{cell(r, k)}</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -210,9 +210,9 @@ export default function GroupContent() {
                         {converted.length} of {rows.length} {rows.length === 1 ? 'company' : 'companies'}{unconverted.length ? ': no rate for the rest' : ''}
                       </span>
                     </td>
-                    {FLOWS.map(([k, l]) => <td key={k} className="p-3 text-right font-mono-nums" data-label={l} data-total={k}>{moneyIn(total(k), rc)}</td>)}
-                    <td className="p-3 text-right font-mono-nums" data-label="Litres sold">{litres(rows.reduce((t, r) => t + r.litresSold, 0), 0)}</td>
-                    {HELD.map(([k, l]) => <td key={k} className="p-3 text-right font-mono-nums" data-label={l} data-total={k}>{moneyIn(total(k), rc)}</td>)}
+                    {FLOWS.map(([k, l]) => <td key={k} className="p-3 text-right font-mono-nums whitespace-nowrap" data-label={l} data-total={k}>{moneyIn(total(k), rc)}</td>)}
+                    <td className="p-3 text-right font-mono-nums whitespace-nowrap" data-label="Litres sold">{litres(rows.reduce((t, r) => t + r.litresSold, 0), 0)}</td>
+                    {HELD.map(([k, l]) => <td key={k} className="p-3 text-right font-mono-nums whitespace-nowrap" data-label={l} data-total={k}>{moneyIn(total(k), rc)}</td>)}
                   </tr>
                 </tfoot>
               )}
