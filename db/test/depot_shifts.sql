@@ -13,7 +13,7 @@ DECLARE
   c_site uuid := '0b000000-0000-4000-8000-000000000002';
   c_tank uuid := '0d000000-0000-4000-8000-00000000d001';
   c_tank2 uuid := '0d000000-0000-4000-8000-00000000d002';
-  c_mgr  uuid := '10000000-0000-4000-8000-000000000001';
+  c_mgr  uuid := '10000000-0000-4000-8000-0000000000d1';   -- (1150) the depot's own manager
   v_day uuid; v_night uuid; v_r jsonb; v_out numeric; v_cust uuid; v_prod uuid;
   v_seg int; v_lbl text; v_date date; v_view_day numeric; v_view_night numeric;
 BEGIN

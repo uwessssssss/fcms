@@ -14,7 +14,7 @@ DO $$
 DECLARE
   c_site uuid := '0b000000-0000-4000-8000-000000000002';
   c_tank uuid := '0d000000-0000-4000-8000-00000000d002';
-  c_mgr  uuid := '10000000-0000-4000-8000-000000000001';
+  c_mgr  uuid := '10000000-0000-4000-8000-0000000000d1';   -- (1150) the depot's own manager
   c_cust uuid := '12000000-0000-4000-8000-00000000d003';    -- WHL-03, no seeded loads
   v_bs uuid; v_owed numeric; v_lines int; v_last numeric;
   v_head numeric; v_age numeric; v_buck numeric; v_settle numeric; v_ar numeric;

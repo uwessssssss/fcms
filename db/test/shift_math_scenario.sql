@@ -158,13 +158,13 @@ ROLLBACK;
 -- calendar it was 40 L on 4,000 L -- outside, and the close refused it
 -- without a reason.
 BEGIN;
-SELECT set_config('app.tenant_id', :'T', true), set_config('app.staff_id', '10000000-0000-4000-8000-000000000001', true) \gset
+SELECT set_config('app.tenant_id', :'T', true), set_config('app.staff_id', '10000000-0000-4000-8000-0000000000d1', true) \gset
 DO $$
 DECLARE
   c_site uuid := '0b000000-0000-4000-8000-000000000002';
   c_tank uuid := '0d000000-0000-4000-8000-00000000d001';
   c_tank2 uuid := '0d000000-0000-4000-8000-00000000d002';
-  c_mgr  uuid := '10000000-0000-4000-8000-000000000001';
+  c_mgr  uuid := '10000000-0000-4000-8000-0000000000d1';   -- (1150) the depot's own manager
   v_day uuid; v_date date := fn_business_date('0b000000-0000-4000-8000-000000000002', now()) - 1;
 BEGIN
   v_day := fn_open_depot_day(c_site, c_mgr, jsonb_build_array(

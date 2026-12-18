@@ -838,6 +838,12 @@ export interface DeliveryView {
   receivedLitres: number | null;
   /** Received minus loaded. Negative is fuel lost between depot and tank. */
   transitVariance: number | null;
+  /** (1160) When a manager approved the received truck; null while it waits. */
+  approvedAt: string | null;
+  approvedByName: string | null;
+  approvalNote: string | null;
+  /** Who dipped it in: they cannot approve it. */
+  receivedBy: string | null;
 }
 
 export interface CategoryTotal {
@@ -1036,6 +1042,38 @@ export interface CumulativeLossRow {
   cumulativeLossValue: number;
   cumulativeSoldLitres: number;
   cumulativeLossPct: number | null;
+}
+/** (1160) One tank on one business day: dip gain or loss, trucks' gain and loss, running total. */
+export interface GainLossDayRow {
+  siteName: string;
+  tankCode: string;
+  productCode: string;
+  businessDate: string;
+  /** Positive a gain, negative a loss. */
+  dipLitres: number;
+  dipValue: number;
+  truckGainLitres: number;
+  /** Litres short on the day's trucks, as a positive figure. */
+  truckLossLitres: number;
+  truckLossValue: number;
+  trucks: number;
+  /** Dip + truck gain - truck loss. */
+  dayLitres: number;
+  /** The tank's running total from the first day shown. */
+  cumulativeLitres: number;
+}
+/** (1160) One grade in one month: what the month's stock adjustment comes to. */
+export interface GainLossMonthRow {
+  siteName: string;
+  productCode: string;
+  month: string;
+  dipLitres: number;
+  dipValue: number;
+  truckGainLitres: number;
+  truckLossLitres: number;
+  truckLossValue: number;
+  trucks: number;
+  monthLitres: number;
 }
 export interface AttendantScoreRow {
   staffId: string;
@@ -1505,6 +1543,10 @@ export interface TruckStatementRow {
   unitCost: number | null;
   /** The loss at cost: what the transporter owes. */
   lossValue: number;
+  /** (1160) The manager's approval of the truck; null while it waits. */
+  approvedAt: string | null;
+  approvedByName: string | null;
+  approvalNote: string | null;
 }
 
 /** A transporter on the company's list (GET /api/deliveries/transporters). */

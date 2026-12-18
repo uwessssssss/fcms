@@ -243,10 +243,13 @@ public sealed class ForecourtService
                    evidence, recorded_by, captured_at)
                 SELECT @tenant, t.site_id, @tank, @shift, @context::dip_context,
                        @dip, @water,
-                       fn_dip_to_litres(@tank, @dip),
-                       CASE WHEN @water > 0 THEN fn_dip_to_litres(@tank, @water) ELSE 0 END,
-                       fn_dip_to_litres(@tank, @dip)
-                         - CASE WHEN @water > 0 THEN fn_dip_to_litres(@tank, @water) ELSE 0 END,
+                       -- (1170) Litres as read off the chart, as every other dip
+                       -- (190). The litres were sent through the chart as if
+                       -- they were millimetres: 2,194 L was stored as 17,372 L.
+                       -- Millimetres go through the chart only when no litres came.
+                       COALESCE(@litres, fn_dip_to_litres(@tank, @dip)) + COALESCE(@waterLitres, CASE WHEN @water > 0 THEN fn_dip_to_litres(@tank, @water) ELSE 0 END),
+                       COALESCE(@waterLitres, CASE WHEN @water > 0 THEN fn_dip_to_litres(@tank, @water) ELSE 0 END),
+                       COALESCE(@litres, fn_dip_to_litres(@tank, @dip)),
                        @temp, @photo,
                        CASE WHEN @photo IS NULL THEN 'PENDING' ELSE 'PRESENT' END::evidence_state,
                        @actor, now()
@@ -256,8 +259,8 @@ public sealed class ForecourtService
                 new
                 {
                     tenant = _user.TenantId, tank = req.TankId, shift = shiftId,
-                    context = req.Context.ToUpperInvariant(), dip = req.ProductLitres,
-                    water = req.WaterDipMm, temp = req.TemperatureC, photo = req.PhotoUrl,
+                    context = req.Context.ToUpperInvariant(), dip = req.DipMm, litres = (decimal?)req.ProductLitres,
+                    water = req.WaterDipMm, waterLitres = req.WaterLitres, temp = req.TemperatureC, photo = req.PhotoUrl,
                     actor = _user.StaffId
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
