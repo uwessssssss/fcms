@@ -1,0 +1,252 @@
+[
+  {
+    "name": "a supervisor opens a shift",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "the opening carries both meters from the last close",
+    "ok": true,
+    "detail": "manual 237748.9 (last close 237748.9), electronic 429345.79 (last close 429345.79)"
+  },
+  {
+    "name": "the shift shows both opening meters",
+    "ok": true,
+    "detail": "237748.9 / 429345.79"
+  },
+  {
+    "name": "a handover without the electronic meter is refused",
+    "ok": true,
+    "detail": "422 ELECTRONIC_READING_REQUIRED"
+  },
+  {
+    "name": "a handover with the meters 2 L apart is refused",
+    "ok": true,
+    "detail": "422 METER_PAIR_DISAGREES"
+  },
+  {
+    "name": "a handover with the meters 0.4 L apart goes through",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "the incoming attendant opens on both handover readings",
+    "ok": true,
+    "detail": "237768.9 / 429366.19"
+  },
+  {
+    "name": "the preview runs with nobody's shortage explained",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "the preview shows each attendant short, not balanced",
+    "ok": true,
+    "detail": "Alice Nabirye: short 107800, balanced false; Moses Kato: short 107800, balanced false; Peter Ssali: short 98200, balanced false"
+  },
+  {
+    "name": "each preview statement adds up, meters to cash",
+    "ok": true,
+    "detail": "Alice Nabirye: 20 L, expects 107800; Moses Kato: 20 L, expects 107800; Peter Ssali: 20 L, expects 98200"
+  },
+  {
+    "name": "the preview left nothing behind",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "a close with shortages unexplained is refused",
+    "ok": true,
+    "detail": "422 SHORTAGE_NEEDS_REASON"
+  },
+  {
+    "name": "a close with the meters 3 L apart and no reason is refused",
+    "ok": true,
+    "detail": "422 METER_PAIR_DISAGREES"
+  },
+  {
+    "name": "with the reasons given, it closes",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "the loss screen shows this shift's litres, not months of history",
+    "ok": true,
+    "detail": "T1-PMS 0.0, T2-AGO 0.0"
+  },
+  {
+    "name": "the 3 L goes to the manager, CRITICAL, with its reason",
+    "ok": true,
+    "detail": "CRITICAL / 3.000 / Electronic head sticking, technician called"
+  },
+  {
+    "name": "each shortage carries its reason",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "price break: a second shift opens",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "price break: the change executes with the shift open",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "price break: the answer names the shift closed and the one opened",
+    "ok": true,
+    "detail": "{\"executed\":true,\"brokeShift\":true,\"closedShiftId\":\"335f316e-d389-4d8d-8394-db96caf9128c\",\"nextShiftId\":\"80660ebb-c797-4078-af1d-25006b6eeb3b\"}"
+  },
+  {
+    "name": "price break: the old shift closed for the price change, at the old price",
+    "ok": true,
+    "detail": "DECLARED PRICE_CHANGE"
+  },
+  {
+    "name": "price break: the new shift is open at the new price",
+    "ok": true,
+    "detail": "5450.0000 vs 5450"
+  },
+  {
+    "name": "price break: each nozzle opens where it closed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "price break: the change is executed, naming both shifts",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "price break: the reopened shift closes in turn",
+    "ok": true,
+    "detail": "200  "
+  },
+  {
+    "name": "nozzle count: head office adds a pump",
+    "ok": true,
+    "detail": "200 "
+  },
+  {
+    "name": "nozzle count: a first and second nozzle go on without a question",
+    "ok": true,
+    "detail": "200 200"
+  },
+  {
+    "name": "nozzle count: a third is asked about, and nothing is added",
+    "ok": true,
+    "detail": "409 NOZZLE_COUNT_UNUSUAL Pump PX29562 would have 3 nozzles. Most pumps have 1, 2 or 4. If you are setting up a 4-nozzle pump, confirm and add the fourth next. Are you sure this nozzle belongs on this pump?"
+  },
+  {
+    "name": "nozzle count: confirmed, the third goes on; the fourth needs no question",
+    "ok": true,
+    "detail": "200 200"
+  },
+  {
+    "name": "head office must say which station",
+    "ok": true,
+    "detail": "422 SITE_REQUIRED"
+  },
+  {
+    "name": "head office appoints to the station it names",
+    "ok": true,
+    "detail": "200 "
+  },
+  {
+    "name": "an auditor belongs to the head office, whatever is sent",
+    "ok": true,
+    "detail": "200 "
+  },
+  {
+    "name": "a station manager cannot appoint at another site",
+    "ok": true,
+    "detail": "403 OWN_SITE_ONLY"
+  },
+  {
+    "name": "a station manager appoints to their own station",
+    "ok": true,
+    "detail": "200 "
+  },
+  {
+    "name": "head office cannot appoint head office",
+    "ok": true,
+    "detail": "403 MAY_NOT_APPOINT_THIS_ROLE"
+  },
+  {
+    "name": "a system administrator appoints head office, at the head office",
+    "ok": true,
+    "detail": "200 "
+  },
+  {
+    "name": "nobody can appoint a director",
+    "ok": true,
+    "detail": "422 NO_DIRECTOR"
+  },
+  {
+    "name": "a depot manager cannot read a station shift",
+    "ok": true,
+    "detail": "403 OTHER_STATION"
+  },
+  {
+    "name": "the depot manager's pack holds only the depot",
+    "ok": true,
+    "detail": "200 Kiboga Depot"
+  },
+  {
+    "name": "head office's pack holds every site",
+    "ok": true,
+    "detail": "2 sites"
+  },
+  {
+    "name": "a Kenyan company keeps its books in Kenya shillings, on Nairobi time",
+    "ok": true,
+    "detail": "200 KES Africa/Nairobi "
+  },
+  {
+    "name": "its new station keeps the company's clock",
+    "ok": true,
+    "detail": "200 Africa/Nairobi "
+  },
+  {
+    "name": "a currency FCMS does not keep books in is refused",
+    "ok": true,
+    "detail": "422 CURRENCY_NOT_SUPPORTED"
+  },
+  {
+    "name": "item 15: a supervisor sees only their own station's people; head office sees the company",
+    "ok": true,
+    "detail": "200 sup sees Kiboga Town Service Station; ho sees 3 sites"
+  },
+  {
+    "name": "item 5: the depot supervisor gets the loads without their cost; head office gets the cost",
+    "ok": true,
+    "detail": "200 67 loads, costs shown 0; ho 67"
+  },
+  {
+    "name": "item 2: a manager cannot renumber the other manager (their sign-in code)",
+    "ok": true,
+    "detail": "422 MAY_NOT_CHANGE_IDENTITY now DEP01"
+  },
+  {
+    "name": "item 2: changing someone who does not exist is a 404, not a quiet success",
+    "ok": true,
+    "detail": "404 NOT_FOUND"
+  },
+  {
+    "name": "item 11: unlock, revoke access, count a tank, count an item and change a customer are 404 for an id that does not exist",
+    "ok": true,
+    "detail": "{\"unlock\":404,\"revoke\":404,\"tank\":404,\"dry\":404,\"customer\":404}; stock-take dips 0 -> 0"
+  },
+  {
+    "name": "item 10: a missing field is refused with 400 naming it, not a server error",
+    "ok": true,
+    "detail": "400 'code' is required and was not sent. / 400 'employeeNo' is required and was not sent."
+  },
+  {
+    "name": "item 8: 2026-11 has a control that differs -- the accountant cannot close it, head office only with a written reason",
+    "ok": true,
+    "detail": "acc 422 CONTROLS_DIFFER; ho 422 CLOSE_REASON_REQUIRED; \"ok\" CLOSE_REASON_REQUIRED; still open true"
+  }
+]
