@@ -142,6 +142,18 @@ public sealed class DeliveryService
         var conn = await _uow.ConnectionAsync(ct);
         try
         {
+            // (1170) A truck is received once. This updated the lines and set the
+            // delivery back to DECANTING before fn_receive_delivery looked for
+            // RECEIVED, so a second receive booked the stock and the bill again.
+            var status = await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
+                "SELECT status FROM delivery WHERE id = @id FOR UPDATE", new { id = deliveryId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+            if (status is null)
+                throw new DomainException("NOT_FOUND", "There is no such delivery.", 404);
+            if (status == "RECEIVED")
+                throw new DomainException("ALREADY_RECEIVED",
+                    "This delivery is already received: its stock and the supplier's bill are in the books.", 409);
+
             foreach (var line in req.Lines)
             {
                 // Two dips, recorded as evidence in their own right.

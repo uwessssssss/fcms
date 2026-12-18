@@ -163,12 +163,16 @@ copies it -- never an older copy.
 | `trg_cash_up_balances` | function | `060_money_ledger.sql` | 1 |
 | `trg_cash_up_state_balances` | function | `060_money_ledger.sql` | 1 |
 | `trg_credit_sale_attendant` | function | `520_credit_sale_attendant.sql` | 1 |
+| `trg_credit_sale_plausible` | function | `1170_closed_is_closed.sql` | 1 |
 | `trg_credit_sale_price` | function | `600_customer_price.sql` | 1 |
 | `trg_customer_price_rules` | function | `600_customer_price.sql` | 1 |
+| `trg_delivery_line_received_once` | function | `1170_closed_is_closed.sql` | 1 |
+| `trg_delivery_received_once` | function | `1170_closed_is_closed.sql` | 1 |
 | `trg_dip_litres_plausible` | function | `190_dips_in_litres.sql` | 1 |
 | `trg_disposition_balances` | function | `050_fuel_ledger.sql` | 1 |
 | `trg_dry_no_negative_stock` | function | `045_dry_stock.sql` | 1 |
 | `trg_dry_sale_totals` | function | `045_dry_stock.sql` | 1 |
+| `trg_entry_needs_open_shift` | function | `1170_closed_is_closed.sql` | 1 |
 | `trg_exception_flag_resolver` | function | `1100_flag_resolution.sql` | 1 |
 | `trg_fuel_running` | function | `990_running_stock_and_cost.sql` | 1 |
 | `trg_gl_account_keeps_meaning` | function | `650_security_hardening.sql` | 1 |
@@ -181,6 +185,7 @@ copies it -- never an older copy.
 | `trg_manager_covers_supervisor` | function | `200_supervisor_manager.sql` | 1 |
 | `trg_meter_event_classified` | function | `050_fuel_ledger.sql` | 1 |
 | `trg_meter_reading_both_heads` | function | `730_close_everything_in.sql` | 1 |
+| `trg_meter_reading_stands` | function | `1170_closed_is_closed.sql` | 1 |
 | `trg_money_scope` | function | `660_money_scope.sql` | 1 |
 | `trg_nozzle_site_matches` | function | `010_foundation.sql` | 1 |
 | `trg_nozzle_wiring_frozen` | function | `340_equipment_wiring_frozen.sql` | 1 |
