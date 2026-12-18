@@ -60,6 +60,7 @@ copies it -- never an older copy.
 | `fn_platform_create_company` | function | `300_company_first_person.sql` | 2 |
 | `fn_receive_delivery` | function | `810_truck_gain_or_loss.sql` | 2 |
 | `fn_staff_no_director` | function | `740_no_director_coded.sql` | 2 |
+| `fn_station_scope_ok` | function | `1150_station_lock.sql` | 2 |
 | `fn_transfer_stock` | function | `540_cost_includes_opening_stock.sql` | 2 |
 | `trg_credential_revoke_rule` | function | `510_app_can_delete.sql` | 2 |
 | `trg_credit_allowed` | function | `480_credit_trigger_per_table.sql` | 2 |
@@ -145,7 +146,6 @@ copies it -- never an older copy.
 | `fn_shift_price` | function | `042_pricing.sql` | 1 |
 | `fn_sign_in_code_for` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_site_clock` | function | `920_site_clock.sql` | 1 |
-| `fn_station_scope_ok` | function | `530_station_scope.sql` | 1 |
 | `fn_tank_draw_per_day` | function | `1050_tank_reorder_level.sql` | 1 |
 | `fn_tank_on_hand` | function | `1050_tank_reorder_level.sql` | 1 |
 | `fn_tank_status` | function | `1050_tank_reorder_level.sql` | 1 |

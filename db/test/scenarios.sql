@@ -382,7 +382,7 @@ DO $$
 DECLARE
   c_site uuid := '0b000000-0000-4000-8000-000000000002';
   c_tank uuid := '0d000000-0000-4000-8000-00000000d001';
-  c_mgr  uuid := '10000000-0000-4000-8000-000000000001';
+  c_mgr  uuid := '10000000-0000-4000-8000-0000000000d1';   -- (1150) the depot's own manager
   v_qty numeric; v_avg numeric; v_day uuid; v_loss numeric;
 BEGIN
   PERFORM set_config('app.staff_id', c_mgr::text, true);

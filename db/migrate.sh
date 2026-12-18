@@ -153,6 +153,7 @@ MIGRATIONS=(
   1120_session_rules.sql             # idle 30 min ends a session; temp password opens only change-password
   1130_index_tidy.sql                # ten duplicate indexes out; last reading per nozzle indexed
   1140_close_note.sql                # a month closed over differing controls keeps head office's reason
+  1150_station_lock.sql              # station staff write their own station only; a depot's people their depot
 )
 
 ensure_ledger() {

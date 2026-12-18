@@ -2098,7 +2098,8 @@ $sql$);
 SELECT test_allows('a station supervisor writes their own station''s records', $sql$
   INSERT INTO exception_flag (tenant_id, site_id, entity, entity_id, code, level) VALUES ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', 'test', 's2', 'SCOPE_TEST', 'WARN');
 $sql$);
-SELECT test_allows('a station supervisor can still work the company depot', $sql$
+-- (1150) Station staff do not work across sites: not even the company depot.
+SELECT test_refuses('a station supervisor cannot write the company depot''s records', $sql$
   INSERT INTO exception_flag (tenant_id, site_id, entity, entity_id, code, level) VALUES ('11111111-1111-1111-1111-111111111111', 'bf100000-0000-4000-8000-000000000002', 'test', 's3', 'SCOPE_TEST', 'WARN');
 $sql$);
 SELECT set_config('app.staff_id', 'bf100000-0000-4000-8000-000000000004', true);
