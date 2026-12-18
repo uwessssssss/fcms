@@ -51,6 +51,11 @@ interface Delivery {
   /** Ticked only by someone who checked every seal. Unticked is flagged. */
   sealsIntact?: boolean;
   sealNumbers?: string;
+  /** (1160) AWAITING a manager's approval, APPROVED, or empty before it is received. */
+  approval?: string;
+  approvedBy?: string;
+  /** Who dipped it in: they cannot approve it. */
+  receivedBy?: string;
 }
 
 const GRADES = [
@@ -104,6 +109,9 @@ function toDelivery(r: Record<string, unknown>): Delivery {
     // the whole reason this screen exists.
     gainLoss: num(r, 'variance'),
     notes: field(r, 'status'),
+    approval: field(r, 'approval'),
+    approvedBy: field(r, 'approved_by'),
+    receivedBy: field(r, 'received_by'),
   } satisfies Delivery;
 }
 
@@ -134,7 +142,23 @@ export default function DeliveriesContent() {
     // used to filter only this month's rows.
     useStatement<Delivery>('deliveries', toDelivery, { from: dateFrom || undefined, to: dateTo || undefined });
 
-  const { isSiteManager, assignedSite } = useAuth();
+  const { isSiteManager, assignedSite, user } = useAuth();
+  // (1160) A manager approves a received truck; never the person who dipped it in.
+  const [approvalNote, setApprovalNote] = useState('');
+  const [approving, setApproving] = useState(false);
+  const approve = async (deliveryId: string) => {
+    setApproving(true);
+    try {
+      await api.post<unknown>(`/api/deliveries/${deliveryId}/approve`, { note: approvalNote.trim() || null });
+      showToast('Delivery approved', 'success');
+      setApprovalNote('');
+      reloadDeliveries();
+    } catch (e) {
+      showToast((e as ApiError).message, 'error');
+    } finally {
+      setApproving(false);
+    }
+  };
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   // The company's own suppliers. Six Ugandan names were typed into this screen
   // and none was ever sent: deliveries recorded no supplier at all.
@@ -651,11 +675,30 @@ export default function DeliveriesContent() {
             ['Against the note', `${opened.gainLoss >= 0 ? '+' : ''}${fmt(opened.gainLoss)} L`],
             ['Cost per litre', `${cur()} ${fmt(opened.costPricePerLitre, moneyPlaces())}`],
             ['Cost (paid at 20°C)', `${cur()} ${fmt(opened.invoiceQty * opened.costPricePerLitre, moneyPlaces())}`],
+            ['Approval', opened.approval === 'APPROVED' ? `Approved by ${opened.approvedBy || 'a manager'}` : opened.approval === 'AWAITING' ? 'Waiting for a manager' : 'Not received yet'],
           ]}
         >
           {opened.gainLoss < 0 && (
             <p className="text-xs" style={{ color: 'var(--danger)' }}>
               The tank received {fmt(Math.abs(opened.gainLoss))} L less than the note at 20°C. The transporter owes it at cost; it is on the truck statement. Re-dip if the dips are in doubt.
+            </p>
+          )}
+          {opened.approval === 'AWAITING' && can('delivery.approve') && opened.receivedBy !== user?.staffId && (
+            <div className="space-y-2 pt-2">
+              <label className="text-xs font-medium block" style={{ color: 'var(--muted-foreground)' }} htmlFor="approval-note">
+                What you checked (needed when the truck is short or over beyond the allowed transit loss)
+              </label>
+              <input id="approval-note" type="text" value={approvalNote} onChange={(e) => setApprovalNote(e.target.value)}
+                     className="input-field py-2 px-3 text-sm w-full rounded-lg" placeholder="e.g. seals intact, re-dipped, claim raised with transporter" />
+              <button type="button" disabled={approving} onClick={() => void approve(opened.deliveryId)}
+                      className="btn-primary px-3 py-2 rounded-lg text-sm font-medium">
+                {approving ? 'Approving…' : 'Approve this delivery'}
+              </button>
+            </div>
+          )}
+          {opened.approval === 'AWAITING' && can('delivery.approve') && opened.receivedBy === user?.staffId && (
+            <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+              You received this delivery, so another manager approves it.
             </p>
           )}
         </DetailDrawer>

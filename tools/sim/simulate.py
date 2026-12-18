@@ -324,22 +324,25 @@ VALUES ({q(T)}, {q(c)}, {amt}, 'BANK', {q(f'EFT {d:%Y%m%d}')}, NULL, {q(mgr)});"
         # due (AccountsService.RecordSupplierInvoiceAsync / RecordSupplierPaymentAsync).
         for delivery_id, supplier, amount, dn, *at in self.to_invoice:
             inv_site = at[0] if at else SITE
-            inv = self.db.one(mgr, f"""
+            # (1150) a depot's papers are kept by the depot's own manager
+            by = DEPOT_MGR if inv_site == DEPOT else mgr
+            inv = self.db.one(by, f"""
 INSERT INTO supplier_invoice (tenant_id, site_id, supplier_id, invoice_no, invoice_date, due_date, amount, currency,
                               notes, recorded_by)
 SELECT {q(T)}, {q(inv_site)}, {q(supplier)}, {q('INV-' + dn[3:])}, {q(str(y))}, {q(str(y + dt.timedelta(days=14)))},
-       {amount}, t.base_currency, NULL, {q(mgr)} FROM tenant t WHERE t.id = {q(T)} RETURNING id;""")
-            self.db.run(mgr, f"INSERT INTO supplier_invoice_delivery (invoice_id, delivery_id) VALUES ({q(inv)}, {q(delivery_id)});")
+       {amount}, t.base_currency, NULL, {q(by)} FROM tenant t WHERE t.id = {q(T)} RETURNING id;""")
+            self.db.run(by, f"INSERT INTO supplier_invoice_delivery (invoice_id, delivery_id) VALUES ({q(inv)}, {q(delivery_id)});")
             self.to_pay.append((inv, supplier, amount, y + dt.timedelta(days=14), inv_site))
             self.stats["supplier_invoices"] += 1
         self.to_invoice.clear()
         for item in [x for x in self.to_pay if x[3] <= d]:
             inv, supplier, amount, due, pay_site = item
-            self.db.run(mgr, f"""
+            by = DEPOT_MGR if pay_site == DEPOT else mgr   # (1150)
+            self.db.run(by, f"""
 INSERT INTO supplier_payment (tenant_id, site_id, supplier_id, invoice_id, amount, currency, method, reference,
                               paid_on, recorded_by)
 SELECT {q(T)}, {q(pay_site)}, {q(supplier)}, {q(inv)}, {amount}, t.base_currency, 'BANK', {q('EFT ' + str(d))},
-       {q(str(d))}, {q(mgr)} FROM tenant t WHERE t.id = {q(T)};""")
+       {q(str(d))}, {q(by)} FROM tenant t WHERE t.id = {q(T)};""")
             self.bank_lines.append((d, -amount, 'OUTWARD EFT SUPPLIER', 'EFT ' + str(d)))
             self.to_pay.remove(item)
             self.stats["supplier_payments"] += 1

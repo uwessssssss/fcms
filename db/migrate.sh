@@ -154,6 +154,7 @@ MIGRATIONS=(
   1130_index_tidy.sql                # ten duplicate indexes out; last reading per nozzle indexed
   1140_close_note.sql                # a month closed over differing controls keeps head office's reason
   1150_station_lock.sql              # station staff write their own station only; a depot's people their depot
+  1160_delivery_approval_and_gain_loss.sql  # a manager approves each truck; gains and losses by day and month
 )
 
 ensure_ledger() {

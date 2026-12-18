@@ -66,6 +66,43 @@ public sealed class LossSummary
     public DateOnly? WorstDate { get; set; }
 }
 
+/// <summary>(1160) One tank on one business day: the dips' gain or loss beside the
+/// trucks' gain and loss against their notes at 20 C, and the running total.
+/// A gain is positive and a loss negative, in every column but the truck loss.</summary>
+public sealed class GainLossDayRow
+{
+    public string SiteName { get; set; } = "";
+    public string TankCode { get; set; } = "";
+    public string ProductCode { get; set; } = "";
+    public DateOnly BusinessDate { get; set; }
+    public decimal DipLitres { get; set; }
+    public decimal DipValue { get; set; }
+    public decimal TruckGainLitres { get; set; }
+    /// <summary>Litres short on the day's trucks, as a positive figure.</summary>
+    public decimal TruckLossLitres { get; set; }
+    public decimal TruckLossValue { get; set; }
+    public int Trucks { get; set; }
+    /// <summary>Dip + truck gain - truck loss.</summary>
+    public decimal DayLitres { get; set; }
+    /// <summary>The tank's running total from the first day asked for.</summary>
+    public decimal CumulativeLitres { get; set; }
+}
+
+/// <summary>(1160) One grade in one month: what the month's stock adjustment comes to.</summary>
+public sealed class GainLossMonthRow
+{
+    public string SiteName { get; set; } = "";
+    public string ProductCode { get; set; } = "";
+    public DateOnly Month { get; set; }
+    public decimal DipLitres { get; set; }
+    public decimal DipValue { get; set; }
+    public decimal TruckGainLitres { get; set; }
+    public decimal TruckLossLitres { get; set; }
+    public decimal TruckLossValue { get; set; }
+    public int Trucks { get; set; }
+    public decimal MonthLitres { get; set; }
+}
+
 /// <summary>
 /// Stock loss, which is a different question from shift variance.
 ///
@@ -111,6 +148,51 @@ public sealed class StockLossService
               FROM fn_daily_stock_loss(@from, @to) v_daily_stock_loss
              WHERE (@site::uuid IS NULL OR site_id = @site) AND business_date BETWEEN @from AND @to
              ORDER BY business_date DESC, product_code, tank_code
+            """,
+            new { site = CompanyWide.Contains(_user.Role) ? (Guid?)null : _user.SiteId, from, to },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>(1160) Each tank, each day: dip gain or loss, trucks' gain and loss, running total.</summary>
+    public async Task<IReadOnlyList<GainLossDayRow>> GainLossByDayAsync(DateOnly from, DateOnly to,
+                                                                       CancellationToken ct)
+    {
+        if (!_user.Can("report.view"))
+            throw new DomainException("FORBIDDEN", "This needs report.view.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<GainLossDayRow>(new CommandDefinition(
+            """
+            SELECT (SELECT name FROM site WHERE id = g.site_id) AS SiteName,
+                   g.tank_code AS TankCode, g.product_code AS ProductCode, g.business_date AS BusinessDate,
+                   g.dip_litres AS DipLitres, g.dip_value AS DipValue,
+                   g.truck_gain_litres AS TruckGainLitres, g.truck_loss_litres AS TruckLossLitres,
+                   g.truck_loss_value AS TruckLossValue, g.trucks AS Trucks,
+                   g.day_litres AS DayLitres, g.cumulative_litres AS CumulativeLitres
+              FROM fn_stock_gain_loss_by_day(@from, @to) g
+             WHERE (@site::uuid IS NULL OR g.site_id = @site)
+             ORDER BY SiteName, g.tank_code, g.business_date
+            """,
+            new { site = CompanyWide.Contains(_user.Role) ? (Guid?)null : _user.SiteId, from, to },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>(1160) Each grade, each month: the month's gain or loss, dips and trucks.</summary>
+    public async Task<IReadOnlyList<GainLossMonthRow>> GainLossByMonthAsync(DateOnly from, DateOnly to,
+                                                                           CancellationToken ct)
+    {
+        if (!_user.Can("report.view"))
+            throw new DomainException("FORBIDDEN", "This needs report.view.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<GainLossMonthRow>(new CommandDefinition(
+            """
+            SELECT (SELECT name FROM site WHERE id = m.site_id) AS SiteName,
+                   m.product_code AS ProductCode, m.month AS Month,
+                   m.dip_litres AS DipLitres, m.dip_value AS DipValue,
+                   m.truck_gain_litres AS TruckGainLitres, m.truck_loss_litres AS TruckLossLitres,
+                   m.truck_loss_value AS TruckLossValue, m.trucks AS Trucks, m.month_litres AS MonthLitres
+              FROM fn_stock_gain_loss_by_month(@from, @to) m
+             WHERE (@site::uuid IS NULL OR m.site_id = @site)
+             ORDER BY m.month DESC, SiteName, m.product_code
             """,
             new { site = CompanyWide.Contains(_user.Role) ? (Guid?)null : _user.SiteId, from, to },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();
@@ -242,6 +324,14 @@ public static class StockLossEndpoints
         g.MapGet("/cumulative", async (DateOnly from, DateOnly to, StockLossService s,
                                        CancellationToken ct) =>
             Results.Ok(await s.CumulativeAsync(from, to, ct)));
+
+        g.MapGet("/gain-loss/by-day", async (DateOnly from, DateOnly to, StockLossService s,
+                                             CancellationToken ct) =>
+            Results.Ok(await s.GainLossByDayAsync(from, to, ct)));
+
+        g.MapGet("/gain-loss/by-month", async (DateOnly from, DateOnly to, StockLossService s,
+                                               CancellationToken ct) =>
+            Results.Ok(await s.GainLossByMonthAsync(from, to, ct)));
 
         g.MapGet("/summary", async (DateOnly from, DateOnly to, StockLossService s,
                                     CancellationToken ct) =>

@@ -38,6 +38,7 @@ copies it -- never an older copy.
 | `trg_tenant_chart` | function | `810_truck_gain_or_loss.sql` | 3 |
 | `v_depot_day_activity` | view | `820_depot_shifts.sql` | 3 |
 | `v_supplier_balance` | view | `1010_opening_balances.sql` | 3 |
+| `v_truck_statement` | view | `1160_delivery_approval_and_gain_loss.sql` | 3 |
 | `fn_auth_diagnose` | function | `1020_sign_in_by_company.sql` | 2 |
 | `fn_auth_lookup` | function | `1020_sign_in_by_company.sql` | 2 |
 | `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
@@ -68,10 +69,10 @@ copies it -- never an older copy.
 | `trg_gl_shift` | function | `650_security_hardening.sql` | 2 |
 | `v_cash_position` | view | `360_cash_accountability.sql` | 2 |
 | `v_duty_period` | view | `180_duty_period_links.sql` | 2 |
-| `v_truck_statement` | view | `840_transporters.sql` | 2 |
 | `app_actor` | function | `010_foundation.sql` | 1 |
 | `app_tenant` | function | `010_foundation.sql` | 1 |
 | `fn_apply_tenant_rls` | function | `080_security.sql` | 1 |
+| `fn_approve_delivery` | function | `1160_delivery_approval_and_gain_loss.sql` | 1 |
 | `fn_auth_needs_company` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_auth_record_attempt` | function | `020_people.sql` | 1 |
 | `fn_bank_match` | function | `630_bank_reconciliation.sql` | 1 |
@@ -146,6 +147,8 @@ copies it -- never an older copy.
 | `fn_shift_price` | function | `042_pricing.sql` | 1 |
 | `fn_sign_in_code_for` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_site_clock` | function | `920_site_clock.sql` | 1 |
+| `fn_stock_gain_loss_by_day` | function | `1160_delivery_approval_and_gain_loss.sql` | 1 |
+| `fn_stock_gain_loss_by_month` | function | `1160_delivery_approval_and_gain_loss.sql` | 1 |
 | `fn_tank_draw_per_day` | function | `1050_tank_reorder_level.sql` | 1 |
 | `fn_tank_on_hand` | function | `1050_tank_reorder_level.sql` | 1 |
 | `fn_tank_status` | function | `1050_tank_reorder_level.sql` | 1 |

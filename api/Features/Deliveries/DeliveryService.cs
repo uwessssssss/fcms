@@ -39,6 +39,10 @@ public record DecantLine(Guid TankId, decimal? LitresBefore, decimal? LitresAfte
 public record ReceiveDelivery(bool SealsIntact, string? SealPhotoUrl,
     List<DecantLine> Lines);
 
+/// <summary>(1160) A manager's approval of a received truck. Note: needed when
+/// the truck is short or over beyond the company's transit tolerance.</summary>
+public record ApproveDelivery(string? Note);
+
 /// <summary>Dapper target: a class with settable properties, so Dapper
 /// assigns column by column instead of matching a whole constructor.
 /// See docs/DAPPER.md for why that matters.</summary>
@@ -55,6 +59,12 @@ public sealed class DeliveryView
     public decimal LoadedLitres { get; set; }
     public decimal? ReceivedLitres { get; set; }
     public decimal? TransitVariance { get; set; }
+    /// <summary>(1160) When a manager approved the received truck; null while it waits.</summary>
+    public DateTime? ApprovedAt { get; set; }
+    public string? ApprovedByName { get; set; }
+    public string? ApprovalNote { get; set; }
+    /// <summary>Who dipped it in: they cannot approve it.</summary>
+    public Guid? ReceivedBy { get; set; }
 }
 
 
@@ -194,6 +204,32 @@ public sealed class DeliveryService
     }
 
     /// <summary>
+    /// (1160) A manager approves a received truck: its gain or loss against the
+    /// note is signed for. Not the person who received it; a truck beyond the
+    /// transit tolerance needs a written note. Moves no litres and no money.
+    /// </summary>
+    public async Task<object> ApproveAsync(Guid deliveryId, ApproveDelivery req, CancellationToken ct)
+    {
+        Require("delivery.approve");
+        var conn = await _uow.ConnectionAsync(ct);
+        var site = await conn.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+            "SELECT site_id FROM delivery WHERE id = @id", new { id = deliveryId },
+            transaction: _uow.Transaction, cancellationToken: ct));
+        if (site is null)
+            throw new DomainException("NOT_FOUND", "There is no such delivery.", 404);
+        await StationScope.RequireSiteAsync(conn, _uow, site.Value, ct);
+        try
+        {
+            var raw = await conn.ExecuteScalarAsync<string>(new CommandDefinition(
+                "SELECT fn_approve_delivery(@id, @actor, @note)::text",
+                new { id = deliveryId, actor = _user.StaffId, note = req.Note },
+                transaction: _uow.Transaction, cancellationToken: ct));
+            return System.Text.Json.JsonDocument.Parse(raw ?? "{}").RootElement.Clone();
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
+    /// <summary>
     /// A decant dip. Litres as read off the chart on the office wall; the
     /// millimetre stick reading only when that is all there is.
     /// </summary>
@@ -289,7 +325,8 @@ public sealed class DeliveryService
                    product_code AS ProductCode, tank_code AS TankCode,
                    at20_litres AS At20Litres, dip_before_litres AS DipBeforeLitres, dip_after_litres AS DipAfterLitres,
                    sold_during_litres AS SoldDuringLitres, received_litres AS ReceivedLitres,
-                   gain_litres AS GainLitres, loss_litres AS LossLitres, unit_cost AS UnitCost, loss_value AS LossValue
+                   gain_litres AS GainLitres, loss_litres AS LossLitres, unit_cost AS UnitCost, loss_value AS LossValue,
+                   approved_at AS ApprovedAt, approved_by_name AS ApprovedByName, approval_note AS ApprovalNote
               FROM v_truck_statement
              WHERE fn_station_scope_ok(site_id)
                AND delivered_on BETWEEN @from AND @to
@@ -308,14 +345,17 @@ public sealed class DeliveryService
                    d.settle_until AS SettleUntil,
                    COALESCE(SUM(dl.loaded_litres), 0)  AS LoadedLitres,
                    SUM(dl.received_litres)             AS ReceivedLitres,
-                   SUM(dl.transit_variance)            AS TransitVariance
+                   SUM(dl.transit_variance)            AS TransitVariance,
+                   d.approved_at AS ApprovedAt, ap.full_name AS ApprovedByName,
+                   d.approval_note AS ApprovalNote, d.received_by AS ReceivedBy
               FROM delivery d
               LEFT JOIN supplier s ON s.id = d.supplier_id
+              LEFT JOIN staff ap ON ap.id = d.approved_by
               LEFT JOIN delivery_line dl ON dl.delivery_id = d.id
              WHERE d.arrived_at > now() - (@days || ' days')::interval
                -- A station sees its own deliveries; head office, the company's.
                AND fn_station_scope_ok(d.site_id)
-             GROUP BY d.id, s.name
+             GROUP BY d.id, s.name, ap.full_name
              ORDER BY d.arrived_at DESC
             """,
             new { days }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
@@ -368,6 +408,10 @@ public sealed class TruckStatementRow
     public decimal? UnitCost { get; set; }
     /// <summary>The loss at cost: what the transporter owes.</summary>
     public decimal LossValue { get; set; }
+    /// <summary>(1160) The manager's approval of the truck; null while it waits.</summary>
+    public DateTime? ApprovedAt { get; set; }
+    public string? ApprovedByName { get; set; }
+    public string? ApprovalNote { get; set; }
 }
 
 /// <summary>A supplier to choose on a delivery.</summary>
@@ -408,5 +452,9 @@ public static class DeliveryEndpoints
             async (Guid id, Guid shiftId, ReceiveDelivery req, DeliveryService s,
                    CancellationToken ct) =>
                 Results.Ok(await s.ReceiveAsync(id, shiftId, req, ct)));
+
+        g.MapPost("/{id:guid}/approve",
+            async (Guid id, ApproveDelivery req, DeliveryService s, CancellationToken ct) =>
+                Results.Ok(await s.ApproveAsync(id, req, ct)));
     }
 }
