@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import OfflineBar from './OfflineBar';
 import { isSignedIn } from '@/lib/api';
 
 interface AppLayoutProps {
@@ -20,6 +21,14 @@ export default function AppLayout({ children, currentPath }: AppLayoutProps) {
     if (!isSignedIn()) router.replace('/sign-up-login-screen');
     else setReady(true);
   }, [router]);
+  // The offline shell (public/sw.js): screens opened once still open when
+  // the forecourt loses its connection. Production builds only, so a
+  // developer never runs yesterday's code from the cache.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  }, []);
+
   if (!ready) return <div className="h-screen" style={{ backgroundColor: 'var(--background)' }} />;
 
   return (
@@ -31,6 +40,7 @@ export default function AppLayout({ children, currentPath }: AppLayoutProps) {
       )}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <Topbar onMenu={() => setMenuOpen(true)} />
+        <OfflineBar />
         <main
           className="flex-1 overflow-y-auto scrollbar-thin"
           style={{

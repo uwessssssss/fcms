@@ -64,7 +64,13 @@ public sealed class StatementService
         StatementColumn[] Columns,
         string[] TotalKeys,
         string Permission = "report.view",
-        bool NeedsDates = true);
+        bool NeedsDates = true,
+        // A second permission that also opens it: the deliveries list is the
+        // supervisor's own work (delivery.receive), not only a report.
+        string? AlsoPermission = null);
+
+    private bool Allowed(Def d) =>
+        _user.Can(d.Permission) || (d.AlsoPermission is not null && _user.Can(d.AlsoPermission));
 
     private static StatementColumn C(string key, string label, string kind = "text")
         => new() { Key = key, Label = label, Kind = kind };
@@ -385,7 +391,8 @@ public sealed class StatementService
              C("dip_before", "Dip before", "litres"), C("dip_after", "Dip after", "litres"),
              C("cost_per_litre", "Cost / L", "money"), C("cost", "Cost", "money"), C("driver", "Driver"),
              C("approval", "Approval", "pill"), C("approved_by", "Approved by")],
-            ["on_note", "received", "variance", "cost"]),
+            ["on_note", "received", "variance", "cost"],
+            AlsoPermission: "delivery.receive"),
 
         ["own-use"] = new(
             "Own use",
@@ -808,7 +815,7 @@ public sealed class StatementService
     };
 
     public IReadOnlyList<StatementMeta> List() =>
-        Defs.Where(d => _user.Can(d.Value.Permission))
+        Defs.Where(d => Allowed(d.Value))
             .Select(d => new StatementMeta(d.Key, d.Value.Title, d.Value.Purpose,
                                            d.Value.Group, d.Value.NeedsDates))
             .OrderBy(m => m.Group)
@@ -822,7 +829,7 @@ public sealed class StatementService
             throw new DomainException("NO_SUCH_STATEMENT",
                 $"There is no statement called '{key}'.", 404);
 
-        if (!_user.Can(def.Permission))
+        if (!_user.Can(def.Permission) && !(def.AlsoPermission is not null && _user.Can(def.AlsoPermission)))
             throw new DomainException("NOT_PERMITTED",
                 $"{def.Title} needs the {def.Permission} permission.", 403);
 

@@ -27,6 +27,8 @@ export function middleware(request: NextRequest) {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
     `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}${dev ? ' ws: wss:' : ''}`,
+    // The offline shell (public/sw.js), from this site only.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

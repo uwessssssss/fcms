@@ -148,6 +148,68 @@ const attempt = async (fn) => { try { return { ok: await fn() }; } catch (e) { r
   check('a temporary password goes to /change-password and keeps the session',
     tp.err?.code === 'PASSWORD_CHANGE_REQUIRED' && went === '/change-password' && isSignedIn() === true, `(code ${tp.err?.code}, went ${went})`);
 
+  // OFFLINE (lib/outbox, status review of 19 Dec 2026): a forecourt entry
+  // kept on the device, sent later under its own key, refusals kept.
+  const ls = {}; global.localStorage = { getItem: k => ls[k] ?? null, setItem: (k, v) => ls[k] = String(v), removeItem: k => delete ls[k] };
+  ls.forecourt_auth_user = JSON.stringify({ staffId: 'S-A', name: 'Sup A' });
+  const ob = local('./outbox');
+  const SHIFT = '11111111-2222-4333-8444-555555555555';
+  const csale = `/api/credit/shifts/${SHIFT}/sales`;
+  sales.length = 0; recorded.clear();
+  script = ['net'];
+  const k1 = await attempt(() => api.post(csale, { v: 'A1', litres: 10 }, { submission: `credit-sale:${SHIFT}` }));
+  check('offline: a credit sale with no connection is kept, and says so', k1.err?.code === 'SAVED_OFFLINE' && ob.readOutbox().length === 1, `(code ${k1.err?.code}, kept ${ob.readOutbox().length})`);
+  script = ['net'];
+  await attempt(() => api.post(csale, { v: 'A1', litres: 10 }, { submission: `credit-sale:${SHIFT}` }));
+  const keys = ob.readOutbox().map((e) => e.key);
+  check('offline: a second, identical sale is a second entry with its own key', keys.length === 2 && keys[0] !== keys[1]);
+  let calls = 0; const realFetch = global.fetch; global.fetch = async (...a) => { calls++; return realFetch(...a); };
+  // Node 21+ has its own read-only navigator: replace it for the test
+  const setOnline = (v) => Object.defineProperty(globalThis, 'navigator', { value: { onLine: v }, configurable: true, writable: true });
+  setOnline(false);
+  const k3 = await attempt(() => api.post(`/api/forecourt/shifts/${SHIFT}/pump-tests`, { litres: 20 }, { submission: `pump-test:${SHIFT}` }));
+  check('offline: when the device knows it is offline, nothing is tried; it is kept', k3.err?.code === 'SAVED_OFFLINE' && calls === 0 && ob.readOutbox().length === 3, `(calls ${calls})`);
+  setOnline(true);
+  script = ['net'];
+  const k4 = await attempt(() => api.post(`/api/shifts/${SHIFT}/close`, { x: 1 }, { submission: `close:${SHIFT}` }));
+  check('offline: a shift close is not kept (it needs the server at that moment)', k4.err?.code === 'NO_CONNECTION' && ob.readOutbox().length === 3, `(code ${k4.err?.code})`);
+  const k5 = await attempt(() => api.post(csale, { v: 'NOKEY' }));
+  check('offline: an entry without a save key is never kept', !(ob.readOutbox().some((e) => e.body?.v === 'NOKEY')));
+  void k5;
+  ob.keep({ key: 'theirs-1', method: 'POST', path: csale, body: { v: 'B1' }, label: 'Credit sale', siteId: null });
+  ls.forecourt_auth_user = JSON.stringify({ staffId: 'S-B', name: 'Sup B' });
+  ob.keep({ key: 'theirs-2', method: 'POST', path: csale, body: { v: 'B2' }, label: 'Credit sale', siteId: null });
+  ls.forecourt_auth_user = JSON.stringify({ staffId: 'S-A', name: 'Sup A' });
+  // send: the first goes, the reply to the second is lost, the third is refused
+  sales.length = 0;
+  script = ['ok', 'reply-lost'];
+  let r1 = await m.exports.sendOutbox();
+  check('offline: on reconnect the first is sent and leaves the device; a lost reply stops the round', r1.sent === 1 && r1.stoppedBy === 'no-connection' && sales.length === 2, JSON.stringify(r1));
+  script = ['ok', 422, 'ok'];
+  r1 = await m.exports.sendOutbox();
+  const left = ob.readOutbox();
+  check('offline: the entry whose reply was lost is sent again and recorded once', sales.filter((x) => x.litres === 10).length === 2 && sales.length === 3, `(server holds ${sales.length}: two sales of 10 L and the next entry)`);
+  check('offline: a refused entry stays on the device with the server\'s reason', left.some((e) => e.state === 'refused' && e.refusal?.message === 'refused'), JSON.stringify(left.map((e) => [e.key.slice(0, 8), e.state])));
+  check('offline: an entry made by someone else waits for them', left.some((e) => e.key === 'theirs-2' && e.state === 'waiting'));
+  const ref = left.find((e) => e.state === 'refused');
+  ob.discard(ref.key);
+  check('offline: a refused entry goes only when someone discards it', !ob.readOutbox().some((e) => e.key === ref.key));
+  // reads: the last good answer, when the connection drops
+  script = ['ok'];
+  await api.get('/api/shifts/current');
+  let staleSeen = false; global.addEventListener(ob.STALE_EVENT, () => { staleSeen = true; });
+  script = ['net'];
+  const rd = await attempt(() => api.get('/api/shifts/current'));
+  check('offline: a screen\'s read falls back to the last good answer and says so', rd.ok && staleSeen);
+  script = ['net'];
+  const rd2 = await attempt(() => api.get('/api/reports/anything'));
+  check('offline: other reads are not kept', rd2.err?.code === 'NO_CONNECTION');
+  m.exports.setSignedIn(false);
+  script = ['net'];
+  const rd3 = await attempt(() => api.get('/api/shifts/current'));
+  check('offline: signing out forgets the saved reads', rd3.err?.code === 'NO_CONNECTION');
+  global.fetch = realFetch;
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();

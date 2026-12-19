@@ -156,6 +156,7 @@ MIGRATIONS=(
   1150_station_lock.sql              # station staff write their own station only; a depot's people their depot
   1160_delivery_approval_and_gain_loss.sql  # a manager approves each truck; gains and losses by day and month
   1170_closed_is_closed.sql          # a truck received once; a closed shift takes no entries; vouchers once; meters stand
+  1180_alerts_that_matter.sql        # one open alert per fact; CRITICAL means a manager must act
 )
 
 ensure_ledger() {

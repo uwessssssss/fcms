@@ -1,4 +1,5 @@
 import { getWorkingSite } from "./workingSite";
+import { keep, keepableLabel, rememberRead, savedRead, forgetReads, sendWaiting, STALE_EVENT, type OutboxEntry, type SendResult } from "./outbox";
 /**
  * The one place this application talks to the server.
  *
@@ -76,7 +77,10 @@ export const SESSION_ENDED_EVENT = "fcms:session-ended";
 export function setSignedIn(on: boolean): void {
   if (typeof window === "undefined") return;
   if (on) sessionStorage.setItem(SIGNED_IN_KEY, "1");
-  else sessionStorage.removeItem(SIGNED_IN_KEY);
+  else {
+    sessionStorage.removeItem(SIGNED_IN_KEY);
+    forgetReads();
+  }
 }
 
 export function isSignedIn(): boolean {
@@ -152,6 +156,21 @@ async function request<T>(
   if (key) headers["Idempotency-Key"] = key;
   if (opts.background) headers["X-FCMS-Background"] = "1";
 
+  // Offline (outbox.ts): a forecourt entry with its save key waits on this
+  // device instead of failing. Without a key it is not kept: a later send
+  // could not be told from a second, genuine entry.
+  const keepAs = key ? keepableLabel(method, path, body) : null;
+  const keepIt = (): void => {
+    if (!keep({ key: key!, method: "POST", path, body, label: keepAs!, siteId: site ?? null })) return;
+    if (opts.submission) openSubmissions.delete(opts.submission);
+    throw new ApiError(
+      0,
+      "SAVED_OFFLINE",
+      `No connection. The ${keepAs!.toLowerCase()} is saved on this device and will be sent when the connection is back.`,
+    );
+  };
+  if (keepAs && typeof navigator !== "undefined" && navigator.onLine === false) keepIt();
+
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, {
@@ -163,6 +182,15 @@ async function request<T>(
       signal: opts.signal,
     });
   } catch {
+    if (keepAs) keepIt();
+    // A read the screen needs while recording: show the last good answer.
+    if (method === "GET") {
+      const saved = savedRead(path);
+      if (saved) {
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(STALE_EVENT, { detail: saved.at }));
+        return saved.body as T;
+      }
+    }
     // The network, not the server. This used to say "Nothing was saved" --
     // not true when it is the REPLY that was lost: the save may have gone
     // through. With a key, a retry is safe either way; without one, say so.
@@ -252,7 +280,27 @@ async function request<T>(
     );
   }
 
+  if (method === "GET") rememberRead(path, payload);
   return payload as T;
+}
+
+/** Send what waits on this device (outbox.ts), under the signed-in session. */
+export function sendOutbox(): Promise<SendResult> {
+  return sendWaiting((e: OutboxEntry) => {
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "X-FCMS-Client": "web",
+      "Idempotency-Key": e.key,
+    };
+    if (e.siteId) headers["X-Site-Id"] = e.siteId;
+    return fetch(`${BASE}${e.path}`, {
+      method: e.method,
+      headers,
+      body: JSON.stringify(e.body),
+      credentials: "include",
+    });
+  });
 }
 
 export const api = {

@@ -59,6 +59,7 @@ copies it -- never an older copy.
 | `fn_meter_delta` | function | `1080_nozzle_code_in_meter_errors.sql` | 2 |
 | `fn_movement_sign` | function | `270_return_to_tank.sql` | 2 |
 | `fn_platform_create_company` | function | `300_company_first_person.sql` | 2 |
+| `fn_raise_flag` | function | `1180_alerts_that_matter.sql` | 2 |
 | `fn_receive_delivery` | function | `810_truck_gain_or_loss.sql` | 2 |
 | `fn_staff_no_director` | function | `740_no_director_coded.sql` | 2 |
 | `fn_station_scope_ok` | function | `1150_station_lock.sql` | 2 |
@@ -67,6 +68,7 @@ copies it -- never an older copy.
 | `trg_credit_allowed` | function | `480_credit_trigger_per_table.sql` | 2 |
 | `trg_fuel_stock_not_negative` | function | `950_stock_check_locks_tank.sql` | 2 |
 | `trg_gl_shift` | function | `650_security_hardening.sql` | 2 |
+| `trg_shortage_carry_warn` | function | `1180_alerts_that_matter.sql` | 2 |
 | `v_cash_position` | view | `360_cash_accountability.sql` | 2 |
 | `v_duty_period` | view | `180_duty_period_links.sql` | 2 |
 | `app_actor` | function | `010_foundation.sql` | 1 |
@@ -133,7 +135,6 @@ copies it -- never an older copy.
 | `fn_platform_set_company_group` | function | `1090_group_view.sql` | 1 |
 | `fn_post_dry_count` | function | `045_dry_stock.sql` | 1 |
 | `fn_post_stock_count` | function | `070_operations.sql` | 1 |
-| `fn_raise_flag` | function | `040_shift.sql` | 1 |
 | `fn_record_cash_drop` | function | `580_cash_drop.sql` | 1 |
 | `fn_record_date` | function | `1030_controls_by_business_day.sql` | 1 |
 | `fn_record_opening_balance` | function | `1010_opening_balances.sql` | 1 |
@@ -194,7 +195,6 @@ copies it -- never an older copy.
 | `trg_recovery_within_debt` | function | `280_controls_closed.sql` | 1 |
 | `trg_rtt_not_by_attendant` | function | `270_return_to_tank.sql` | 1 |
 | `trg_shift_approval_segregation` | function | `240_org_rules.sql` | 1 |
-| `trg_shortage_carry_warn` | function | `460_shortage_carry_warning.sql` | 1 |
 | `trg_site_manager_belongs_here` | function | `220_site_details.sql` | 1 |
 | `trg_station_scope` | function | `530_station_scope.sql` | 1 |
 | `trg_system_admin_holds_everything` | function | `160_system_admin.sql` | 1 |
