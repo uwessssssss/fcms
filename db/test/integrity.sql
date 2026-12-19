@@ -718,6 +718,24 @@ SELECT test_refuses('a permission given to a supervisor reaches the manager', $s
   END $chk$;
 $sql$, 'SUPERSET_HELD');
 
+-- Discounts (audit 18 Dec 2026): a discount is money given away, so only a
+-- manager, a director or head office may grant one. The supervisor on duty
+-- does not; the Shift operations screen hides the form from them.
+SELECT test_refuses('a supervisor can grant a discount', $sql$
+  DO $chk$
+  BEGIN
+    IF EXISTS (SELECT 1 FROM role_permission
+                WHERE role = 'SUPERVISOR' AND permission = 'discount.authorise') THEN
+      RAISE EXCEPTION 'SUPERVISOR_GIVES_DISCOUNTS';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM role_permission
+                    WHERE role = 'MANAGER' AND permission = 'discount.authorise') THEN
+      RAISE EXCEPTION 'MANAGER_CANNOT_GIVE_DISCOUNTS';
+    END IF;
+    RAISE EXCEPTION 'DISCOUNTS_ARE_THE_MANAGERS';
+  END $chk$;
+$sql$, 'DISCOUNTS_ARE_THE_MANAGERS');
+
 SELECT test_refuses('the manager who takes the cash can bank it', $sql$
   DO $chk$
   BEGIN

@@ -9,8 +9,9 @@
 --      DECANTING again before fn_receive_delivery looked for RECEIVED, so the
 --      check never fired. A received delivery's status and its lines' figures
 --      no longer change.
---   2  A CLOSED SHIFT TAKES NO MORE ENTRIES. Credit sales, pump tests and own
---      use went into a shift after its close, even after its approval: the
+--   2  A CLOSED SHIFT TAKES NO MORE ENTRIES. Credit sales, pump tests, own
+--      use, discounts and shop sales went into a shift after its close, even
+--      after its approval (discounts and shop sales found on 19 Dec): the
 --      customer owed more and the attendant's cash-up and the approved books
 --      never saw it. Return to tank (270) and cash drops (580) already refused.
 --   3  A CREDIT SALE A PUMP COULD NOT DELIVER IS REFUSED. 999,999 L went in on
@@ -78,7 +79,7 @@ END $$;
 DO $$
 DECLARE t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['credit_sale', 'pump_test', 'own_use'] LOOP
+  FOREACH t IN ARRAY ARRAY['credit_sale', 'pump_test', 'own_use', 'discount_grant', 'dry_sale'] LOOP
     -- 'a_' so it fires first: triggers run in name order, and "the shift is
     -- closed" is the answer, not a price or a holder check.
     EXECUTE format('DROP TRIGGER IF EXISTS a_entry_needs_open_shift ON %I', t);

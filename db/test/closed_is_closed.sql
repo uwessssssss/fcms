@@ -2,7 +2,7 @@
 -- FCMS -- test/closed_is_closed.sql   (1170; full system test of 18 Dec 2026)
 --
 --   1  a received truck cannot be received again: status and lines stand
---   2  an approved shift takes no credit sale, pump test or own use
+--   2  an approved shift takes no credit sale, pump test, own use, discount or shop sale
 --   3  a credit sale its nozzle could not have pumped is refused
 --   4  a voucher is billed to a customer once
 --   5  a closed shift's meter readings stand; an open shift's can be corrected
@@ -67,6 +67,20 @@ BEGIN
     RAISE EXCEPTION 'CLOSED 2: an approved shift took a late entry';
   END IF;
   RAISE NOTICE 'ok  2: an approved shift takes no credit sale, pump test or own use';
+
+  -- 2b (19 Dec): a manager's discount and a shop sale were still taken by an
+  -- approved shift, which changes the attendant's cash after the cash-up.
+  IF NOT pg_temp.refused(format($q$INSERT INTO discount_grant (tenant_id, site_id, shift_id, staff_id, amount, litres,
+         reason, authorised_by) VALUES (%L, %L, %L, %L, 1000, 5, 'Late discount', %L)$q$,
+         c_t, c_site, v_done, v_att, c_sup), 'SHIFT_NOT_OPEN')
+     OR NOT pg_temp.refused(format($q$INSERT INTO dry_sale (tenant_id, site_id, shift_id, seller_id, receipt_no,
+         total_amount, currency, recorded_by) VALUES (%L, %L, %L, %L, 'LATE-SHOP-1', 1000, 'UGX', %L)$q$,
+         c_t, c_site, v_done, c_sup, c_sup), 'SHIFT_NOT_OPEN') THEN
+    RAISE EXCEPTION 'CLOSED 2b: an approved shift took a late discount or shop sale';
+  END IF;
+  INSERT INTO discount_grant (tenant_id, site_id, shift_id, staff_id, amount, litres, reason, authorised_by)
+  VALUES (c_t, c_site, v_open, v_att, 1000, 5, 'Fleet discount on the open shift', c_sup);
+  RAISE NOTICE 'ok  2b: an approved shift takes no discount or shop sale; the open shift still does';
 
   -- 3
   IF NOT pg_temp.refused(format($q$INSERT INTO credit_sale (tenant_id, site_id, shift_id, customer_id, staff_id, attendant_id,
