@@ -35,13 +35,17 @@ const login = await fetch(`${API}/api/auth/login`, {
   method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.60.0.9' },
   body: JSON.stringify({ employeeNo: 'SUP01', password: PASSWORD }),
 });
-const token = (await login.json()).token;
+const me = await login.json();
+const token = me.token;
+if (!token) { console.log(`FAIL  offline: SUP01 signs in -- ${login.status} ${JSON.stringify(me).slice(0, 200)}`); process.exit(1); }
 const call = async (method, url, body) => {
   const r = await fetch(API + url, { method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'X-Forwarded-For': '10.60.0.9' }, body: body ? JSON.stringify(body) : undefined });
   const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = t; }
   return { status: r.status, data: d };
 };
-const site = sql(`SELECT site_id FROM staff WHERE employee_no = 'SUP01'`);
+// The signed-in SUP01's own station: the interaction test onboards a second
+// company, which has its own SUP01.
+const site = me.siteId;
 let shiftId = sql(`SELECT id FROM shift WHERE site_id = '${site}' AND state = 'OPEN' LIMIT 1`);
 if (!shiftId) {
   const free = sql(`SELECT d::date || '|' || l FROM generate_series(fn_business_date('${site}', now()), fn_business_date('${site}', now()) + 5, interval '1 day') d,
