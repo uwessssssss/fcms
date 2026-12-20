@@ -97,7 +97,7 @@ async function runRole(browser, user, idx) {
         if (!(await btn.isVisible()) || !(await btn.isEnabled())) continue;
         await btn.click({ timeout: 3000 });
         n++;
-        await page.waitForTimeout(700);
+        await page.waitForTimeout(450);
         const now = await page.locator('main').innerText().catch(() => '');
         const err = now.match(ERROR_TEXT);
         if (err && !bodyText.includes(err[0])) pending.push(`on screen after: "${err[0]}"`);

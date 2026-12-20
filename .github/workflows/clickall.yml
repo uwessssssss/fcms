@@ -1,0 +1,96 @@
+# Every button on every screen, one role per job, before a demo. Run by hand
+# (Actions > Click-through > Run workflow) or on a push to a clickthrough/*
+# or fix/demo-* branch. It reports; it gates nothing.
+name: Click-through
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fix/demo-*", "clickthrough/*"]
+
+jobs:
+  role:
+    permissions:
+      contents: write   # pushes each role's screenshots to clickall/<role>
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        user: [SUP01, MGR01, ACC01, DEP01, DSUP01, AUD01, HO01, SYSADMIN]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      POSTGRES_USER: postgres
+      PGUSER: postgres
+      DEMO_PASSWORD: "Demo-2026!"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Database -- the saved 90-day demo
+        env:
+          FCMS_APP_PASSWORD: e2e-app-password
+          FCMS_DEMO_DUMP: db/sim/fcms_sim.dump
+        run: |
+          bash deploy/db/10-fcms.sh
+          psql -d fcms -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql
+      - name: API -- build and start
+        run: |
+          dotnet build api -c Release
+          cd api
+          export FCMS_DB="Host=localhost;Port=5432;Database=fcms;Username=fcms_app;Password=e2e-app-password;MaxPoolSize=25"
+          export Auth__SigningKey="$(openssl rand -base64 48)"
+          export ASPNETCORE_URLS=http://localhost:5000
+          export Proxy__TrustForwardedFor=true
+          nohup dotnet bin/Release/net8.0/Fcms.Api.dll > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://localhost:5000/health >/dev/null && break; sleep 2; done
+          curl -fsS http://localhost:5000/health || (cat /tmp/api.log; exit 1)
+      - name: Web -- build and start
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:5000
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          nohup npx next start -p 3000 > /tmp/web.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://localhost:3000/sign-up-login-screen >/dev/null && break; sleep 2; done
+      - name: Press every button as ${{ matrix.user }}
+        working-directory: tests/e2e
+        env:
+          BASE: http://localhost:3000
+          PASSWORD: "Demo-2026!"
+          USERS: ${{ matrix.user }}
+          MAX_PER_SCREEN: "30"
+        run: |
+          npm install --no-audit --no-fund
+          sudo apt-get update -qq
+          npx playwright install --with-deps chromium
+          node clickall.mjs | tee out-clickall.log
+          echo '```' >> "$GITHUB_STEP_SUMMARY"; grep -E "^(FAIL|PASS|CLICKALL)" out-clickall.log >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the screenshots (demo data only)
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf /tmp/review && mkdir -p /tmp/review
+          cp -r tests/e2e/out/shots /tmp/review/shots 2>/dev/null || true
+          cp tests/e2e/out/CLICKALL.json tests/e2e/out-clickall.log /tmp/review/ 2>/dev/null || true
+          cd /tmp/review
+          git init -q -b "clickall/${{ matrix.user }}" && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "click-through at ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "clickall/${{ matrix.user }}"
