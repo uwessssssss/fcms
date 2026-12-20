@@ -95,7 +95,13 @@ async function runRole(browser, user, idx) {
       const before = page.url();
       try {
         if (!(await btn.isVisible()) || !(await btn.isEnabled())) continue;
-        await btn.click({ timeout: 3000 });
+        try {
+          await btn.click({ timeout: 2500 });
+        } catch {
+          // something from the last press still covers it: open the screen again
+          await open();
+          await page.locator('main button').nth(i).click({ timeout: 2500 });
+        }
         n++;
         await page.waitForTimeout(450);
         const now = await page.locator('main').innerText().catch(() => '');
@@ -117,6 +123,31 @@ async function runRole(browser, user, idx) {
     console.log(`${f ? 'FAIL' : 'PASS'}  ${user} ${route}: ${n} pressed${screen.skipped.length ? `, ${screen.skipped.length} not pressed` : ''}${f ? ` -- ${JSON.stringify([...screen.onOpen, ...screen.faults]).slice(0, 400)}` : ''}`);
   }
   await ctx.close();
+}
+
+// A station day needs an open shift: without one, Shift operations and Shift
+// closure show only the opening form. OPEN_SHIFT=1 opens one through the API.
+if (process.env.OPEN_SHIFT === '1') {
+  const { execFileSync } = await import('node:child_process');
+  const sql = (q) => execFileSync('psql', ['-d', process.env.PGDATABASE || 'fcms', '-X', '-At', '-F', '|', '-c', q], { encoding: 'utf8' }).trim();
+  const API = (process.env.API || 'http://localhost:5000').replace(/\/$/, '');
+  const login = await fetch(`${API}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.71.0.1' }, body: JSON.stringify({ employeeNo: 'SUP01', password: PASSWORD }) });
+  const me = await login.json();
+  const site = me.siteId;
+  if (me.token && !sql(`SELECT id FROM shift WHERE site_id = '${site}' AND state = 'OPEN' LIMIT 1`)) {
+    const free = sql(`SELECT d::date || '|' || l FROM generate_series(fn_business_date('${site}', now()), fn_business_date('${site}', now()) + 5, interval '1 day') d,
+                             unnest(ARRAY['DAY','MID','NIGHT']) l
+                       WHERE NOT EXISTS (SELECT 1 FROM shift WHERE site_id = '${site}' AND business_date = d::date AND label = l)
+                       ORDER BY d, l LIMIT 1`).split('|');
+    const tanks = sql(`SELECT id FROM tank WHERE site_id = '${site}' AND is_active ORDER BY code`).split('\n');
+    const dip = (t) => Number(sql(`SELECT round(product_litres, 1) FROM dip_reading WHERE tank_id = '${t}' ORDER BY captured_at DESC, id DESC LIMIT 1`));
+    const nz = sql(`SELECT id FROM nozzle WHERE site_id = '${site}' AND is_active ORDER BY code LIMIT 3`).split('\n');
+    const att = sql(`SELECT id FROM staff WHERE site_id = '${site}' AND role = 'ATTENDANT' AND is_active ORDER BY employee_no LIMIT 3`).split('\n');
+    const r = await fetch(`${API}/api/shifts/open`, { method: 'POST', headers: { Authorization: 'Bearer ' + me.token, 'Content-Type': 'application/json', 'X-Forwarded-For': '10.71.0.1' },
+      body: JSON.stringify({ label: free[1], businessDate: free[0], openingDips: tanks.map((t) => ({ tankId: t, productLitres: dip(t), waterLitres: 0 })),
+        roster: nz.map((n, i) => ({ nozzleId: n, attendantId: att[i], volumeTotalizer: null, electronicTotalizer: null, photoUrl: null })) }) });
+    console.log(`NOTE  a shift was opened for the click-through: ${r.status}`);
+  }
 }
 
 const browser = await chromium.launch();

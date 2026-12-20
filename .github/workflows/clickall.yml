@@ -74,8 +74,11 @@ jobs:
         env:
           BASE: http://localhost:3000
           PASSWORD: "Demo-2026!"
+          API: http://localhost:5000
+          PGDATABASE: fcms
           USERS: ${{ matrix.user }}
           MAX_PER_SCREEN: "30"
+          OPEN_SHIFT: "1"
         run: |
           npm install --no-audit --no-fund
           sudo apt-get update -qq

@@ -1,5 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 import { rowOpen } from '@/lib/rowOpen';
 import { ApiError, api } from '@/lib/api';
 import type { EquipmentRow, ProductRow, TankInventoryRow, UpsertNozzle, UpsertPump, UpsertTank } from '@/types/api';
@@ -588,6 +589,7 @@ export default function PumpSetupContent() {
       {/* Pump modal */}
       {showPumpModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+          <EscapeCloses onClose={() => setShowPumpModal(false)} />
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editPumpId ? 'Edit pump' : 'Add pump'}</h2>
             <div className="space-y-4">
@@ -611,6 +613,7 @@ export default function PumpSetupContent() {
       {/* Nozzle modal */}
       {showNozzleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+          <EscapeCloses onClose={() => setShowNozzleModal(false)} />
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editNozzleId ? 'Edit nozzle' : 'Add nozzle'}</h2>
             <div className="space-y-4">
@@ -654,6 +657,7 @@ export default function PumpSetupContent() {
       {/* Tank modal */}
       {showTankModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+          <EscapeCloses onClose={() => setShowTankModal(false)} />
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editTankId ? 'Edit tank' : 'Add tank'}</h2>
             <div className="space-y-4">

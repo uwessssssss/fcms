@@ -1,5 +1,6 @@
 'use client';
 import { cur, moneyPlaces } from '@/lib/currency';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 import { useCan } from '@/lib/useCan';
 import { api, ApiError } from '@/lib/api';
 import type { DryCardLine, DryItemView } from '@/types/api';
@@ -276,6 +277,7 @@ export default function OtherStocksContent() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}>
+          <EscapeCloses onClose={() => setShowModal(false)} />
           <div className="w-full max-w-lg rounded-2xl p-6 space-y-4 slide-up" style={{ background: 'var(--card)', border: '1px solid rgb(var(--overlay-rgb) / 0.08)' }}>
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-foreground">{editId ? 'Edit stock item' : 'Add stock item'}</h3>

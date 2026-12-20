@@ -1,5 +1,6 @@
 'use client';
 import { useSort } from '@/lib/useSort';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 import { useQueryParam } from '@/lib/useQueryParam';
 import { rowOpen } from '@/lib/rowOpen';
 import { cur } from '@/lib/currency';
@@ -636,6 +637,7 @@ export default function CreditCustomersContent() {
 
       {stmtFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+          <EscapeCloses onClose={() => setStmtFor(null)} />
           <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl border p-5 space-y-3"
                style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex flex-wrap items-end justify-between gap-2">
@@ -698,6 +700,7 @@ export default function CreditCustomersContent() {
 
       {payFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+          <EscapeCloses onClose={() => setPayFor(null)} />
           <div className="w-full max-w-sm rounded-2xl border p-5 space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div>
               <h2 className="text-base font-semibold text-foreground">Record a payment</h2>

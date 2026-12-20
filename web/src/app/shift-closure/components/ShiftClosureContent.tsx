@@ -1,5 +1,6 @@
 'use client';
 import Term from '@/components/ui/Term';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 import { rowOpen } from '@/lib/rowOpen';
 import { cur, moneyPlaces } from '@/lib/currency';
 import { api, ApiError } from '@/lib/api';
@@ -874,6 +875,7 @@ export default function ShiftClosureContent() {
       {/* Close confirm modal */}
       {showCloseConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
+          <EscapeCloses onClose={() => setShowCloseConfirm(false)} />
           <div className="rounded-2xl border p-6 w-full max-w-md" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'color-mix(in srgb, var(--success) 15%, transparent)' }}>

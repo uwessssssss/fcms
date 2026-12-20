@@ -1,5 +1,6 @@
 'use client';
 import { cur } from '@/lib/currency';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 
 /**
  * The books (migrations 610/620): reconciliations, receivables, trial
@@ -386,6 +387,7 @@ function Journals({ accounts, openAccount }: { accounts: AccountRow[]; openAccou
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
+          <EscapeCloses onClose={() => setOpen(null)} />
           <div className="w-full max-w-3xl rounded-xl border p-5 space-y-3 max-h-[90vh] overflow-y-auto" style={card}>
             <div className="flex justify-between gap-3">
               <div>
@@ -474,6 +476,7 @@ function ManualJournalForm({ accounts, onClose, onDone }: { accounts: AccountRow
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
+      <EscapeCloses onClose={onClose} />
       <div className="w-full max-w-3xl rounded-xl border p-5 space-y-3 max-h-[90vh] overflow-y-auto" style={card}>
         <div className="flex justify-between"><h2 className="text-sm font-semibold">Manual journal</h2>
           <button className="text-xs underline" style={muted} onClick={onClose}>Cancel</button></div>

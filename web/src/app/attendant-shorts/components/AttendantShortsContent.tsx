@@ -1,5 +1,6 @@
 'use client';
 import { useSort } from '@/lib/useSort';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 import { rowOpen } from '@/lib/rowOpen';
 import DetailDrawer from '@/components/ui/DetailDrawer';
 import { cur } from '@/lib/currency';
@@ -397,6 +398,7 @@ export default function AttendantShortsContent() {
       {/* Modal */}
       {recovering && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+          <EscapeCloses onClose={() => setRecovering(null)} />
           <div className="w-full max-w-md rounded-2xl border p-5 space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div>
               <h2 className="text-base font-semibold text-foreground">Record a recovery</h2>
@@ -441,6 +443,7 @@ export default function AttendantShortsContent() {
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+          <EscapeCloses onClose={() => setShowModal(false)} />
           <div className="w-full max-w-lg rounded-2xl p-6 max-h-[90vh] overflow-y-auto" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit short record' : 'Record short'}</h2>
             <div className="space-y-4">

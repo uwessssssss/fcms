@@ -1,5 +1,6 @@
 'use client';
 import { useSort } from '@/lib/useSort';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 import DetailDrawer from '@/components/ui/DetailDrawer';
 import { rowOpen } from '@/lib/rowOpen';
 import { useQueryParam } from '@/lib/useQueryParam';
@@ -351,6 +352,7 @@ export default function DeliveriesContent() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
+          <EscapeCloses onClose={() => setShowModal(false)} />
           <div className="rounded-2xl border w-full max-w-2xl max-h-[90vh] overflow-y-auto" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
             <div className="px-6 py-4 border-b flex items-center justify-between sticky top-0" style={{ borderColor: 'var(--border)', backgroundColor: 'var(--card)' }}>
               <h3 className="text-base font-bold text-foreground">{editId ? 'Edit delivery' : 'Record new delivery'}</h3>
