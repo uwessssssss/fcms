@@ -1039,7 +1039,7 @@ export default function ShiftOperationsContent() {
           </div>
 
           {/* ── EXCEPTIONS ── */}
-          <div className="rounded-xl border p-4 space-y-2" style={card}>
+          <div id="exceptions" className="rounded-xl border p-4 space-y-2 scroll-mt-4" style={card}>
             <h2 className="text-sm font-semibold text-foreground">
               Open exceptions {exceptions.length > 0 && `(${exceptions.length})`}
             </h2>
