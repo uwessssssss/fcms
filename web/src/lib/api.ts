@@ -217,12 +217,23 @@ async function request<T>(
     try {
       payload = JSON.parse(text);
     } catch {
-      payload = { message: text };
+      // Not the API's own answer (a proxy's or a gateway's page). Its text is
+      // HTML or a stack, never words for the person at the counter.
+      payload = res.ok ? { message: text } : null;
     }
   }
 
   if (!res.ok) {
-    const p = (payload ?? {}) as { code?: string; message?: string; detail?: unknown };
+    const p = (payload ?? {}) as { code?: string; message?: string; detail?: unknown; title?: string; errors?: Record<string, string[]> };
+    // The framework's own refusal of a malformed request carries a title and
+    // a list per field, not our message: say which boxes, in words.
+    if (!p.message && p.errors && typeof p.errors === "object") {
+      const fields = Object.keys(p.errors).map((f) => f.replace(/^\$\.?/, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()).filter(Boolean);
+      p.message = fields.length
+        ? `Check ${fields.slice(0, 3).join(", ")}: ${fields.length === 1 ? "it is" : "they are"} missing or not in the right form.`
+        : "Some of what was entered is not in the right form. Check the boxes and try again.";
+      p.code ??= "INVALID_INPUT";
+    }
 
     // A wrong password is a 401 too, but it is not the end of a session: the
     // login screen must be able to say "that password is not right", and a
@@ -274,7 +285,14 @@ async function request<T>(
     throw new ApiError(
       res.status,
       p.code ?? "UNKNOWN",
-      p.message ?? `The server refused that (${res.status}).`,
+      p.message ??
+        (res.status >= 500
+          ? "The server could not finish that. Nothing was changed. Try again, and if it happens again, tell your administrator."
+          : res.status === 403
+            ? "Your role cannot do that."
+            : res.status === 404
+              ? "That record could not be found. It may have been changed by someone else: reload the page."
+              : "That could not be saved. Check what was entered and try again."),
       p.detail,
       traceId,
     );

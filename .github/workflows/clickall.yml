@@ -13,7 +13,7 @@ jobs:
     permissions:
       contents: write   # pushes each role's screenshots to clickall/<role>
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -85,6 +85,16 @@ jobs:
           npx playwright install --with-deps chromium
           node clickall.mjs | tee out-clickall.log
           echo '```' >> "$GITHUB_STEP_SUMMARY"; grep -E "^(FAIL|PASS|CLICKALL)" out-clickall.log >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Fill every form as ${{ matrix.user }}
+        if: always()
+        working-directory: tests/e2e
+        env:
+          BASE: http://localhost:3000
+          PASSWORD: "Demo-2026!"
+          USERS: ${{ matrix.user }}
+        run: |
+          node formcheck.mjs | tee out-formcheck.log
+          echo '```' >> "$GITHUB_STEP_SUMMARY"; grep -E "^(FAIL|NOTE|PASS|FORMCHECK)" out-formcheck.log >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the screenshots (demo data only)
         if: always()
         env:
@@ -92,7 +102,7 @@ jobs:
         run: |
           rm -rf /tmp/review && mkdir -p /tmp/review
           cp -r tests/e2e/out/shots /tmp/review/shots 2>/dev/null || true
-          cp tests/e2e/out/CLICKALL.json tests/e2e/out-clickall.log /tmp/review/ 2>/dev/null || true
+          cp tests/e2e/out/CLICKALL.json tests/e2e/out/FORMCHECK.json tests/e2e/out-clickall.log tests/e2e/out-formcheck.log /tmp/review/ 2>/dev/null || true
           cd /tmp/review
           git init -q -b "clickall/${{ matrix.user }}" && git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "click-through at ${GITHUB_SHA::7}"
