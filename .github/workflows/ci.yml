@@ -295,6 +295,8 @@ jobs:
           node interact.mjs; interact=$?
           # last: it opens a shift on the first free day and leaves it open
           node offline.mjs; offline=$?
+          # every button on every screen, for every role: a report, not a gate
+          node clickall.mjs > out/clickall.log 2>&1; grep -E "^FAIL|^CLICKALL" out/clickall.log | head -150
           # the shift it closed, recomputed from its readings with the rest
           psql -d fcms -X -q -v ON_ERROR_STOP=1 -f ../../tools/audit/shift_math.sql | grep "SHIFT MATH"; audit=${PIPESTATUS[0]}
           exit $(( screens || phone || values || closescreen || flow || currency || interact || offline || audit ))
