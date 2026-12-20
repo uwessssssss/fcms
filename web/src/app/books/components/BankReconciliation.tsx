@@ -1,5 +1,6 @@
 'use client';
 import { cur } from '@/lib/currency';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 
 /**
  * Bank and mobile money against their statements (migration 630).
@@ -136,6 +137,7 @@ function ImportStatement({ account, onDone, onClose }: { account: MoneyAccountRo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
+      <EscapeCloses onClose={onClose} />
       <div className="w-full max-w-3xl rounded-xl border p-5 space-y-3 max-h-[90vh] overflow-y-auto" style={card}>
         <div className="flex justify-between"><h2 className="text-sm font-semibold">Import a statement — {account.name}</h2>
           <button className="text-xs underline" style={muted} onClick={onClose}>Cancel</button></div>
@@ -199,6 +201,7 @@ function Transfer({ accounts, onDone, onClose }: { accounts: MoneyAccountRow[]; 
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
+      <EscapeCloses onClose={onClose} />
       <div className="w-full max-w-lg rounded-xl border p-5 space-y-3" style={card}>
         <div className="flex justify-between"><h2 className="text-sm font-semibold">Move money between accounts</h2>
           <button className="text-xs underline" style={muted} onClick={onClose}>Cancel</button></div>
@@ -236,6 +239,7 @@ function NewAccount({ onDone, onClose }: { onDone: () => void; onClose: () => vo
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
+      <EscapeCloses onClose={onClose} />
       <div className="w-full max-w-lg rounded-xl border p-5 space-y-3" style={card}>
         <div className="flex justify-between"><h2 className="text-sm font-semibold">Add a bank account</h2>
           <button className="text-xs underline" style={muted} onClick={onClose}>Cancel</button></div>
@@ -445,6 +449,7 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
 
       {post && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
+          <EscapeCloses onClose={() => setPost(null)} />
           <div className="w-full max-w-lg rounded-xl border p-5 space-y-3" style={card}>
             <h2 className="text-sm font-semibold">Post to the books: {post.item.description} ({n2(post.item.amount)})</h2>
             <p className="text-xs" style={muted}>

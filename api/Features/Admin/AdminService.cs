@@ -196,7 +196,12 @@ public sealed class AdminService
     public AdminService(IUnitOfWork uow, ICurrentUser user) => (_uow, _user) = (uow, user);
 
     private static readonly HashSet<string> Roles = new(StringComparer.OrdinalIgnoreCase)
-        { "ATTENDANT", "SUPERVISOR", "MANAGER", "ACCOUNTANT", "AUDITOR", "ADMIN" };   // no DIRECTOR (690)
+        { "ATTENDANT", "SUPERVISOR", "MANAGER", "ACCOUNTANT", "AUDITOR", "ADMIN",
+          // Head office is a role a person holds, so saving their record must
+          // accept it: editing a head office user's phone was refused as
+          // "not a role" (review 19 Dec 2026, D12). Who may APPOINT one is the
+          // database's appointment rule (280/290/1110), not this list.
+          "HEAD_OFFICE" };   // no DIRECTOR (690)
 
     // === STAFF ===============================================================
 

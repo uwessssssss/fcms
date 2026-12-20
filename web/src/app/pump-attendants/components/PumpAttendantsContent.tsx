@@ -1,5 +1,6 @@
 'use client';
 import { useSort } from '@/lib/useSort';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 import { rowOpen } from '@/lib/rowOpen';
 import DetailDrawer from '@/components/ui/DetailDrawer';
 import { ApiError, api } from '@/lib/api';
@@ -137,7 +138,7 @@ export default function PumpAttendantsContent() {
    */
   const handleSave = async () => {
       clearProblem('p0');
-    if (!form.name.trim()) return;
+    if (!form.name.trim()) { flagProblem('p0', "Enter the attendant's name first"); showToast("Enter the attendant's name first", 'error'); return; }
     if (editId) {
       try {
         // The role stays ATTENDANT, so the appointment rule has nothing to
@@ -351,6 +352,7 @@ export default function PumpAttendantsContent() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+          <EscapeCloses onClose={() => setShowModal(false)} />
           <div className="w-full max-w-lg rounded-2xl p-6 max-h-[90vh] overflow-y-auto" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit attendant' : 'Add attendant'}</h2>
             <div className="space-y-4">

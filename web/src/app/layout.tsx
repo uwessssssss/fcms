@@ -4,6 +4,7 @@ import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import '../styles/tailwind.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { ToastProvider } from '@/components/ui/Toast';
 import { cookies, headers } from 'next/headers';
 import { THEME_COOKIE, themeFromCookie } from '@/lib/theme';
 
@@ -36,7 +37,12 @@ export default async function RootLayout({
           className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className={GeistSans.className}>
         <AuthProvider>
-          {children}
+          {/* One place for every screen's messages. It used to be mounted by
+              four pages only: on the other twenty-four every "saved" and
+              every refusal went nowhere (demo check, 20 Dec 2026). */}
+          <ToastProvider>
+            {children}
+          </ToastProvider>
         </AuthProvider>
 </body>
     </html>

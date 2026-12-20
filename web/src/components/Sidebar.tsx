@@ -32,7 +32,9 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { key: 'nav-overview', label: 'All sites overview', icon: 'Squares2X2Icon', href: '/', group: 'Monitor', headOfficeOnly: true },
   { key: 'nav-site-ops', label: 'Site operations', icon: 'BuildingStorefrontIcon', href: '/site-operations-detail', group: 'Monitor' },
-  { key: 'nav-alerts', label: 'Alerts', icon: 'BellAlertIcon', href: '/shift-operations', group: 'Monitor' },
+  // To the open exceptions on Shift operations. With the same address as Shift
+  // operations, both lit up at once there (click-through, 20 Dec 2026).
+  { key: 'nav-alerts', label: 'Alerts', icon: 'BellAlertIcon', href: '/shift-operations#exceptions', group: 'Monitor' },
   { key: 'nav-tanks', label: 'Tank inventory', icon: 'BeakerIcon', href: '/inventory/tanks', group: 'Inventory' },
   { key: 'nav-deliveries', label: 'Fuel deliveries', icon: 'TruckIcon', href: '/inventory/deliveries', group: 'Inventory', needsAny: ['report.view', 'delivery.receive'] },
   { key: 'nav-other-stocks', label: 'Other stocks', icon: 'ArchiveBoxIcon', href: '/other-stocks', group: 'Inventory' },

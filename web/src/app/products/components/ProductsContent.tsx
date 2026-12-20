@@ -1,5 +1,6 @@
 'use client';
 import { useSort } from '@/lib/useSort';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 import { rowOpen } from '@/lib/rowOpen';
 import DetailDrawer from '@/components/ui/DetailDrawer';
 import { cur } from '@/lib/currency';
@@ -209,7 +210,7 @@ export default function ProductsContent() {
   };
 
   const handleSave = async () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim()) { showToast('Enter the product name first', 'error'); return; }
     if (editId) {
       try {
         // Renaming is free. Changing the UNIT of a product a tank already
@@ -279,6 +280,7 @@ export default function ProductsContent() {
 
   const priceModal = priceFor && (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+          <EscapeCloses onClose={() => setPriceFor(null)} />
       <div className="w-full max-w-sm rounded-2xl border p-5 space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
         <div>
           <h2 className="text-base font-semibold text-foreground">Schedule a price change</h2>
@@ -433,6 +435,7 @@ export default function ProductsContent() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+          <EscapeCloses onClose={() => setShowModal(false)} />
           <div className="w-full max-w-lg rounded-2xl p-6 max-h-[90vh] overflow-y-auto" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit product' : 'Add product'}</h2>
             <div className="space-y-4">

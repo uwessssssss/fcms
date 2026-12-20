@@ -1,5 +1,6 @@
 'use client';
 import { useSort } from '@/lib/useSort';
+import EscapeCloses from '@/components/ui/EscapeCloses';
 import { rowOpen } from '@/lib/rowOpen';
 import DetailDrawer from '@/components/ui/DetailDrawer';
 import { cur } from '@/lib/currency';
@@ -213,11 +214,6 @@ export default function AttendantShortsContent() {
   const pendingShorts = filtered.filter(s => s.status === 'pending').reduce((sum, s) => sum + s.shortAmount, 0);
   const resolvedShorts = filtered.filter(s => s.status === 'resolved').reduce((sum, s) => sum + s.shortAmount, 0);
 
-  const openAdd = () => {
-    setEditId(null);
-    setForm({ ...EMPTY_FORM });
-    setShowModal(true);
-  };
   const openEdit = (s: Short) => {
     setEditId(s.id);
     const { id, ...rest } = s;
@@ -261,13 +257,10 @@ export default function AttendantShortsContent() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Attendant shorts</h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Track and manage pump attendant cash shortages</p>
+          <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
+            Track and recover pump attendant cash shortages. A shortage is raised at shift close, from the meters against the attendant&apos;s cash-up, so it is never typed in here.
+          </p>
         </div>
-        {can('shortage.approve') && (
-          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold btn-primary">
-            <Icon name="PlusIcon" size={16} />Record short
-          </button>
-        )}
       </div>
 
       {/* Summary cards */}
@@ -397,6 +390,7 @@ export default function AttendantShortsContent() {
       {/* Modal */}
       {recovering && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }}>
+          <EscapeCloses onClose={() => setRecovering(null)} />
           <div className="w-full max-w-md rounded-2xl border p-5 space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--border)' }}>
             <div>
               <h2 className="text-base font-semibold text-foreground">Record a recovery</h2>
@@ -441,6 +435,7 @@ export default function AttendantShortsContent() {
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+          <EscapeCloses onClose={() => setShowModal(false)} />
           <div className="w-full max-w-lg rounded-2xl p-6 max-h-[90vh] overflow-y-auto" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
             <h2 className="text-lg font-bold text-foreground mb-5">{editId ? 'Edit short record' : 'Record short'}</h2>
             <div className="space-y-4">
