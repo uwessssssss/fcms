@@ -15,7 +15,7 @@ set -u
 DB="${PGDATABASE:-fcms_check}"
 TANK=0d000000-0000-4000-8000-00000000d001
 SET="SELECT set_config('app.tenant_id','0a000000-0000-4000-8000-000000000001',false),
-            set_config('app.staff_id','10000000-0000-4000-8000-000000000001',false) \\g /dev/null"
+            set_config('app.staff_id','10000000-0000-4000-8000-0000000000d1',false) \\g /dev/null"
 q() { printf '%s\n%s\n' "$SET" "$1;" | psql -d "$DB" -X -At -v ON_ERROR_STOP=1 -f -; }
 STOCK=$(q "SELECT round(fn_book_stock('$TANK'), 3)" | tail -1)
 TAKE=$(python3 -c "print(round($STOCK - 100, 3))")
@@ -29,7 +29,7 @@ WITH bs AS (
   INSERT INTO bulk_sale (tenant_id, site_id, tank_id, product_id, customer_id, invoice_no, truck_reg,
                          litres, metered_litres, basis, unit_price, amount, unit_cost, payment_terms, recorded_by)
   SELECT t.tenant_id, t.site_id, t.id, t.product_id, (SELECT id FROM credit_customer WHERE code = 'WHL-01'),
-         '$TAG-$1', 'UBA 00$1A', $TAKE, $TAKE, 'METER', 1, $TAKE, 1, 'CASH', '10000000-0000-4000-8000-000000000001'
+         '$TAG-$1', 'UBA 00$1A', $TAKE, $TAKE, 'METER', 1, $TAKE, 1, 'CASH', '10000000-0000-4000-8000-0000000000d1'
     FROM tank t WHERE t.id = '$TANK' RETURNING *)
 INSERT INTO fuel_movement (tenant_id, site_id, tank_id, product_id, kind, litres, signed_litres, unit_cost,
                            bulk_sale_id, occurred_at, recorded_by)

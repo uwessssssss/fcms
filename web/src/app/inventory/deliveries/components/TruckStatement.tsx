@@ -131,8 +131,8 @@ export default function TruckStatement() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead><tr style={muted}>
-                      {['Date', 'Note', 'Site', 'Fuel', 'At 20°C', 'Dip before', 'Dip after', 'Sold during', 'Into tank', 'Gain / loss', 'Owed'].map((h) =>
-                        <th key={h} className={`p-2 ${['Date', 'Note', 'Site', 'Fuel'].includes(h) ? 'text-left' : 'text-right'}`}>{h}</th>)}
+                      {['Date', 'Note', 'Site', 'Fuel', 'At 20°C', 'Dip before', 'Dip after', 'Sold during', 'Into tank', 'Gain / loss', 'Owed', 'Approved'].map((h) =>
+                        <th key={h} className={`p-2 ${['Date', 'Note', 'Site', 'Fuel', 'Approved'].includes(h) ? 'text-left' : 'text-right'}`}>{h}</th>)}
                     </tr></thead>
                     <tbody>
                       {k.lines.map((r) => (
@@ -152,6 +152,7 @@ export default function TruckStatement() {
                             {r.gainLitres > 0 ? `+${L(r.gainLitres)} L` : r.lossLitres > 0 ? `-${L(r.lossLitres)} L` : '0 L'}
                           </td>
                           <td className="p-2 text-right font-mono-nums">{r.lossValue > 0 ? money(r.lossValue) : '—'}</td>
+                          <td className="p-2" title={r.approvalNote ?? undefined}>{r.approvedByName ?? 'Waiting'}</td>
                         </tr>
                       ))}
                     </tbody>

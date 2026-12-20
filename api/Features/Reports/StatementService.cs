@@ -361,6 +361,11 @@ public sealed class StatementService
                    dl.unit_cost       AS "cost_per_litre",
                    round(COALESCE(dl.received_litres, 0) * COALESCE(dl.unit_cost, 0), 2) AS "cost",
                    d.driver_name      AS "driver",
+                   -- (1160) a received truck waits for a manager's approval
+                   CASE WHEN d.status <> 'RECEIVED' THEN NULL
+                        WHEN d.approved_by IS NULL THEN 'AWAITING' ELSE 'APPROVED' END AS "approval",
+                   ap.full_name       AS "approved_by",
+                   d.received_by::text AS "received_by",   -- the receiver cannot approve; not a column
                    d.id::text         AS "delivery_id"   -- what a link opens; not a column
               FROM delivery d
               JOIN delivery_line dl ON dl.delivery_id = d.id
@@ -368,6 +373,7 @@ public sealed class StatementService
               LEFT JOIN supplier sup ON sup.id = d.supplier_id
               LEFT JOIN dip_reading db ON db.id = dl.dip_before_id
               LEFT JOIN dip_reading da ON da.id = dl.dip_after_id
+              LEFT JOIN staff ap ON ap.id = d.approved_by
              WHERE (@site::uuid IS NULL OR d.site_id = @site)
                AND COALESCE(d.decant_ended_at, d.arrived_at) >= @from::date - 3 AND COALESCE(d.decant_ended_at, d.arrived_at) < @to::date + 4 AND fn_business_date(d.site_id, COALESCE(d.decant_ended_at, d.arrived_at)) BETWEEN @from AND @to
              ORDER BY COALESCE(d.decant_ended_at, d.arrived_at) DESC
@@ -377,7 +383,8 @@ public sealed class StatementService
              C("on_note", "On note", "litres"), C("received", "Received", "litres"),
              C("variance", "Variance", "litres"), C("status", "Status", "pill"),
              C("dip_before", "Dip before", "litres"), C("dip_after", "Dip after", "litres"),
-             C("cost_per_litre", "Cost / L", "money"), C("cost", "Cost", "money"), C("driver", "Driver")],
+             C("cost_per_litre", "Cost / L", "money"), C("cost", "Cost", "money"), C("driver", "Driver"),
+             C("approval", "Approval", "pill"), C("approved_by", "Approved by")],
             ["on_note", "received", "variance", "cost"]),
 
         ["own-use"] = new(

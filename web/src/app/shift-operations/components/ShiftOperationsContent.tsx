@@ -678,7 +678,7 @@ export default function ShiftOperationsContent() {
                   void run('Dip recorded', () =>
                   api.post<unknown>('/api/forecourt/dips', {
                     tankId: dip.tankId,
-                    context: 'SPOT',
+                    context: 'SPOT_CHECK',   // (1170) the server's name; 'SPOT' was refused every time
                     productLitres: Number(dip.litres),
                     waterLitres: dip.water ? Number(dip.water) : null,
                     dipMm: null, waterDipMm: null, temperatureC: null, photoUrl: null,
@@ -766,8 +766,17 @@ export default function ShiftOperationsContent() {
               </select>
               <input type="number" min={0} placeholder="Litres" className="input-field w-full text-xs"
                      value={ownUse.litres} onChange={(e) => setOwnUse({ ...ownUse, litres: e.target.value })} />
-              <input placeholder="What for? e.g. standby generator" className="input-field w-full text-xs"
-                     value={ownUse.purpose} onChange={(e) => setOwnUse({ ...ownUse, purpose: e.target.value })} />
+              {/* (1170) The server takes one of five purposes; a typed "standby
+                  generator" was refused every time. */}
+              <select aria-label="What for" className="input-field w-full text-xs"
+                      value={ownUse.purpose} onChange={(e) => setOwnUse({ ...ownUse, purpose: e.target.value })}>
+                <option value="">What for...</option>
+                <option value="GENERATOR">Generator</option>
+                <option value="COMPANY_VEHICLE">Company vehicle</option>
+                <option value="TRANSFER_OUT">Moved to another tank or site</option>
+                <option value="SAMPLE">Sample</option>
+                <option value="CLEANING">Cleaning</option>
+              </select>
               <IssueSummary issues={shiftIssues.own} tried={!!tried.own} />
               <button disabled={busy}
                 className="w-full py-2 rounded-lg text-xs font-semibold"
@@ -918,6 +927,9 @@ export default function ShiftOperationsContent() {
               )}
             </div>
 
+            {/* (1170) Drawn only for someone the server lets grant a discount: a
+                supervisor filled it in and was told "A supervisor cannot do that". */}
+            {can('discount.authorise') && (
             <div className="rounded-xl border p-4 space-y-2" style={card}>
               <h2 className="text-sm font-semibold text-foreground">Discount</h2>
               <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
@@ -954,6 +966,7 @@ export default function ShiftOperationsContent() {
                 Record discount
               </button>
             </div>
+            )}
 
             <div className="rounded-xl border p-4 space-y-2" style={card}>
               <h2 className="text-sm font-semibold text-foreground">Shop sale</h2>
