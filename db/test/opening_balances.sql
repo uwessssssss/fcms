@@ -46,7 +46,11 @@ DECLARE
   c2 uuid := '0e000000-0000-4000-8000-0000000000c2';
   s1 uuid := '0e000000-0000-4000-8000-0000000000d1';
   stn uuid := '0b000000-0000-4000-8000-000000000001';
-  d date := current_date - 1;
+  -- Yesterday by the STATION's day, not the server's: an opening is booked at
+  -- the end of its business day (06:00 Kampala, 03:00 UTC). current_date - 1
+  -- put that end in the future whenever the test ran between midnight and
+  -- 03:00 UTC, and book stock "now" read 0 (CI, 20 Dec 2026, 00:01 UTC).
+  d date := fn_business_date('0b000000-0000-4000-8000-000000000001', now()) - 1;
   ob uuid; v numeric; v2 numeric; n int; k text;
 BEGIN
   -- 1 ------------------------------------------------------------------------

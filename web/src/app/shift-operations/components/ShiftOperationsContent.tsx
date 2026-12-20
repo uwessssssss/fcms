@@ -1,5 +1,6 @@
 'use client';
 import { cur } from '@/lib/currency';
+import { OUTBOX_SENT_EVENT } from '@/lib/outbox';
 
 import { businessToday } from '@/lib/dates';
 import PartialLoadNotice from '@/components/ui/PartialLoadNotice';
@@ -204,13 +205,29 @@ export default function ShiftOperationsContent() {
     void load();
   }, [load]);
 
-  const run = async (what: string, fn: () => Promise<unknown>) => {
+  // Entries kept on this device reached the server: show them in the lists.
+  useEffect(() => {
+    const again = () => void load();
+    window.addEventListener(OUTBOX_SENT_EVENT, again);
+    return () => window.removeEventListener(OUTBOX_SENT_EVENT, again);
+  }, [load]);
+
+  // clear: empties the form when the entry was kept on this device, so a
+  // second press is not a second entry.
+  const run = async (what: string, fn: () => Promise<unknown>, clear?: () => void) => {
     setBusy(true);
     try {
       await fn();
       await load();
       showToast(what, 'success');
     } catch (e) {
+      // No connection: the entry waits on this device (lib/outbox) and the
+      // bar at the top says so. The form is free for the next one.
+      if ((e as ApiError).code === 'SAVED_OFFLINE') {
+        showToast((e as ApiError).message, 'warning');
+        clear?.();
+        return;
+      }
       // The server's refusal, in its own words: it names the nozzle, the tank
       // or the person, which is what the supervisor needs to act on.
       showToast((e as ApiError).message, 'error');
@@ -682,7 +699,7 @@ export default function ShiftOperationsContent() {
                     productLitres: Number(dip.litres),
                     waterLitres: dip.water ? Number(dip.water) : null,
                     dipMm: null, waterDipMm: null, temperatureC: null, photoUrl: null,
-                  }, { submission: `dip:${shift.id}` }));
+                  }, { submission: `dip:${shift.id}` }), () => setDip({ tankId: '', litres: '', water: '' }));
                 }}
               >
                 Record dip
@@ -748,7 +765,7 @@ export default function ShiftOperationsContent() {
                     measuredLitres: Number(test.measured),
                     returnedToTank: test.returned,
                     witnessedBy: null, photoUrl: null,
-                  }, { submission: `pump-test:${shift.id}` }));
+                  }, { submission: `pump-test:${shift.id}` }), () => setTest({ nozzleId: '', can: '20', measured: '', returned: true }));
                 }}
               >
                 Record test
@@ -788,7 +805,7 @@ export default function ShiftOperationsContent() {
                   api.post<unknown>(`/api/forecourt/shifts/${shift.id}/own-use`, {
                     tankId: ownUse.tankId, nozzleId: null,
                     litres: Number(ownUse.litres), purpose: ownUse.purpose, reference: null,
-                  }, { submission: `own-use:${shift.id}` }));
+                  }, { submission: `own-use:${shift.id}` }), () => setOwnUse({ tankId: '', litres: '', purpose: '' }));
                 }}
               >
                 Record own use
@@ -862,7 +879,7 @@ export default function ShiftOperationsContent() {
           </div>
 
           <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))' }}>
-            <div className="rounded-xl border p-4 space-y-2" style={card}>
+            <div className="rounded-xl border p-4 space-y-2" style={card} data-entry="credit">
               <h2 className="text-sm font-semibold text-foreground">Credit sale</h2>
               <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
                 Fuel on account. Unrecorded, the attendant is short by exactly this amount at close.
@@ -910,7 +927,7 @@ export default function ShiftOperationsContent() {
                       litres: Number(credit.litres),
                       voucherNo: credit.voucher.trim() || null,
                       odometer: null, signedBy: null, evidenceUrl: null,
-                    }, { submission: `credit-sale:${shift.id}` }));
+                    }, { submission: `credit-sale:${shift.id}` }), () => setCredit({ customerId: '', assignmentId: '', litres: '', voucher: '', plate: '' }));
                 }}
               >
                 Record credit sale
@@ -960,7 +977,7 @@ export default function ShiftOperationsContent() {
                       litres: null,
                       reason: disc.reason.trim(),
                       customerRef: null,
-                    }, { submission: `discount:${shift.id}` }));
+                    }, { submission: `discount:${shift.id}` }), () => setDisc({ attendantId: '', amount: '', reason: '' }));
                 }}
               >
                 Record discount
@@ -1008,7 +1025,7 @@ export default function ShiftOperationsContent() {
                       receiptNo: till.receipt.trim() || null,
                       customerRef: null,
                       lines: [{ itemId: till.itemId, qty: Number(till.qty), exchangeInItemId: null }],
-                    }, { submission: `shop-sale:${shift.id}` }));
+                    }, { submission: `shop-sale:${shift.id}` }), () => setTill({ sellerId: '', itemId: '', qty: '1', receipt: '' }));
                 }}
               >
                 Record shop sale

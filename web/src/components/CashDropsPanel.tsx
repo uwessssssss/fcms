@@ -15,6 +15,7 @@ import { cur } from '@/lib/currency';
  * pressing save.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { OUTBOX_SENT_EVENT } from '@/lib/outbox';
 import { api, ApiError } from '@/lib/api';
 import { Checker, fieldStyle, hasErrors } from '@/lib/checks';
 import { FieldIssues, IssueSummary } from '@/components/ui/Issues';
@@ -48,6 +49,11 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
   }, [shiftId]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const again = () => void load();
+    window.addEventListener(OUTBOX_SENT_EVENT, again);
+    return () => window.removeEventListener(OUTBOX_SENT_EVENT, again);
+  }, [load]);
 
   // The signed-in supervisor is the usual witness; preselect them when they
   // are one of the people the server allows.
@@ -89,7 +95,12 @@ export default function CashDropsPanel({ shiftId, people }: { shiftId: string; p
       setTried(false);
       await load();
     } catch (e) {
-      showToast((e as ApiError).message, 'error');
+      if ((e as ApiError).code === 'SAVED_OFFLINE') {
+        // kept on this device (lib/outbox); clear the form for the next one
+        showToast((e as ApiError).message, 'warning');
+        setForm((f) => ({ ...f, attendantId: '', amount: '', bookRef: '' }));
+        setTried(false);
+      } else showToast((e as ApiError).message, 'error');
     } finally {
       setBusy(false);
     }

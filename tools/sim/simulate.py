@@ -136,6 +136,15 @@ def r2(x: float) -> float:
 
 
 class Sim:
+    def voucher(self, n: int) -> str:
+        """A voucher book's number: random as a real book's look, but each one
+        used once, as the database now insists (1170, DUPLICATE_VOUCHER)."""
+        used = self.__dict__.setdefault('_vouchers', set())
+        while n in used:
+            n += 1
+        used.add(n)
+        return f'V-{n}'
+
     def __init__(self, db: Db, start: dt.date, days: int, seed: int):
         self.db, self.start, self.days = db, start, days
         self.rng = random.Random(seed)
@@ -483,7 +492,7 @@ INSERT INTO credit_sale (tenant_id, site_id, shift_id, customer_id, vehicle_id, 
                          nozzle_id, product_id, litres, unit_price, amount, voucher_no, odometer, signed_by, evidence_url,
                          customer_price_id)
 VALUES ({q(T)}, {q(SITE)}, {q(shift_id)}, {q(cust)}, NULL, {q(sup)}, {q(a)}, {q(NOZZLES[n])},
-        {q(PRODUCTS['AGO'])}, {lit}, {unit}, {amount}, {q(f'V-{rng.randint(1000, 9999)}')}, NULL, 'Driver', NULL,
+        {q(PRODUCTS['AGO'])}, {lit}, {unit}, {amount}, {q(self.voucher(rng.randint(1000, 9999)))}, NULL, 'Driver', NULL,
         {q(cp_id)});""")
                 self.stats["agreed_price_sales"] += 1 if cp_id else 0
                 # As the API does: over the customer's limit raises a flag, never a refusal.

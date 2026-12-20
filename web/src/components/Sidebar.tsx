@@ -25,6 +25,8 @@ export interface NavItem {
   needsGroup?: boolean;
   /** A permission the screen's data needs; not offered without it. */
   needs?: string;
+  /** Offered to anyone holding one of these (the deliveries list is also the receiver's work). */
+  needsAny?: string[];
 }
 
 export const navItems: NavItem[] = [
@@ -32,7 +34,7 @@ export const navItems: NavItem[] = [
   { key: 'nav-site-ops', label: 'Site operations', icon: 'BuildingStorefrontIcon', href: '/site-operations-detail', group: 'Monitor' },
   { key: 'nav-alerts', label: 'Alerts', icon: 'BellAlertIcon', href: '/shift-operations', group: 'Monitor' },
   { key: 'nav-tanks', label: 'Tank inventory', icon: 'BeakerIcon', href: '/inventory/tanks', group: 'Inventory' },
-  { key: 'nav-deliveries', label: 'Fuel deliveries', icon: 'TruckIcon', href: '/inventory/deliveries', group: 'Inventory', needs: 'report.view' },
+  { key: 'nav-deliveries', label: 'Fuel deliveries', icon: 'TruckIcon', href: '/inventory/deliveries', group: 'Inventory', needsAny: ['report.view', 'delivery.receive'] },
   { key: 'nav-other-stocks', label: 'Other stocks', icon: 'ArchiveBoxIcon', href: '/other-stocks', group: 'Inventory' },
   { key: 'nav-products', label: 'Products', icon: 'TagIcon', href: '/products', group: 'Inventory', needs: 'report.view' },
   { key: 'nav-stock-counts', label: 'Stock counts', icon: 'ClipboardDocumentCheckIcon', href: '/stock-counts', group: 'Inventory' },
@@ -97,6 +99,7 @@ export function useVisibleNav(): NavItem[] {
     // was shown 13 menu items that each opened onto a refusal. (D4) A session
     // saved before permissions were kept shows everything, as before.
     if (n.needs && user?.permissions && !user.permissions.includes(n.needs)) return false;
+    if (n.needsAny && user?.permissions && !n.needsAny.some((p) => user.permissions!.includes(p))) return false;
     return true;
   });
 }
