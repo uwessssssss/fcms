@@ -127,7 +127,8 @@ function judge(kind, r) {
   const server = r.posts.find((p) => p.status >= 500);
   if (server) return [`${kind}: server error ${server.status} on ${server.method} ${server.path}`, null];
   const saved = r.posts.find((p) => p.status >= 200 && p.status < 300);
-  if (saved) return kind === 'EMPTY' ? [`EMPTY: saved with nothing filled in (${saved.method} ${saved.path})`, null] : [null, `WRONG: a minus figure was accepted (${saved.method} ${saved.path})`];
+  if (saved) return kind === 'EMPTY' ? [`EMPTY: saved with nothing filled in (${saved.method} ${saved.path})`, null]
+    : kind === 'WRONG' ? [null, `WRONG: a minus figure was accepted (${saved.method} ${saved.path})`] : [null, null];
   const refused = r.posts.find((p) => p.status >= 400);
   if (r.disabled) return [null, null];                       // the button waits for the form
   if (r.invalid.length) return [null, null];                 // the browser says which box
@@ -215,18 +216,33 @@ async function runRole(browser, user, idx) {
     for (const opener of targets) {
       const where = opener ? `"${opener}"` : 'the screen';
       try {
+        let pressed = null;
         if (opener) {
           const btn = page.locator('main button').filter({ hasText: opener }).first();
           if (!(await btn.isVisible().catch(() => false))) continue;
+          const before = await words(page);
+          posts.length = 0;
           await btn.click({ timeout: 2500 });
-          await page.waitForTimeout(500);
+          await page.waitForTimeout(900);
+          pressed = { sent: true, label: opener, disabled: false, invalid: [], posts: [...posts], fresh: newLines(before, await words(page)).slice(0, 6) };
         }
         let scope = await scopeHandle(page);
         const isPopup = await scope.evaluate((el) => el.tagName !== 'MAIN').catch(() => false);
         if (opener && !isPopup) {
-          // It opened no pop-up: a form on the page, a new screen, or nothing.
-          const hasBoxes = await page.$$eval('main input:not([type=hidden]), main select, main textarea', (xs) => xs.filter((x) => x.getBoundingClientRect().width > 0).length);
-          if (!hasBoxes) { if (!page.url().startsWith(BASE + route)) await open(); else await page.keyboard.press('Escape').catch(() => {}); continue; }
+          // No pop-up: the button is the send of a form on the page (Record
+          // shop sale), or it opened a new screen. Judge that press itself,
+          // with the form as the screen first showed it.
+          if (page.url().startsWith(BASE + route)) {
+            const hasBoxes = await page.$$eval('main input:not([type=hidden]), main select, main textarea', (xs) => xs.filter((x) => x.getBoundingClientRect().width > 0).length);
+            if (hasBoxes) {
+              s.forms++;
+              const [f, n] = judge('AS SHOWN', pressed);
+              if (f) s.faults.push(`${f} in ${where}`);
+              if (n) s.notes.push(`${n} in ${where}`);
+            }
+          }
+          await open();
+          continue;
         }
         const boxCount = await scope.evaluate((root) => [...root.querySelectorAll('input:not([type=hidden]), select, textarea')].filter((x) => x.getBoundingClientRect().width > 0).length).catch(() => 0);
         if (!boxCount) { if (opener) { await page.keyboard.press('Escape').catch(() => {}); await open(); } continue; }

@@ -210,7 +210,7 @@ export default function ProductsContent() {
   };
 
   const handleSave = async () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim()) { showToast('Enter the product name first', 'error'); return; }
     if (editId) {
       try {
         // Renaming is free. Changing the UNIT of a product a tank already

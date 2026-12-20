@@ -138,7 +138,7 @@ export default function PumpAttendantsContent() {
    */
   const handleSave = async () => {
       clearProblem('p0');
-    if (!form.name.trim()) return;
+    if (!form.name.trim()) { flagProblem('p0', "Enter the attendant's name first"); showToast("Enter the attendant's name first", 'error'); return; }
     if (editId) {
       try {
         // The role stays ATTENDANT, so the appointment rule has nothing to

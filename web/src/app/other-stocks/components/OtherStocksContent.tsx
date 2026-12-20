@@ -36,7 +36,6 @@ interface StockItem {
 
 const CATEGORIES = ['Engine Oil', 'Gear Oil', 'Brake Fluid', 'Coolant', 'Grease', 'Filters', 'Additives', 'Other'];
 const UNITS = ['Litres', 'Pieces', 'Cartons', 'Drums', 'Kg'];
-const SUPPLIERS = ['Total Energies', 'Castrol', 'Shell Helix', 'Mobil', 'Caltex', 'Local Supplier'];
 
 /**
  * Dry stock, from GET /api/dry-stock/items
@@ -183,6 +182,12 @@ export default function OtherStocksContent() {
    */
   const handleSave = async () => {
       clearProblem('p0');
+    if (!form.name.trim()) {
+      flagProblem('p0', 'Enter the product name first'); showToast('Enter the product name first', 'error'); return;
+    }
+    if (form.openingStock < 0 || form.received < 0 || form.costPrice < 0 || form.sellingPrice < 0 || form.reorderLevel < 0) {
+      flagProblem('p0', 'Quantities and prices cannot be below zero'); showToast('Quantities and prices cannot be below zero', 'error'); return;
+    }
     if (!editId) {
       // A NEW ITEM. Created at zero stock; any opening quantity then arrives
       // as a RECEIVE, so every unit on the shelf has a movement behind it. An
@@ -201,7 +206,7 @@ export default function OtherStocksContent() {
           name: form.name.trim(),
           category,
           sellUnit,
-          reorderLevel: 0,
+          reorderLevel: form.reorderLevel > 0 ? form.reorderLevel : 0,
           unitPrice: form.sellingPrice > 0 ? form.sellingPrice : null,
         }, { idempotencyKey: `dry-item-${sku}` });
 
@@ -311,13 +316,6 @@ export default function OtherStocksContent() {
                 </div>
               )}
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Supplier</label>
-                <select className="input-field" value={form.supplier} onChange={e => updateForm('supplier', e.target.value)}>
-                  <option value="">Select supplier</option>
-                  {SUPPLIERS.map(s => <option key={s}>{s}</option>)}
-                </select>
-              </div>
-              <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Cost Price ({cur()})</label>
                 <input aria-label="Cost price" className="input-field" type="number" value={form.costPrice} onChange={e => updateForm('costPrice', Number(e.target.value))} />
               </div>
@@ -328,24 +326,31 @@ export default function OtherStocksContent() {
               {/* A purchase from a supplier, booked as received-not-invoiced. Stock
                   already on the shelf when the company started in FCMS is an
                   opening balance (equity), not a purchase: it has its own screen. */}
+              {/* Adding: what arrives with the new item. Editing: a new delivery
+                  of it. One box each time, never both (demo check, 20 Dec). */}
+              {!editId ? (
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Received now, from a supplier</label>
-                <input aria-label="Received now" className="input-field" type="number" value={form.openingStock} onChange={e => updateForm('openingStock', Number(e.target.value))} />
-                {!editId && can('opening_balance.record') && (
+                <input aria-label="Received now" className="input-field" type="number" min={0} value={form.openingStock} onChange={e => updateForm('openingStock', Number(e.target.value))} />
+                {can('opening_balance.record') && (
                   <p className="text-xs mt-1" style={{ color: 'var(--muted-foreground)' }}>
                     Already on the shelf before you started in FCMS? Enter it in <Link href="/opening-balances" className="underline">opening balances</Link>.
                   </p>
                 )}
               </div>
+              ) : (
+              <>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Received</label>
-                <input aria-label="Received" className="input-field" type="number" value={form.received} onChange={e => updateForm('received', Number(e.target.value))} />
+                <label className="block text-xs font-medium text-foreground mb-1">Received now, from a supplier</label>
+                <input aria-label="Received" className="input-field" type="number" min={0} value={form.received} onChange={e => updateForm('received', Number(e.target.value))} />
               </div>
               <div>
                 {/* Not typed: sales come from shop receipts, so the count follows the till. */}
                 <label className="block text-xs font-medium text-foreground mb-1">Sold this month</label>
                 <div className="input-field font-mono-nums" style={{ opacity: 0.7 }} title="From shop receipts">{fmt(form.sold)}</div>
               </div>
+              </>
+              )}
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Reorder level</label>
                 <input aria-label="Reorder level" className="input-field" type="number" value={form.reorderLevel} onChange={e => updateForm('reorderLevel', Number(e.target.value))} />

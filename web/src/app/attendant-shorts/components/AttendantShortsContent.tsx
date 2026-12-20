@@ -214,11 +214,6 @@ export default function AttendantShortsContent() {
   const pendingShorts = filtered.filter(s => s.status === 'pending').reduce((sum, s) => sum + s.shortAmount, 0);
   const resolvedShorts = filtered.filter(s => s.status === 'resolved').reduce((sum, s) => sum + s.shortAmount, 0);
 
-  const openAdd = () => {
-    setEditId(null);
-    setForm({ ...EMPTY_FORM });
-    setShowModal(true);
-  };
   const openEdit = (s: Short) => {
     setEditId(s.id);
     const { id, ...rest } = s;
@@ -262,13 +257,10 @@ export default function AttendantShortsContent() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Attendant shorts</h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>Track and manage pump attendant cash shortages</p>
+          <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
+            Track and recover pump attendant cash shortages. A shortage is raised at shift close, from the meters against the attendant&apos;s cash-up, so it is never typed in here.
+          </p>
         </div>
-        {can('shortage.approve') && (
-          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold btn-primary">
-            <Icon name="PlusIcon" size={16} />Record short
-          </button>
-        )}
       </div>
 
       {/* Summary cards */}
