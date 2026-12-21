@@ -128,3 +128,11 @@ AS $function$
          COALESCE((SELECT -SUM(amount) FROM gl WHERE code = '2010' AND supplier_id IS NULL), 0), NULL::numeric,
          NULL::numeric, fn_tenant_currency()
 $function$;
+
+-- JIT compiles a query before running it, when the planner's guess at its
+-- cost is high. Over a year, or as at each of 90 days, these two crossed that
+-- line: 4 s compiling for every 0.1 s of work (the simulation's own checks of
+-- the books took 17 s for three days). The API turns it off for its own
+-- transactions; here it is off for every caller.
+ALTER FUNCTION fn_daily_stock_loss(date, date) SET jit = off;
+ALTER FUNCTION fn_gl_controls(date) SET jit = off;
