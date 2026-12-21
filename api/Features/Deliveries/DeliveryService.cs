@@ -140,6 +140,7 @@ public sealed class DeliveryService
     {
         Require("delivery.receive");
         var conn = await _uow.ConnectionAsync(ct);
+        await TankLock.TakeAsync(conn, _uow, ct, req.Lines.Select(l => l.TankId).ToArray());
         try
         {
             // (1170) A truck is received once. This updated the lines and set the

@@ -55,6 +55,7 @@ copies it -- never an older copy.
 | `fn_gl_post_banking` | function | `630_bank_reconciliation.sql` | 2 |
 | `fn_gl_post_shift` | function | `790_rounding_is_not_a_shortage.sql` | 2 |
 | `fn_gl_reverse` | function | `650_security_hardening.sql` | 2 |
+| `fn_issue_temporary_password` | function | `1190_staff_by_station.sql` | 2 |
 | `fn_may_create_staff` | function | `290_platform_and_grants.sql` | 2 |
 | `fn_meter_delta` | function | `1080_nozzle_code_in_meter_errors.sql` | 2 |
 | `fn_movement_sign` | function | `270_return_to_tank.sql` | 2 |
@@ -119,7 +120,6 @@ copies it -- never an older copy.
 | `fn_group_summary` | function | `1090_group_view.sql` | 1 |
 | `fn_has_permission` | function | `020_people.sql` | 1 |
 | `fn_install_company` | function | `1000_first_company.sql` | 1 |
-| `fn_issue_temporary_password` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_ledger_actor` | function | `650_security_hardening.sql` | 1 |
 | `fn_money_account_book` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_money_account_line` | function | `630_bank_reconciliation.sql` | 1 |

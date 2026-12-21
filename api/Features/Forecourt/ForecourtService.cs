@@ -121,6 +121,8 @@ public sealed class ForecourtService
                     witness = req.WitnessedBy, photo = req.PhotoUrl
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            if (id == Guid.Empty)
+                throw new DomainException("SHIFT_NOT_FOUND", "There is no such shift.", 404);
 
             // A pump delivering outside tolerance is a calibration problem that
             // costs money in one direction or reputation in the other.

@@ -481,6 +481,7 @@ public sealed class OrganisationService
                    can_self_approve AS CanSelfApprove,
                    note             AS Note
               FROM v_site_approval_readiness
+             WHERE fn_station_scope_ok(site_id)
              ORDER BY can_self_approve, name
             """,
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();

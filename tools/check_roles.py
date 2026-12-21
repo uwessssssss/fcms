@@ -72,7 +72,7 @@ for f, src in CS.items():
             re.findall(r'(?<!Any)Require\("([a-z_.]+)"\)', b),
             [re.findall(r'"([a-z_.]+)"', x) for x in re.findall(r"RequireAny\(([^)]*)\)", b)]
             # RequireSiteView: report.view for any station, shift.open for one's own.
-            + ([["report.view", "shift.open"]] if "RequireSiteView(" in b else []),
+            + ([["report.view", "shift.open"]] if re.search(r"RequireSiteView(Async)?\(", b) else []),
             re.findall(r'!_user\.Can\("([a-z_.]+)"\)', b),   # a gate is a negated Can and a throw; a bare Can only shapes the reply
         )
 
@@ -193,7 +193,7 @@ for f, src in CS.items():
                 if d == 0:
                     break
             i += 1
-        _checks_any[(cls, m.group(2))] = bool(re.search(r"\bRequire(Any|SiteView)?\(|\.Can\(", code[st:i]))
+        _checks_any[(cls, m.group(2))] = bool(re.search(r"\bRequire(Any|SiteView|SiteViewAsync)?\(|\.Can\(", code[st:i]))
 
 for route, key in _route_methods():
     if not _checks_any.get(key, True) and route not in OPEN_READS and "/api/auth/" not in route:

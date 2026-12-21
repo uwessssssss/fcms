@@ -132,7 +132,7 @@ public sealed class ShiftClosureService
 
         var conn = await _uow.ConnectionAsync(ct);
 
-        return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
+        var id = await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
             """
             INSERT INTO return_to_tank (tenant_id, site_id, shift_id, nozzle_id,
                                         litres, reason, recorded_by, witnessed_by)
@@ -148,6 +148,11 @@ public sealed class ShiftClosureService
                 reason = req.Reason.Trim(), actor = _user.StaffId, req.WitnessedBy,
             },
             transaction: _uow.Transaction, cancellationToken: ct));
+        // INSERT ... SELECT FROM shift saves nothing for a shift that is not
+        // there, and the answer used to be "saved" with an empty id.
+        if (id == Guid.Empty)
+            throw new DomainException("SHIFT_NOT_FOUND", "There is no such shift.", 404);
+        return id;
     }
 }
 

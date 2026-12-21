@@ -151,7 +151,7 @@ public sealed class MoneyAccountService
         var conn = await _uow.ConnectionAsync(ct);
         try
         {
-            return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
+            var id = await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
                 """
                 INSERT INTO money_transfer (tenant_id, site_id, from_account, to_account, amount, fee, reference, recorded_by)
                 SELECT @tenant, ma.site_id, @from, @to, @amount, @fee, @ref, @actor
@@ -164,6 +164,9 @@ public sealed class MoneyAccountService
                     fee = req.Fee, @ref = req.Reference, actor = _user.StaffId
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            if (id == Guid.Empty)
+                throw new DomainException("UNKNOWN_ACCOUNT", "No such bank or mobile-money account.", 404);
+            return id;
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }
@@ -224,6 +227,10 @@ public sealed class MoneyAccountService
     {
         Require("banking.record");
         var conn = await _uow.ConnectionAsync(ct);
+        if (!await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT fn_money_scope_ok(@account) AND EXISTS (SELECT 1 FROM money_account WHERE id = @account)",
+                new { account = accountId }, transaction: _uow.Transaction, cancellationToken: ct)))
+            throw new DomainException("UNKNOWN_ACCOUNT", "No such bank or mobile-money account.", 404);
         try
         {
             return await conn.ExecuteScalarAsync<int>(new CommandDefinition(

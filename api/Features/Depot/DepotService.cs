@@ -175,6 +175,8 @@ public sealed class DepotService
     {
         Require("delivery.receive");
 
+        if (r.Basis is not ("METER" or "DIP"))
+            throw new DomainException("INVALID_BASIS", "Say how the load was measured: METER or DIP.", 400);
         var litres = r.Basis == "METER" ? r.MeteredLitres : r.DippedLitres;
         if (litres is null or <= 0)
             throw new DomainException("NO_QUANTITY",
@@ -187,6 +189,7 @@ public sealed class DepotService
                 + "linking the invoice to fuel that physically left the yard.");
 
         var conn = await _uow.ConnectionAsync(ct);
+        await TankLock.TakeAsync(conn, _uow, ct, r.TankId);
         try
         {
             var ctx = await conn.QuerySingleOrDefaultAsync<TankCostContext>(
@@ -353,6 +356,7 @@ public sealed class DepotService
             throw new DomainException("INVALID_QUANTITY", "Litres must be more than zero.");
 
         var conn = await _uow.ConnectionAsync(ct);
+        await TankLock.TakeAsync(conn, _uow, ct, r.FromTankId, r.ToTankId);
         try
         {
             return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
@@ -416,6 +420,7 @@ public sealed class DepotService
                    revenue AS Revenue, cost AS Cost, margin AS Margin
               FROM v_site_performance
              WHERE business_date BETWEEN @from AND @to
+               AND fn_station_scope_ok(site_id)
              ORDER BY business_date DESC, site_kind, site_code
             """,
             new { from, to },
@@ -436,6 +441,7 @@ public sealed class DepotService
                    margin AS Margin
               FROM v_bulk_sales_below_cost
              WHERE loaded_at >= @from::date AND loaded_at < (@to::date + 1)
+               AND fn_station_scope_ok(site_id)
              ORDER BY margin ASC
             """,
             new { from, to },

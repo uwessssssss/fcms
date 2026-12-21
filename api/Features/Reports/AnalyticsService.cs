@@ -1,3 +1,4 @@
+using Npgsql;
 using Dapper;
 using Fcms.Api.Common;
 using Fcms.Api.Infrastructure;
@@ -121,11 +122,13 @@ public sealed class AnalyticsService
     /// the second half, a supervisor at one station could read another's by
     /// changing the id in the address.
     /// </summary>
-    private void RequireSiteView(Guid siteId)
+    private async Task RequireSiteViewAsync(NpgsqlConnection conn, Guid siteId, CancellationToken ct)
     {
-        if (_user.Can("report.view")) return;
-        if (_user.Can("shift.open") && siteId == _user.SiteId) return;
-        throw new DomainException("FORBIDDEN", "You can see your own station's figures, not another's.", 403);
+        if (!_user.Can("report.view") && !(_user.Can("shift.open") && siteId == _user.SiteId))
+            throw new DomainException("FORBIDDEN", "You can see your own station's figures, not another's.", 403);
+        // report.view is not a pass to every site: a station's manager or
+        // accountant sees their own station (station lock, 1150).
+        await StationScope.RequireSiteAsync(conn, _uow, siteId, ct);
     }
 
     private void Require(string permission)
@@ -153,6 +156,7 @@ public sealed class AnalyticsService
               JOIN metered_disposition md
                      ON md.meter_event_id = me.id AND md.kind = 'SALE'
              WHERE sh.business_date > current_date - @days
+               AND fn_station_scope_ok(sh.site_id)
              GROUP BY sh.business_date, si.name
              ORDER BY sh.business_date
             """,
@@ -180,6 +184,7 @@ public sealed class AnalyticsService
               JOIN product p      ON p.id = t.product_id
              WHERE md.kind = 'SALE'
                AND sh.business_date > current_date - @days
+               AND fn_station_scope_ok(sh.site_id)
              GROUP BY p.code, p.name
              ORDER BY SUM(md.litres) DESC
             """,
@@ -194,8 +199,8 @@ public sealed class AnalyticsService
     public async Task<IReadOnlyList<ShiftSalesPoint>> ShiftSalesAsync(Guid siteId, DateOnly? on,
         CancellationToken ct)
     {
-        RequireSiteView(siteId);
         var conn = await _uow.ConnectionAsync(ct);
+        await RequireSiteViewAsync(conn, siteId, ct);
 
         return (await conn.QueryAsync<ShiftSalesPoint>(new CommandDefinition(
             """
@@ -225,8 +230,8 @@ public sealed class AnalyticsService
     /// <summary>One site, in detail: its nozzles and what each has sold today.</summary>
     public async Task<SiteOperations> SiteAsync(Guid siteId, CancellationToken ct)
     {
-        RequireSiteView(siteId);
         var conn = await _uow.ConnectionAsync(ct);
+        await RequireSiteViewAsync(conn, siteId, ct);
 
         var head = await conn.QuerySingleOrDefaultAsync<SiteHead>(new CommandDefinition(
             """

@@ -235,6 +235,7 @@ public sealed class CreditService
     {
         Require("credit_customer.manage");
         var conn = await _uow.ConnectionAsync(ct);
+        await StationScope.RequireCustomerAsync(conn, _uow, customerId, ct);
 
         return (await conn.QueryAsync<CustomerLedgerRow>(new CommandDefinition(
             """
@@ -304,6 +305,8 @@ public sealed class CreditService
               FROM credit_customer c
               LEFT JOIN v_credit_ageing a ON a.customer_id = c.id
              WHERE (@activeOnly = false OR c.is_active)
+               -- A station sees its own customers; head office sees all (1150).
+               AND fn_station_scope_ok(c.site_id)
              ORDER BY c.name
             """,
             new { activeOnly }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
@@ -593,7 +596,7 @@ public sealed class CreditService
               JOIN credit_customer c ON c.id = cp.customer_id
               JOIN staff st ON st.id = cp.received_by
               JOIN v_credit_statement v ON v.record_id = cp.id
-             WHERE cp.id = @id
+             WHERE cp.id = @id AND fn_station_scope_ok(c.site_id)
             """,
             new { id = paymentId }, transaction: _uow.Transaction, cancellationToken: ct));
         if (head is null)
@@ -677,6 +680,7 @@ public sealed class CreditService
             throw new DomainException("FORBIDDEN", "This needs report.view.", 403);
 
         var conn = await _uow.ConnectionAsync(ct);
+        await StationScope.RequireCustomerAsync(conn, _uow, customerId, ct);
         return (await conn.QueryAsync<StatementLineRow>(new CommandDefinition(
             """
             SELECT at AS At, kind AS Kind, reference AS Reference,

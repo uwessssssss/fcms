@@ -304,6 +304,10 @@ public sealed class DryStockService
     public async Task ReceiveAsync(ReceiveStock req, CancellationToken ct)
     {
         Require("dry_stock.manage");
+        // A negative cost would make stock worth less than nothing and every
+        // later sale look like a profit (stress test, 21 Dec 2026).
+        if (req.UnitCost is < 0)
+            throw new DomainException("INVALID_COST", "A unit cost cannot be negative. Enter what each one cost.");
         var conn = await _uow.ConnectionAsync(ct);
         try
         {
