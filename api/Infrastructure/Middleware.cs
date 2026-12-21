@@ -1,5 +1,6 @@
 using Dapper;
 using Fcms.Api.Common;
+using Microsoft.AspNetCore.Http.Features;
 using Npgsql;
 
 namespace Fcms.Api.Infrastructure;
@@ -30,10 +31,49 @@ public sealed class IdempotencyHit
 
         public async Task InvokeAsync(HttpContext ctx, IUnitOfWork uow)
         {
-            await _next(ctx);
+            // A read commits nothing that can be refused, and an export may be
+            // large, so a GET streams as it always did.
+            if (HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method)
+                || HttpMethods.IsOptions(ctx.Request.Method))
+            {
+                await _next(ctx);
+                if (uow.HasWork && ctx.Response.StatusCode is >= 200 and < 400)
+                    await uow.CommitAsync(ctx.RequestAborted);
+                return;
+            }
 
-            if (uow.HasWork && ctx.Response.StatusCode is >= 200 and < 400)
-                await uow.CommitAsync(ctx.RequestAborted);
+            // A write is answered only AFTER its commit. The deferred rules (the
+            // stock stays positive, a cash-up balances, every litre is
+            // classified, a journal balances) are checked at COMMIT, and the
+            // answer used to go out before it: two loads at once from a tank
+            // that could fill one were both told "saved", and one of them was
+            // rolled back behind the driver's back (stress test, 21 Dec 2026).
+            // So the endpoint writes into a buffer, the transaction commits,
+            // and only then does the buffer go to the client. A refusal at
+            // commit reaches ErrorMiddleware as the refusal it is.
+            var realBody = ctx.Features.Get<IHttpResponseBodyFeature>()!;
+            using var buffer = new MemoryStream();
+            ctx.Features.Set<IHttpResponseBodyFeature>(new StreamResponseBodyFeature(buffer));
+            try
+            {
+                await _next(ctx);
+                if (uow.HasWork && ctx.Response.StatusCode is >= 200 and < 400)
+                    await uow.CommitAsync(ctx.RequestAborted);
+            }
+            catch
+            {
+                ctx.Features.Set(realBody);
+                ctx.Response.ContentLength = null;
+                ctx.Response.ContentType = null;
+                throw;
+            }
+            ctx.Features.Set(realBody);
+            if (buffer.Length > 0)
+            {
+                ctx.Response.ContentLength = buffer.Length;
+                buffer.Position = 0;
+                await buffer.CopyToAsync(ctx.Response.Body, ctx.RequestAborted);
+            }
         }
     }
 

@@ -252,6 +252,8 @@ public sealed class OperationsService
         Require("discount.authorise");
         if (req.Amount <= 0)
             throw new DomainException("INVALID_AMOUNT", "A discount must be more than zero.");
+        if (req.Litres is < 0)
+            throw new DomainException("INVALID_LITRES", "The litres a discount was on cannot be negative.");
         if ((req.Reason ?? "").Trim().Length < 4)
             throw new DomainException("REASON_REQUIRED",
                 "Say why the money was given away. This is a cost the dealer carries.");
@@ -398,6 +400,11 @@ public sealed class OperationsService
     {
         Require("stock_count.post");
         var conn = await _uow.ConnectionAsync(ct);
+        if (!await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT EXISTS (SELECT 1 FROM stock_count WHERE id = @id)",
+                new { id = countId }, transaction: _uow.Transaction, cancellationToken: ct)))
+            throw new DomainException("NO_SUCH_COUNT", "There is no such stock count.", 404);
+        await StationScope.RequireStockCountAsync(conn, _uow, countId, ct);
         try
         {
             await conn.ExecuteAsync(new CommandDefinition(

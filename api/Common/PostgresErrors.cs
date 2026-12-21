@@ -97,6 +97,15 @@ public static class PostgresErrors
         ["40001"] = (409, "CONCURRENT_EDIT", "Someone else changed this at the same moment. Try again."),
         ["40P01"] = (409, "DEADLOCK", "Two operations collided. Try again."),
         ["57014"] = (504, "TIMEOUT", "That took too long and was stopped."),
+        // Bad input that reached the database. Each of these was a 500
+        // "DATABASE_ERROR" in the stress test of 21 Dec 2026; they are the
+        // caller's mistake, said in words the caller can act on.
+        ["22021"] = (400, "INVALID_TEXT", "Some text holds a character that cannot be stored, usually a hidden one from a copy and paste. Type it again."),
+        ["22003"] = (400, "NUMBER_TOO_LARGE", "A number is larger than the system can hold. Check the figure."),
+        ["22P02"] = (400, "INVALID_VALUE", "One of the values is not one the system knows. Pick it from the list on the form."),
+        ["22001"] = (400, "TEXT_TOO_LONG", "A piece of text is longer than the system keeps. Shorten it."),
+        ["22007"] = (400, "INVALID_DATE", "A date or time is not a real one. Check it."),
+        ["22008"] = (400, "INVALID_DATE", "A date or time is out of range. Check it."),
     };
 
     public static DomainException Translate(PostgresException ex)
@@ -114,6 +123,12 @@ public static class PostgresErrors
         var constraint = ex.ConstraintName ?? "";
         if (ByConstraint.TryGetValue(constraint, out var known))
             return new DomainException(constraint.ToUpperInvariant(), known.Message, known.Status, inner: ex);
+
+        // 2b. Row-level security refused a row: the record belongs to another
+        //     company, or another station, or does not exist for this person.
+        if (ex.SqlState == "42501" && ex.MessageText.Contains("row-level security", StringComparison.Ordinal))
+            return new DomainException("NOT_YOURS",
+                "That belongs to another station or company, or does not exist.", 403, inner: ex);
 
         // 3. SQLSTATE.
         if (BySqlState.TryGetValue(ex.SqlState, out var generic))
@@ -176,6 +191,7 @@ public static class PostgresErrors
         "GROUP_NOT_ALLOWED" => 403,
         // Who may clear a flag (1100).
         "FLAG_OWN_ENTRY" => 403,
+        "OTHER_STATION" => 403,
         "FLAG_CRITICAL_ROLE" => 403,
         "NOT_IN_A_GROUP" => 404,
 

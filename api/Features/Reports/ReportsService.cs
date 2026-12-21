@@ -132,6 +132,7 @@ public sealed class ReportsService
                    fn_gl_source_link('fuel_movement', movement_id::text) AS Link
               FROM v_tank_stock_card
              WHERE tank_id = @tank
+               AND fn_station_scope_ok((SELECT site_id FROM tank WHERE id = @tank))
                AND occurred_at >= @from::date
                AND occurred_at < (@to::date + 1)
              ORDER BY occurred_at, movement_id

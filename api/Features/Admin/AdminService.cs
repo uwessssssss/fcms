@@ -212,7 +212,8 @@ public sealed class AdminService
         // A supervisor sees the people of their own site -- the attendants
         // they assign, the colleague who witnesses a count -- not the whole
         // company's staff list, phones and sign-in state (audit of 16 Dec
-        // 2026, item 15). Staff managers and the office see everyone.
+        // 2026, item 15). Head office and auditors see everyone; a station's
+        // manager or accountant sees their own station (station lock, 1150).
         var wholeCompany = _user.Can("staff.manage") || _user.Can("report.view");
         var conn = await _uow.ConnectionAsync(ct);
         return (await conn.QueryAsync<StaffRow>(new CommandDefinition(
@@ -231,7 +232,7 @@ public sealed class AdminService
                  WHERE staff_id = s.id AND revoked_at IS NULL AND expires_at > now()
               ) sess ON TRUE
              WHERE (@includeInactive = true OR s.is_active)
-               AND (@wholeCompany OR s.site_id = @mySite)
+               AND (s.site_id = @mySite OR (@wholeCompany AND fn_station_scope_ok(s.site_id)))
              ORDER BY s.is_active DESC, s.role, s.full_name
             """,
             new { includeInactive, wholeCompany, mySite = _user.HomeSiteId },
@@ -270,6 +271,8 @@ public sealed class AdminService
                         hiredOn = req.HiredOn
                     },
                     transaction: _uow.Transaction, cancellationToken: ct));
+
+            await RequireStaffAsync(conn, id.Value, ct);
 
             // Changing a role changes is_operator, and the composite FK will
             // refuse the update while the person still holds a credential.
@@ -323,6 +326,7 @@ public sealed class AdminService
     {
         Require("staff.manage");
         var conn = await _uow.ConnectionAsync(ct);
+        await RequireStaffAsync(conn, id, ct);
         try
         {
             var holding = await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
@@ -337,10 +341,12 @@ public sealed class AdminService
                     + "the shift first -- otherwise the fuel they pumped has nobody to "
                     + "settle against.");
 
-            await conn.ExecuteAsync(new CommandDefinition(
+            var n = await conn.ExecuteAsync(new CommandDefinition(
                 "UPDATE staff SET is_active = @active WHERE id = @id",
                 new { id, active },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            if (n == 0)
+                throw new DomainException("NOT_FOUND", "No such person on the staff list.", 404);
 
             if (!active)
                 await conn.ExecuteAsync(new CommandDefinition(
@@ -384,6 +390,7 @@ public sealed class AdminService
         Require("staff.manage");
         var password = TemporaryPassword.Make();
         var conn = await _uow.ConnectionAsync(ct);
+        await RequireStaffAsync(conn, id, ct);
         var employeeNo = await conn.ExecuteScalarAsync<string>(new CommandDefinition(
             "SELECT fn_issue_temporary_password(@id, @hash)",
             new { id, hash = TemporaryPassword.Hash(password) },
@@ -411,11 +418,18 @@ public sealed class AdminService
     /// </summary>
     private async Task RequireStaffAsync(NpgsqlConnection conn, Guid id, CancellationToken ct)
     {
-        var exists = await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
-            "SELECT EXISTS (SELECT 1 FROM staff WHERE id = @id)", new { id },
+        // fn_station_scope_ok: a station manager manages their own station's
+        // people. The stress test of 21 Dec 2026 had the Kiboga Town manager
+        // give the depot supervisor a temporary password, sign in as them and
+        // switch them off.
+        var inScope = await conn.ExecuteScalarAsync<bool?>(new CommandDefinition(
+            "SELECT fn_station_scope_ok(site_id) FROM staff WHERE id = @id", new { id },
             transaction: _uow.Transaction, cancellationToken: ct));
-        if (!exists)
+        if (inScope is null)
             throw new DomainException("NOT_FOUND", "No such person on the staff list.", 404);
+        if (inScope == false)
+            throw new DomainException("OTHER_STATION",
+                "That person works at another station. Only its own manager, or head office, can change them.", 403);
     }
 
     // === EQUIPMENT ===========================================================
@@ -529,7 +543,7 @@ public sealed class AdminService
             SELECT code AS Code, product_id AS ProductId, nominal_litres AS NominalLitres,
                    safe_fill AS SafeFill, dead_stock AS DeadStock, max_dip_mm AS MaxDipMm,
                    reorder_litres AS ReorderLitres
-              FROM tank WHERE id = @id
+              FROM tank WHERE id = @id AND fn_station_scope_ok(site_id)
             """,
             new { id }, transaction: _uow.Transaction, cancellationToken: ct));
         if (row is null)
@@ -549,7 +563,7 @@ public sealed class AdminService
         var row = await conn.QuerySingleOrDefaultAsync<PumpEditRow>(new CommandDefinition(
             """
             SELECT code AS Code, make AS Make, serial_no AS SerialNo
-              FROM pump WHERE id = @id
+              FROM pump WHERE id = @id AND fn_station_scope_ok(site_id)
             """,
             new { id }, transaction: _uow.Transaction, cancellationToken: ct));
         if (row is null)
@@ -570,7 +584,7 @@ public sealed class AdminService
             """
             SELECT code AS Code, pump_id AS PumpId, tank_id AS TankId,
                    integer_digits AS IntegerDigits, max_flow_lpm AS MaxFlowLpm
-              FROM nozzle WHERE id = @id
+              FROM nozzle WHERE id = @id AND fn_station_scope_ok(site_id)
             """,
             new { id }, transaction: _uow.Transaction, cancellationToken: ct));
         if (row is null)
@@ -614,7 +628,7 @@ public sealed class AdminService
                     },
                     transaction: _uow.Transaction, cancellationToken: ct));
 
-            await conn.ExecuteAsync(new CommandDefinition(
+            var updated = await conn.ExecuteAsync(new CommandDefinition(
                 """
                 UPDATE tank SET code = @code, nominal_litres = @nominal,
                        safe_fill = @safe, dead_stock = @dead, max_dip_mm = @maxDip,
@@ -627,6 +641,8 @@ public sealed class AdminService
                     safe = r.SafeFill, dead = r.DeadStock, maxDip = r.MaxDipMm, reorder = r.ReorderLitres
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            if (updated == 0)
+                throw new DomainException("NO_SUCH_TANK", "There is no tank with that id.", 404);
             return id.Value;
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
@@ -649,10 +665,12 @@ public sealed class AdminService
                     },
                     transaction: _uow.Transaction, cancellationToken: ct));
 
-            await conn.ExecuteAsync(new CommandDefinition(
+            var updated = await conn.ExecuteAsync(new CommandDefinition(
                 "UPDATE pump SET code = @code, make = @make, serial_no = @serial WHERE id = @id",
                 new { id, code = r.Code.Trim(), make = r.Make, serial = r.SerialNo },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            if (updated == 0)
+                throw new DomainException("NO_SUCH_PUMP", "There is no pump with that id.", 404);
             return id.Value;
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
@@ -672,7 +690,7 @@ public sealed class AdminService
                 new { pump = r.PumpId, id }, transaction: _uow.Transaction, cancellationToken: ct));
             if (moving && !r.ConfirmNozzleCount)
             {
-                var pump = await conn.QuerySingleAsync<PumpNozzleCount>(new CommandDefinition(
+                var pump = await conn.QuerySingleOrDefaultAsync<PumpNozzleCount>(new CommandDefinition(
                     """
                     SELECT p.code AS Code,
                            (SELECT count(*)::int FROM nozzle n
@@ -682,6 +700,8 @@ public sealed class AdminService
                     """,
                     new { pump = r.PumpId, id },
                     transaction: _uow.Transaction, cancellationToken: ct));
+                if (pump is null)
+                    throw new DomainException("NO_SUCH_PUMP", "There is no pump with that id at this station.", 404);
                 if (pump.After is not (1 or 2 or 4))
                     throw new DomainException("NOZZLE_COUNT_UNUSUAL",
                         $"Pump {pump.Code} would have {pump.After} nozzles. Most pumps have 1, 2 or 4. "
@@ -705,7 +725,7 @@ public sealed class AdminService
                     },
                     transaction: _uow.Transaction, cancellationToken: ct));
 
-            await conn.ExecuteAsync(new CommandDefinition(
+            var updated = await conn.ExecuteAsync(new CommandDefinition(
                 """
                 UPDATE nozzle SET code = @code, pump_id = @pump, tank_id = @tank,
                        integer_digits = @digits, max_flow_lpm = @flow
@@ -717,6 +737,8 @@ public sealed class AdminService
                     digits = r.IntegerDigits, flow = r.MaxFlowLpm
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            if (updated == 0)
+                throw new DomainException("NO_SUCH_NOZZLE", "There is no nozzle with that id.", 404);
             return id.Value;
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
@@ -762,10 +784,12 @@ public sealed class AdminService
                 _ => throw new DomainException("UNKNOWN_EQUIPMENT", "Not equipment."),
             };
 
-            await conn.ExecuteAsync(new CommandDefinition(
+            var n = await conn.ExecuteAsync(new CommandDefinition(
                 sql,
                 new { id, active },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            if (n == 0)
+                throw new DomainException("NOT_FOUND", $"There is no {table} with that id.", 404);
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }
@@ -943,6 +967,23 @@ public sealed class AdminService
             throw new DomainException("IMPLAUSIBLE_TOLERANCE",
                 "The cash an attendant may hold cannot be negative. Use 0 to turn the check off.");
 
+        // A negative limit has no meaning, and several turn a control inside
+        // out (a negative transit loss flags every delivery; a negative second-
+        // approver amount asks for two people on everything). The stress test
+        // of 21 Dec 2026 saved -1 in each of these.
+        var negative = new (string Name, decimal Value)[]
+        {
+            ("the monthly variance", p.MonthlyVariancePct), ("the dip agreement", p.DipAgreementMm),
+            ("the water alarm (mm)", p.WaterAlarmMm), ("the water alarm (litres)", p.WaterAlarmLitres),
+            ("the meter divergence", p.MeterDivergencePct), ("the pump test tolerance", p.PumpTestTolerancePct),
+            ("the transit loss", p.TransitLossPct), ("the settling time after a delivery", p.PostDecantSettleMin),
+            ("the cash variance alert", p.CashVarianceAlert), ("the shortage carry limit", p.MaxShortageCarry),
+            ("the second-approver amount", p.RequireSecondApproverAbove), ("the evidence grace hours", p.EvidenceGraceHours),
+        }.FirstOrDefault(x => x.Value < 0);
+        if (negative.Name is not null)
+            throw new DomainException("IMPLAUSIBLE_TOLERANCE",
+                $"{char.ToUpperInvariant(negative.Name[0])}{negative.Name[1..]} cannot be negative.");
+
         var conn = await _uow.ConnectionAsync(ct);
         try
         {
@@ -1011,11 +1052,13 @@ public sealed class AdminService
     {
         Require("session.revoke");
         var conn = await _uow.ConnectionAsync(ct);
-        await conn.ExecuteAsync(new CommandDefinition(
+        var n = await conn.ExecuteAsync(new CommandDefinition(
             "UPDATE staff_session SET revoked_at = now(), revoked_by = @actor, " +
             "       revoke_reason = 'Revoked by administrator' WHERE id = @id",
             new { id = sessionId, actor = _user.StaffId },
             transaction: _uow.Transaction, cancellationToken: ct));
+        if (n == 0)
+            throw new DomainException("NOT_FOUND", "There is no such session.", 404);
     }
 
     public async Task<IReadOnlyList<AuditRow>> AuditAsync(int days, CancellationToken ct)

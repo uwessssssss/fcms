@@ -354,12 +354,22 @@ if (ke?.id) sql(`UPDATE tenant SET is_active = false WHERE id = '${ke.id}'`);
   const mgr = await signIn('MGR01');
   const other = sql(`SELECT id || '|' || employee_no || '|' || full_name FROM staff
                       WHERE role = 'MANAGER' AND employee_no <> 'MGR01' AND is_active
-                        AND tenant_id = (SELECT tenant_id FROM staff WHERE employee_no = 'MGR01' ORDER BY created_at LIMIT 1)
+                        AND site_id = (SELECT site_id FROM staff WHERE employee_no = 'MGR01' ORDER BY created_at LIMIT 1)
                       ORDER BY employee_no LIMIT 1`).split('|');
   const r2 = await mgr.put(`/api/admin/staff/${other[0]}`, { employeeNo: other[1] + 'X', fullName: other[2], role: 'MANAGER', phone: null, hiredOn: null });
   const still = sql(`SELECT employee_no FROM staff WHERE id = '${other[0]}'`);
   check('item 2: a manager cannot renumber the other manager (their sign-in code)',
     r2.status === 422 && r2.code === 'MAY_NOT_CHANGE_IDENTITY' && still === other[1], `${r2.status} ${r2.code ?? ''} now ${still}`);
+  // (1190) A manager at another site is not theirs to change at all.
+  const away = sql(`SELECT id || '|' || employee_no || '|' || full_name FROM staff
+                     WHERE role = 'MANAGER' AND is_active AND site_id <> (SELECT site_id FROM staff WHERE employee_no = 'MGR01' ORDER BY created_at LIMIT 1)
+                       AND tenant_id = (SELECT tenant_id FROM staff WHERE employee_no = 'MGR01' ORDER BY created_at LIMIT 1)
+                     ORDER BY employee_no LIMIT 1`).split('|');
+  if (away[0]) {
+    const r3 = await mgr.put(`/api/admin/staff/${away[0]}`, { employeeNo: away[1] + 'X', fullName: away[2], role: 'MANAGER', phone: null, hiredOn: null });
+    const still3 = sql(`SELECT employee_no FROM staff WHERE id = '${away[0]}'`);
+    check('item 2: a station manager cannot change a manager at another site', r3.status === 403 && r3.code === 'OTHER_STATION' && still3 === away[1], `${r3.status} ${r3.code ?? ''} now ${still3}`);
+  }
   const r404 = await ho.put('/api/admin/staff/00000000-0000-4000-8000-00000000dead', { employeeNo: 'NOONE', fullName: 'No One', role: 'SUPERVISOR', phone: null, hiredOn: null });
   check('item 2: changing someone who does not exist is a 404, not a quiet success', r404.status === 404, `${r404.status} ${r404.code ?? ''}`);
 
