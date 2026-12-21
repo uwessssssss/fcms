@@ -158,6 +158,7 @@ MIGRATIONS=(
   1170_closed_is_closed.sql          # a truck received once; a closed shift takes no entries; vouchers once; meters stand
   1180_alerts_that_matter.sql        # one open alert per fact; CRITICAL means a manager must act
   1190_staff_by_station.sql          # a station manager gives passwords to their own station only
+  1200_source_links_by_index.sql     # a record's link is found by its key, not a text scan
 )
 
 ensure_ledger() {

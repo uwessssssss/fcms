@@ -15,6 +15,7 @@ copies it -- never an older copy.
 | `v_credit_sale_settlement` | view | `1010_opening_balances.sql` | 5 |
 | `v_daily_stock_loss` | view | `970_daily_loss_for_a_range.sql` | 5 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |
+| `fn_gl_source_link` | function | `1200_source_links_by_index.sql` | 4 |
 | `fn_weighted_avg_cost` | function | `990_running_stock_and_cost.sql` | 4 |
 | `public` | function | `1010_opening_balances.sql` | 4 |
 | `v_credit_ageing` | view | `1010_opening_balances.sql` | 4 |
@@ -27,7 +28,6 @@ copies it -- never an older copy.
 | `fn_gl_close_period` | function | `1140_close_note.sql` | 3 |
 | `fn_gl_post` | function | `760_books_by_business_day.sql` | 3 |
 | `fn_gl_post_fuel_movement` | function | `810_truck_gain_or_loss.sql` | 3 |
-| `fn_gl_source_link` | function | `930_payment_links.sql` | 3 |
 | `fn_open_depot_day` | function | `820_depot_shifts.sql` | 3 |
 | `fn_open_shift` | function | `1070_opening_reading_continuity.sql` | 3 |
 | `fn_platform_companies` | function | `1040_switch_off_and_unmatch.sql` | 3 |
