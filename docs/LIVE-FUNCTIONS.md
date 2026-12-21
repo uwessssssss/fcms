@@ -11,7 +11,7 @@ copies it -- never an older copy.
 | `fn_close_shift` | function | `790_rounding_is_not_a_shortage.sql` | 15 |
 | `v_credit_statement` | view | `1010_opening_balances.sql` | 9 |
 | `fn_close_depot_day` | function | `940_depot_tolerance.sql` | 6 |
-| `fn_gl_controls` | function | `1030_controls_by_business_day.sql` | 5 |
+| `fn_gl_controls` | function | `1210_history_screens.sql` | 6 |
 | `v_credit_sale_settlement` | view | `1010_opening_balances.sql` | 5 |
 | `v_daily_stock_loss` | view | `970_daily_loss_for_a_range.sql` | 5 |
 | `fn_gl_controls_checked` | function | `770_company_currency.sql` | 4 |

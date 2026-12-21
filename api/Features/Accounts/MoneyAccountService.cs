@@ -265,7 +265,7 @@ public sealed class MoneyAccountService
                    u.reference AS Reference,
                    CASE WHEN u.side = 'BOOK' THEN
                      (SELECT fn_gl_source_link(j.source, j.source_id)
-                        FROM gl_line l JOIN gl_journal j ON j.id = l.journal_id WHERE l.id::text = u.id)
+                        FROM gl_line l JOIN gl_journal j ON j.id = l.journal_id WHERE l.id = (SELECT u.id::bigint))
                    END AS Link
               FROM fn_bank_unmatched(@account, @asOf::date) u
              LIMIT 1000
