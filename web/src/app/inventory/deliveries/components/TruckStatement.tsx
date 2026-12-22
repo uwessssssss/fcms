@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import Term from '@/components/ui/Term';
+import TransporterDeductions from './TransporterDeductions';
 import { api, ApiError } from '@/lib/api';
 import { cur, moneyPlaces } from '@/lib/currency';
 import { businessToday } from '@/lib/dates';
@@ -65,9 +66,14 @@ export default function TruckStatement() {
           less the dip before, plus what the tank sold during the offload. A gain went into stock at no cost; a loss is
           owed by the transporter, every litre at cost.
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <input type="date" className="input-field text-xs" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />
           <input type="date" className="input-field text-xs" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" />
+          {/* (1240) The offloading report, to share: printed or as a spreadsheet. */}
+          <button type="button" className="btn-secondary px-3 py-1.5 rounded-lg text-xs" disabled={rows.length === 0}
+                  onClick={() => printOffloading(rows, from, to)}>Print</button>
+          <button type="button" className="btn-secondary px-3 py-1.5 rounded-lg text-xs" disabled={rows.length === 0}
+                  onClick={() => exportOffloading(rows, from, to)}>Export CSV</button>
         </div>
       </div>
 
@@ -77,6 +83,8 @@ export default function TruckStatement() {
           <p className="text-sm mt-1" style={muted}>{error}</p>
         </div>
       )}
+
+      <TransporterDeductions />
 
       {!error && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -131,7 +139,7 @@ export default function TruckStatement() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead><tr style={muted}>
-                      {['Date', 'Note', 'Site', 'Fuel', 'At 20°C', 'Dip before', 'Dip after', 'Sold during', 'Into tank', 'Gain / loss', 'Owed', 'Approved'].map((h) =>
+                      {['Date', 'Note', 'Site', 'Fuel', 'At 20°C', 'Dip before', 'Expected after', 'Dip after', 'Sold during', 'Into tank', 'Gain / loss', 'Owed', 'Approved'].map((h) =>
                         <th key={h} className={`p-2 ${['Date', 'Note', 'Site', 'Fuel', 'Approved'].includes(h) ? 'text-left' : 'text-right'}`}>{h}</th>)}
                     </tr></thead>
                     <tbody>
@@ -145,6 +153,7 @@ export default function TruckStatement() {
                           <td className="p-2">{r.productCode} ({r.tankCode})</td>
                           <td className="p-2 text-right font-mono-nums">{L(r.at20Litres)}</td>
                           <td className="p-2 text-right font-mono-nums">{L(r.dipBeforeLitres)}</td>
+                          <td className="p-2 text-right font-mono-nums">{L(r.expectedAfterLitres ?? null)}</td>
                           <td className="p-2 text-right font-mono-nums">{L(r.dipAfterLitres)}</td>
                           <td className="p-2 text-right font-mono-nums">{L(r.soldDuringLitres)}</td>
                           <td className="p-2 text-right font-mono-nums font-semibold">{L(r.receivedLitres)}</td>
@@ -176,4 +185,30 @@ function sum(lines: TruckStatementRow[]) {
     loss: a.loss + r.lossLitres,
     owed: a.owed + r.lossValue,
   }), { count: 0, at20: 0, received: 0, gain: 0, loss: 0, owed: 0 });
+}
+
+// (1240) The offloading report, one line per tank (each compartment), to share.
+const OFFLOAD_HEAD = ['Date', 'Site', 'Truck', 'Transporter', 'Note', 'Fuel', 'Tank', 'Dip before', 'Note at 20 C',
+  'Sold during offload', 'Expected after', 'Dip after', 'Received', 'Gain', 'Loss', 'Owed by transporter', 'Approved by'];
+function offloadCells(r: TruckStatementRow): (string | number)[] {
+  return [r.deliveredOn, r.siteName, r.truckReg, r.transporter, r.deliveryNoteNo, r.productCode, r.tankCode,
+    r.dipBeforeLitres ?? '', r.at20Litres, r.soldDuringLitres, r.expectedAfterLitres ?? '', r.dipAfterLitres ?? '',
+    r.receivedLitres, r.gainLitres, r.lossLitres, r.lossValue, r.approvedByName ?? 'Waiting'];
+}
+function exportOffloading(rows: TruckStatementRow[], from: string, to: string) {
+  const esc = (v: string | number) => { const t = String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const csv = [OFFLOAD_HEAD, ...rows.map(offloadCells)].map((r) => r.map(esc).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  const a = document.createElement('a'); a.href = url; a.download = `offloading-${from}-to-${to}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+function printOffloading(rows: TruckStatementRow[], from: string, to: string) {
+  const w = window.open('', '_blank');
+  if (!w) return;
+  const h = (t: string | number) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  w.document.write(`<!doctype html><title>Offloading report ${h(from)} to ${h(to)}</title>
+<style>body{font:12px sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3px 5px;text-align:right}td:nth-child(-n+7),th:nth-child(-n+7){text-align:left}</style>
+<h2>Offloading report, ${h(from)} to ${h(to)}</h2><table><tr>${OFFLOAD_HEAD.map((x) => `<th>${h(x)}</th>`).join('')}</tr>
+${rows.map((r) => `<tr>${offloadCells(r).map((c) => `<td>${h(c)}</td>`).join('')}</tr>`).join('')}</table>`);
+  w.document.close(); w.focus(); w.print();
 }

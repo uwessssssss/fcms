@@ -162,6 +162,7 @@ MIGRATIONS=(
   1210_history_screens.sql           # losses and the books' controls stay quick as history grows
   1220_tank_loss_explained.sql       # a tank gain or loss past tolerance needs a reason to close
   1230_head_office_approves.sql      # head office approves trucks and stock counts; an AUDIT close
+  1240_offloading_and_transporters.sql  # the offloading report shows the expected reading; transporters' shortages cleared
 )
 
 ensure_ledger() {

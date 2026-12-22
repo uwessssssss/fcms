@@ -339,12 +339,44 @@ public sealed class DeliveryService
                    at20_litres AS At20Litres, dip_before_litres AS DipBeforeLitres, dip_after_litres AS DipAfterLitres,
                    sold_during_litres AS SoldDuringLitres, received_litres AS ReceivedLitres,
                    gain_litres AS GainLitres, loss_litres AS LossLitres, unit_cost AS UnitCost, loss_value AS LossValue,
-                   approved_at AS ApprovedAt, approved_by_name AS ApprovedByName, approval_note AS ApprovalNote
+                   approved_at AS ApprovedAt, approved_by_name AS ApprovedByName, approval_note AS ApprovalNote,
+                   expected_after_litres AS ExpectedAfterLitres, transporter_id AS TransporterId
               FROM v_truck_statement
              WHERE fn_station_scope_ok(site_id)
                AND delivered_on BETWEEN @from AND @to
              ORDER BY truck_reg, delivered_on DESC, delivery_note_no
             """, new { from, to }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>(1240) By transporter: what approved short trucks owe, what is cleared, what is left to deduct.</summary>
+    public async Task<IReadOnlyList<TransporterBalanceRow>> TransporterBalancesAsync(CancellationToken ct)
+    {
+        if (!_user.Can("report.view"))
+            throw new DomainException("FORBIDDEN", "Transporters' balances are for people who read reports.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<TransporterBalanceRow>(new CommandDefinition(
+            """
+            SELECT transporter_id AS TransporterId, name AS Name, owed_approved AS OwedApproved,
+                   awaiting_approval AS AwaitingApproval, short_trucks AS ShortTrucks,
+                   deducted AS Deducted, paid AS Paid, waived AS Waived, to_deduct AS ToDeduct
+              FROM v_transporter_balance ORDER BY to_deduct DESC, name
+            """, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>(1240) Head office clears part or all of what a transporter owes.</summary>
+    public async Task<Guid> SettleTransporterAsync(Guid transporterId, SettleTransporter req, CancellationToken ct)
+    {
+        Require("delivery.approve");
+        var conn = await _uow.ConnectionAsync(ct);
+        try
+        {
+            return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
+                "SELECT fn_settle_transporter(@t, @m, @a, @r, @n, @actor)",
+                new { t = transporterId, m = (req.Method ?? "").Trim().ToUpperInvariant(), a = req.Amount,
+                      r = req.Reference ?? "", n = req.Note, actor = _user.StaffId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }
 
     public async Task<IReadOnlyList<DeliveryView>> ListAsync(int days, CancellationToken ct)
@@ -425,7 +457,27 @@ public sealed class TruckStatementRow
     public DateTime? ApprovedAt { get; set; }
     public string? ApprovedByName { get; set; }
     public string? ApprovalNote { get; set; }
+    /// <summary>(1240) What the tank should read after: dip before + note at 20 C - sold during.</summary>
+    public decimal? ExpectedAfterLitres { get; set; }
+    public Guid? TransporterId { get; set; }
 }
+
+/// <summary>(1240) What a transporter owes for short trucks, and what is cleared.</summary>
+public sealed class TransporterBalanceRow
+{
+    public Guid TransporterId { get; set; }
+    public string Name { get; set; } = "";
+    public decimal OwedApproved { get; set; }
+    public decimal AwaitingApproval { get; set; }
+    public long ShortTrucks { get; set; }
+    public decimal Deducted { get; set; }
+    public decimal Paid { get; set; }
+    public decimal Waived { get; set; }
+    public decimal ToDeduct { get; set; }
+}
+
+/// <summary>(1240) Clearing a transporter's shortages: DEDUCTED from a payment, PAID, or WAIVED.</summary>
+public record SettleTransporter(string Method, decimal Amount, string Reference, string? Note);
 
 /// <summary>A supplier to choose on a delivery.</summary>
 public sealed class SupplierChoice
@@ -451,6 +503,10 @@ public static class DeliveryEndpoints
 
         g.MapGet("/transporters", async (DeliveryService s, CancellationToken ct) =>
             Results.Ok(await s.TransportersAsync(ct)));
+        g.MapGet("/transporters/balances", async (DeliveryService s, CancellationToken ct) =>
+            Results.Ok(await s.TransporterBalancesAsync(ct)));
+        g.MapPost("/transporters/{id:guid}/settle", async (Guid id, SettleTransporter req, DeliveryService s, CancellationToken ct) =>
+            Results.Ok(new { settlementId = await s.SettleTransporterAsync(id, req, ct) }));
         g.MapPost("/transporters", async (NewTransporter req, DeliveryService s, CancellationToken ct) =>
             Results.Ok(await s.AddTransporterAsync(req, ct)));
 

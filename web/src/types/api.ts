@@ -1552,6 +1552,22 @@ export interface TruckStatementRow {
   approvedAt: string | null;
   approvedByName: string | null;
   approvalNote: string | null;
+  /** (1240) What the tank should read after: dip before + note at 20 C - sold during. */
+  expectedAfterLitres?: number | null;
+  transporterId?: string | null;
+}
+
+/** (1240) A transporter's short trucks: owed once approved, cleared, left to deduct. */
+export interface TransporterBalanceRow {
+  transporterId: string;
+  name: string;
+  owedApproved: number;
+  awaitingApproval: number;
+  shortTrucks: number;
+  deducted: number;
+  paid: number;
+  waived: number;
+  toDeduct: number;
 }
 
 /** A transporter on the company's list (GET /api/deliveries/transporters). */
