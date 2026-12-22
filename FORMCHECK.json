@@ -1,0 +1,127 @@
+[
+  {
+    "user": "DSUP01",
+    "signedIn": true,
+    "screens": [
+      {
+        "route": "/site-operations-detail",
+        "ms": 1035,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/shift-operations",
+        "ms": 1013,
+        "faults": [],
+        "notes": [],
+        "forms": 1,
+        "messages": [
+          "✕ D1-PMS: the opening dip (0 if empty) is needed",
+          "✕ D2-AGO: the opening dip (0 if empty) is needed",
+          "2 things to fix before saving:",
+          "Fix the 2 thing(s) marked in red before opening"
+        ]
+      },
+      {
+        "route": "/inventory/tanks",
+        "ms": 986,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/inventory/deliveries",
+        "ms": 1024,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record new delivery",
+          "Kiboga Depot",
+          "Delivery date",
+          "Choose the supplier",
+          "TotalEnergies Uganda",
+          "Vivo Energy Uganda",
+          "Enter the delivery note number as printed — the supplier's invoice is matched against it"
+        ]
+      },
+      {
+        "route": "/other-stocks",
+        "ms": 992,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product name",
+          "Category",
+          "Unit",
+          "Litres",
+          "Pieces",
+          "Cartons",
+          "✕ Enter the product name first",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/stock-counts",
+        "ms": 987,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/pump-setup",
+        "ms": 1005,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/pump-attendants",
+        "ms": 984,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Full Name *",
+          "Badge No.",
+          "Kiboga Depot",
+          "Join date",
+          "Assigned Nozzles (select all that apply)",
+          "Pump 1 – Nozzle 1 (AGO)",
+          "✕ Enter the attendant's name first",
+          "Enter the attendant's name first"
+        ]
+      },
+      {
+        "route": "/shift-closure",
+        "ms": 986,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/shift-closure/reports",
+        "ms": 1010,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/credit-customers",
+        "ms": 991,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/depot",
+        "ms": 997,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+PASS  DSUP01 /site-operations-detail: 0 form(s), 1.0 s
+PASS  DSUP01 /shift-operations: 1 form(s), 1.0 s
+PASS  DSUP01 /inventory/tanks: 0 form(s), 1.0 s
+PASS  DSUP01 /inventory/deliveries: 2 form(s), 1.0 s
+PASS  DSUP01 /other-stocks: 2 form(s), 1.0 s
+PASS  DSUP01 /stock-counts: 1 form(s), 1.0 s
+PASS  DSUP01 /pump-setup: 1 form(s), 1.0 s
+PASS  DSUP01 /pump-attendants: 2 form(s), 1.0 s
+PASS  DSUP01 /shift-closure: 0 form(s), 1.0 s
+PASS  DSUP01 /shift-closure/reports: 1 form(s), 1.0 s
+PASS  DSUP01 /credit-customers: 1 form(s), 1.0 s
+PASS  DSUP01 /depot: 0 form(s), 1.0 s
+
+FORMCHECK: 1/1 roles signed in, 12 screens, 11 forms tried, 0 screens with faults, 0 with notes
