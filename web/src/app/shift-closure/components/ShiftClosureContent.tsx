@@ -330,6 +330,8 @@ export default function ShiftClosureContent() {
   // last digit or a typing mistake, and the system cannot tell which. Only a
   // person looking at the pump head can.
   const [rollovers, setRollovers] = useState<Record<string, boolean>>({});
+  // (1220) Why a tank is past tolerance, by tank: a stock gain or loss charged to no one.
+  const [tankReasons, setTankReasons] = useState<Record<string, string>>({});
 
   // Return to tank: the entry form.
   const [rttNozzle, setRttNozzle] = useState('');
@@ -496,6 +498,10 @@ export default function ShiftClosureContent() {
   const unexplained = preview
     ? preview.cashUps.filter((c) => c.unallocated > 0 && decl(c.staffId).shortageReason.trim().length < 5).length
     : 0;
+  // (1220) A tank past the litres tolerance is a stock gain or loss, not an
+  // attendant's debt: the server refuses the close until it is explained.
+  const tanksPast = preview ? preview.tanks.filter((x) => x.withinTolerance === false) : [];
+  const tanksUnexplained = tanksPast.filter((x) => (tankReasons[x.tankId] ?? '').trim().length < 5).length;
 
   // Each item says what is done (label) and what to do (action), and which step
   // does it. The list only said what was missing, and could not be pressed.
@@ -507,6 +513,7 @@ export default function ShiftClosureContent() {
     // Every unallocated shilling is either zero or a named shortage with a
     // reason -- the server's rule, read from the server's answer.
     { label: 'Every shortage explained', action: 'Give a reason for each shortage', ok: preview !== null && unexplained === 0, step: 'sales' },
+    { label: 'Every tank past tolerance explained', action: 'Say why each tank is past tolerance', ok: preview !== null && tanksUnexplained === 0, step: 'sales' },
     { label: 'Every nozzle held by someone', action: 'Put someone on every nozzle', ok: pumps.every(p => p.attendantId !== ''), step: 'attendants' },
   ];
   const canCloseShift = accountingItems.every(i => i.ok);
@@ -611,6 +618,7 @@ export default function ShiftClosureContent() {
       .map((t) => ({
         tankId: t.id,
         productLitres: t.closingDip as number,
+        varianceReason: (tankReasons[t.id] ?? '').trim() || null,
         waterLitres: null,
         dipMm: null,
         waterDipMm: null,
@@ -1531,6 +1539,31 @@ export default function ShiftClosureContent() {
                     </div>
                   );
                 })}
+                {tanksPast.length > 0 && (
+                  <div data-tank-reasons className="rounded-lg border p-3 space-y-2" style={{ borderColor: 'var(--border)' }}>
+                    <p className="text-xs font-semibold">Tanks past tolerance</p>
+                    <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                      Posted as a stock gain or loss, charged to no one. Say why before closing.
+                    </p>
+                    {tanksPast.map((x) => (
+                      <div key={x.tankId} className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span>{x.code}</span>
+                          <span className="font-mono-nums" style={{ color: (x.varianceLitres ?? 0) < 0 ? 'var(--danger)' : 'var(--success)' }}>
+                            {(x.varianceLitres ?? 0) >= 0 ? '+' : ''}{fmt(x.varianceLitres ?? 0, 1)} L
+                          </span>
+                        </div>
+                        <input
+                          className="input-field text-xs"
+                          aria-label={`Why is ${x.code} past tolerance?`}
+                          placeholder={`Why is ${x.code} ${(x.varianceLitres ?? 0) < 0 ? 'short' : 'over'}? It is posted as a stock loss or gain.`}
+                          value={tankReasons[x.tankId] ?? ''}
+                          onChange={(ev) => setTankReasons((r) => ({ ...r, [x.tankId]: ev.target.value }))}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <IssueSummary issues={closeIssues} tried={closeTried} />
                 <button
                   onClick={runPreview}

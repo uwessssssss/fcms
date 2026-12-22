@@ -600,6 +600,11 @@ VALUES ({q(T)}, {q(SITE)}, {q(item)}, {q(shift_id)}, 'SALE_OUT', {qty}, -{qty}, 
                      "electronic_totalizer": self.elec[n], "is_rollover": False} for n in NOZZLES]
         close_dips = [{"tank_id": TANKS[p], "product_litres": round(self.physical[p] + rng.gauss(0, 2.0), 1),
                        "water_litres": 0} for p in TANKS]
+        # (1220) A loss past tolerance needs the station's explanation to close.
+        if loss:
+            for dip in close_dips:
+                if dip["tank_id"] == TANKS[loss[0]]:
+                    dip["variance_reason"] = "Found short at the closing dip; reported to the manager"
 
         # What each attendant owes, as the close bills it: one rounded line per
         # nozzle (litres sold = metered less returned tests) plus shop sales.

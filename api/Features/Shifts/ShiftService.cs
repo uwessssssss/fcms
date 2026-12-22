@@ -63,7 +63,10 @@ public record ClosingReading(Guid AssignmentId, decimal VolumeTotalizer,
 /// </summary>
 public record ClosingDip(Guid TankId, decimal ProductLitres, decimal? WaterLitres,
     decimal? DipMm, decimal? WaterDipMm,
-    decimal? TemperatureC, string? PhotoUrl, DateTime? CapturedAt);
+    decimal? TemperatureC, string? PhotoUrl, DateTime? CapturedAt,
+    // (1220) At a close: why the tank is past tolerance. Required then, as a
+    // shortage's reason is; ignored at an opening.
+    string? VarianceReason = null);
 
 public record TenderLine(string ChannelCode, decimal Amount, string? Reference,
     string? EvidenceUrl);
@@ -408,7 +411,8 @@ public sealed class ShiftService
                         water_dip_mm = d.WaterDipMm,
                         temperature_c = d.TemperatureC,
                         photo_url = d.PhotoUrl,
-                        captured_at = d.CapturedAt
+                        captured_at = d.CapturedAt,
+                        variance_reason = d.VarianceReason
                     }), Json),
                     cashups = JsonSerializer.Serialize(req.CashUps.Select(c => new
                     {

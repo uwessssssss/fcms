@@ -8,7 +8,7 @@ copies it -- never an older copy.
 
 | name | kind | live in | times written |
 |---|---|---|---|
-| `fn_close_shift` | function | `790_rounding_is_not_a_shortage.sql` | 15 |
+| `fn_close_shift` | function | `1220_tank_loss_explained.sql` | 16 |
 | `v_credit_statement` | view | `1010_opening_balances.sql` | 9 |
 | `fn_close_depot_day` | function | `940_depot_tolerance.sql` | 6 |
 | `fn_gl_controls` | function | `1210_history_screens.sql` | 6 |
