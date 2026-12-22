@@ -251,6 +251,11 @@ public sealed class DepotService
             if (ctx is null)
                 throw new DomainException("UNKNOWN_TANK", "That tank does not exist.", 404);
 
+            // (1250) The depot closes every 24 hours: an overdue depot sends nothing.
+            await conn.ExecuteAsync(new CommandDefinition(
+                "SELECT fn_require_depot_shift_current(@site)", new { site = ctx.SiteId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+
             // Refuse here rather than letting the deferred trigger catch it, so
             // the message can say how much is actually available.
             if (litres > ctx.Available)
@@ -259,11 +264,6 @@ public sealed class DepotService
                     + $"load is {litres:N0}. Book the delivery first, or check the "
                     + "quantity -- selling fuel that is not there is how a tank ends "
                     + "up thousands of litres negative on paper.");
-
-            // (1250) The depot closes every 24 hours.
-            await conn.ExecuteAsync(new CommandDefinition(
-                "SELECT fn_require_depot_shift_current(@site)", new { site = ctx.SiteId },
-                transaction: _uow.Transaction, cancellationToken: ct));
 
             var amount = Math.Round(litres.Value * r.UnitPrice, 2);
 
