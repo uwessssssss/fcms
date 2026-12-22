@@ -1,0 +1,13 @@
+PASS  SUP01 /site-operations-detail: 0 form(s), 1.0 s
+PASS  SUP01 /shift-operations: 8 form(s), 1.1 s
+PASS  SUP01 /inventory/tanks: 0 form(s), 1.0 s
+PASS  SUP01 /inventory/deliveries: 2 form(s), 1.0 s
+PASS  SUP01 /other-stocks: 2 form(s), 1.0 s
+PASS  SUP01 /stock-counts: 1 form(s), 1.0 s
+PASS  SUP01 /pump-setup: 2 form(s), 1.0 s
+PASS  SUP01 /pump-attendants: 2 form(s), 1.0 s
+PASS  SUP01 /shift-closure: 2 form(s), 1.0 s
+PASS  SUP01 /shift-closure/reports: 1 form(s), 1.0 s
+PASS  SUP01 /credit-customers: 1 form(s), 1.0 s
+
+FORMCHECK: 1/1 roles signed in, 11 screens, 21 forms tried, 0 screens with faults, 0 with notes

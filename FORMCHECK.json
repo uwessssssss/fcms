@@ -1,0 +1,128 @@
+[
+  {
+    "user": "SUP01",
+    "signedIn": true,
+    "screens": [
+      {
+        "route": "/site-operations-detail",
+        "ms": 1034,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/shift-operations",
+        "ms": 1074,
+        "faults": [],
+        "notes": [],
+        "forms": 8,
+        "messages": [
+          "3 things to fix before saving:",
+          "✕ Who sold it is needed",
+          "✕ The item is needed",
+          "✕ How many is needed"
+        ]
+      },
+      {
+        "route": "/inventory/tanks",
+        "ms": 984,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/inventory/deliveries",
+        "ms": 1002,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record new delivery",
+          "Kiboga Town Service Station",
+          "Delivery date",
+          "Choose the supplier",
+          "TotalEnergies Uganda",
+          "Vivo Energy Uganda",
+          "Enter the delivery note number as printed — the supplier's invoice is matched against it"
+        ]
+      },
+      {
+        "route": "/other-stocks",
+        "ms": 1001,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product name",
+          "Category",
+          "Unit",
+          "Litres",
+          "Pieces",
+          "Cartons",
+          "✕ Enter the product name first",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/stock-counts",
+        "ms": 989,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/pump-setup",
+        "ms": 987,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "A supervisor cannot do that."
+        ]
+      },
+      {
+        "route": "/pump-attendants",
+        "ms": 1009,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Full Name *",
+          "Badge No.",
+          "Kiboga Town Service Station",
+          "Join date",
+          "Assigned Nozzles (select all that apply)",
+          "Pump 1 – Nozzle 1 (AGO)",
+          "✕ Enter the attendant's name first",
+          "Enter the attendant's name first"
+        ]
+      },
+      {
+        "route": "/shift-closure",
+        "ms": 1009,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Nozzle\tGrade\tTank\tOpen elec.\tClose elec.\tElec. sold\tOpen manual",
+          "The manual meter is the mechanical totalizer on the pump. It is the legal figure the attendant is billed on.",
+          "Close manual\tManual sold\tVariance"
+        ]
+      },
+      {
+        "route": "/shift-closure/reports",
+        "ms": 996,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/credit-customers",
+        "ms": 996,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      }
+    ]
+  }
+]

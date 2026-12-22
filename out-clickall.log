@@ -1,0 +1,15 @@
+NOTE  a shift was opened for the click-through: 200
+PASS  SUP01 /site-operations-detail: 4 pressed
+PASS  SUP01 /shift-operations#exceptions: 10 pressed
+PASS  SUP01 /inventory/tanks: 1 pressed
+PASS  SUP01 /inventory/deliveries: 15 pressed, 1 not pressed
+PASS  SUP01 /other-stocks: 2 pressed, 1 not pressed
+PASS  SUP01 /stock-counts: 4 pressed
+PASS  SUP01 /pump-setup: 5 pressed, 1 not pressed
+PASS  SUP01 /pump-attendants: 9 pressed, 1 not pressed
+PASS  SUP01 /shift-operations: 10 pressed
+PASS  SUP01 /shift-closure: 14 pressed
+PASS  SUP01 /shift-closure/reports: 15 pressed
+PASS  SUP01 /credit-customers: 2 pressed
+
+CLICKALL: 1/1 roles signed in, 12 screens opened, 91 buttons pressed, 0 screens with faults
