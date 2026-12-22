@@ -332,6 +332,9 @@ export default function ShiftClosureContent() {
   const [rollovers, setRollovers] = useState<Record<string, boolean>>({});
   // (1220) Why a tank is past tolerance, by tank: a stock gain or loss charged to no one.
   const [tankReasons, setTankReasons] = useState<Record<string, string>>({});
+  const { user: me } = useAuth();
+  const headOffice = ['head-office', 'system-admin'].includes((me?.role ?? '').toLowerCase().replace(/_/g, '-'));
+  const [auditClose, setAuditClose] = useState(false);
 
   // Return to tank: the entry form.
   const [rttNozzle, setRttNozzle] = useState('');
@@ -593,7 +596,8 @@ export default function ShiftClosureContent() {
   };
 
   const buildBody = () => ({
-    reason: 'SCHEDULED',
+    // (1230) Head office on a visit closes as an AUDIT close.
+    reason: auditClose ? 'AUDIT' : 'SCHEDULED',
     readings: allNozzles
       .filter((n) => n.closeManual > 0)
       .map((n) => ({
@@ -1015,6 +1019,12 @@ export default function ShiftClosureContent() {
                 <div className="h-full rounded-full transition-all" style={{ width: `${(doneCount / accountingItems.length) * 100}%`, backgroundColor: canCloseShift ? 'var(--success)' : 'var(--primary)' }} />
               </div>
             </div>
+            {headOffice && (
+              <label className="inline-flex items-center gap-1.5 text-xs" data-audit-close>
+                <input type="checkbox" checked={auditClose} onChange={(e) => setAuditClose(e.target.checked)} />
+                Audit close (head office visit)
+              </label>
+            )}
             {canCloseShift ? (
               <button onClick={handleCloseShift} className="btn-primary px-4 py-2 rounded-lg text-sm font-semibold">Close the shift</button>
             ) : firstMissing && (

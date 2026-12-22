@@ -439,6 +439,8 @@ export interface ShiftSummary {
   segment: number;
   state: string;
   closedReason: string | null;
+  /** (1230) Who closed it: on an AUDIT close, head office's visitor. */
+  closedByName?: string | null;
   openedAt: string;
   closedAt: string | null;
   openedByName: string;
@@ -1278,6 +1280,9 @@ export interface ShiftReportRow {
   label: string;
   state: string;
   openedByName: string;
+  /** (1230) SCHEDULED, AUDIT, PRICE_CHANGE...; and who closed it. */
+  closedReason?: string | null;
+  closedByName?: string | null;
   siteName: string;
   /** Fuel sold, as charged to the attendants: each line rounded. */
   salesValue: number;

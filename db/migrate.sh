@@ -161,6 +161,7 @@ MIGRATIONS=(
   1200_source_links_by_index.sql     # a record's link is found by its key, not a text scan
   1210_history_screens.sql           # losses and the books' controls stay quick as history grows
   1220_tank_loss_explained.sql       # a tank gain or loss past tolerance needs a reason to close
+  1230_head_office_approves.sql      # head office approves trucks and stock counts; an AUDIT close
 )
 
 ensure_ledger() {

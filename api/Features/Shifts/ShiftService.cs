@@ -109,6 +109,9 @@ public sealed class ShiftReportRow
     public string Label { get; set; } = "";
     public string State { get; set; } = "";
     public string OpenedByName { get; set; } = "";
+    /// <summary>(1230) SCHEDULED, AUDIT, PRICE_CHANGE...; and who closed it.</summary>
+    public string? ClosedReason { get; set; }
+    public string? ClosedByName { get; set; }
     public string SiteName { get; set; } = "";
     /// <summary>Fuel sold, as charged to the attendants: each line rounded.</summary>
     public decimal SalesValue { get; set; }
@@ -159,6 +162,8 @@ public sealed class ShiftSummary
     public int Segment { get; set; }
     public string State { get; set; } = "";
     public string? ClosedReason { get; set; }
+    /// <summary>(1230) Who closed it: on an AUDIT close, head office's visitor.</summary>
+    public string? ClosedByName { get; set; }
     public DateTime OpenedAt { get; set; }
     public DateTime? ClosedAt { get; set; }
     public string OpenedByName { get; set; } = "";
@@ -378,6 +383,14 @@ public sealed class ShiftService
                 + string.Join(", ", AllowedReasons));
 
         var conn = await _uow.ConnectionAsync(ct);
+        // (1230) A surprise close on a visit is head office's alone, and is
+        // kept as such on the shift: AUDIT, with who closed it.
+        if (string.Equals(req.Reason, "AUDIT", StringComparison.OrdinalIgnoreCase)
+            && !await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT fn_is_head_office(@me)", new { me = _user.StaffId },
+                transaction: _uow.Transaction, cancellationToken: ct)))
+            throw new DomainException("AUDIT_CLOSE_HEAD_OFFICE_ONLY",
+                "An audit close is made by head office.", 403);
         try
         {
             var raw = await conn.ExecuteScalarAsync<string>(new CommandDefinition(
@@ -531,6 +544,7 @@ public sealed class ShiftService
             """
             SELECT s.id, s.business_date AS BusinessDate, s.label, s.segment,
                    s.state::text AS State, s.closed_reason::text AS ClosedReason,
+                   (SELECT full_name FROM staff WHERE id = s.closed_by) AS ClosedByName,
                    s.opened_at AS OpenedAt, s.closed_at AS ClosedAt,
                    op.full_name AS OpenedByName,
                    COALESCE(sales.value, 0)  AS SalesValue,
@@ -705,6 +719,7 @@ public sealed class ShiftService
             """
             SELECT s.id, s.business_date AS BusinessDate, s.label, s.segment,
                    s.state::text AS State, s.closed_reason::text AS ClosedReason,
+                   (SELECT full_name FROM staff WHERE id = s.closed_by) AS ClosedByName,
                    s.opened_at AS OpenedAt, s.closed_at AS ClosedAt,
                    op.full_name AS OpenedByName,
                    COALESCE(sales.value, 0)  AS SalesValue,
@@ -764,6 +779,7 @@ public sealed class ShiftService
             """
             SELECT s.id AS Id, s.business_date AS BusinessDate, s.label AS Label,
                    s.state::text AS State, op.full_name AS OpenedByName, si.name AS SiteName,
+                   s.closed_reason::text AS ClosedReason, (SELECT full_name FROM staff WHERE id = s.closed_by) AS ClosedByName,
                    COALESCE(sales.value, 0)  AS SalesValue,
                    COALESCE(sales.litres, 0) AS SalesLitres,
                    COALESCE(cu.shop, 0)      AS ShopValue,
@@ -867,6 +883,7 @@ public sealed class ShiftService
             """
             SELECT s.id, s.business_date AS BusinessDate, s.label, s.segment,
                    s.state::text AS State, s.closed_reason::text AS ClosedReason,
+                   (SELECT full_name FROM staff WHERE id = s.closed_by) AS ClosedByName,
                    s.opened_at AS OpenedAt, s.closed_at AS ClosedAt,
                    op.full_name AS OpenedByName, 0 AS SalesValue, 0 AS SalesLitres,
                    0 AS OpenExceptions
@@ -877,7 +894,7 @@ public sealed class ShiftService
     }
 
     private static readonly HashSet<string> AllowedReasons = new(StringComparer.OrdinalIgnoreCase)
-        { "SCHEDULED", "PRICE_CHANGE", "STOCK_TAKE", "DELIVERY", "INCIDENT", "HANDOVER" };
+        { "SCHEDULED", "PRICE_CHANGE", "STOCK_TAKE", "DELIVERY", "INCIDENT", "HANDOVER", "AUDIT" };
 
 
     /// <summary>
