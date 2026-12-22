@@ -164,6 +164,7 @@ MIGRATIONS=(
   1230_head_office_approves.sql      # head office approves trucks and stock counts; an AUDIT close
   1240_offloading_and_transporters.sql  # the offloading report shows the expected reading; transporters' shortages cleared
   1250_depot_transfers_and_daily_close.sql  # a transfer records what arrived; the depot closes every 24 hours
+  1260_depot_floor_price.sql         # head office floor price; a load below it waits for head office
 )
 
 ensure_ledger() {

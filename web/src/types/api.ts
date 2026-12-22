@@ -1782,3 +1782,34 @@ export interface SetCompanyGroup {
   groupName: string | null;
   reportingCurrency: string | null;
 }
+
+/** (1260) Head office's lowest depot price for a product. */
+export interface FloorPriceRow {
+  productId: string;
+  productCode: string;
+  siteId: string | null;
+  siteName: string | null;
+  unitPrice: number;
+  effectiveFrom: string;
+  setByName: string;
+}
+
+/** (1260) A depot load below the floor, waiting for head office. */
+export interface PriceRequestRow {
+  id: string;
+  siteName: string;
+  customerId: string;
+  customerName: string;
+  productId: string;
+  productCode: string;
+  unitPrice: number;
+  floorPrice: number;
+  litres: number;
+  reason: string;
+  requestedByName: string;
+  requestedAt: string;
+  status: 'PENDING' | 'APPROVED' | 'REFUSED' | 'USED';
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+}

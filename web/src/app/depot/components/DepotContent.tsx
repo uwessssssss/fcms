@@ -1,6 +1,7 @@
 'use client';
 import { rowOpen } from '@/lib/rowOpen';
 import DepotLoads, { type LoadFocus } from './DepotLoads';
+import DepotPricing from './DepotPricing';
 import { cur } from '@/lib/currency';
 
 import { useCan } from '@/lib/useCan';
@@ -15,6 +16,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useToast } from '@/components/ui/Toast';
 import { api, ApiError } from '@/lib/api';
+import type { FloorPriceRow, PriceRequestRow } from '@/types/api';
 import type {
   BelowCostRow,
   CustomerView,
@@ -68,6 +70,11 @@ export default function DepotContent() {
   const [loadFocus, setLoadFocus] = useState<LoadFocus | null>(null);
   const [transfers, setTransfers] = useState<TransferRow[]>([]);
   const [belowCost, setBelowCost] = useState<BelowCostRow[]>([]);
+  // (1260) Head office's floors, and loads below them waiting for approval.
+  const [floors, setFloors] = useState<FloorPriceRow[]>([]);
+  const [priceRequests, setPriceRequests] = useState<PriceRequestRow[]>([]);
+  const [floorReason, setFloorReason] = useState('');
+  const [products, setProducts] = useState<{ id: string; code: string }[]>([]);
   const [history, setHistory] = useState<DepotDayRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -130,6 +137,12 @@ export default function DepotContent() {
       setTransfers(tr);
       setBelowCost(bc);
       setHistory(hs);
+      const [fl, pq, pr] = await Promise.all([
+        api.get<FloorPriceRow[]>('/api/depot/floor-prices').catch(() => [] as FloorPriceRow[]),
+        api.get<PriceRequestRow[]>('/api/depot/price-requests').catch(() => [] as PriceRequestRow[]),
+        api.get<{ id: string; code: string }[]>('/api/v1/products').catch(() => [] as { id: string; code: string }[]),
+      ]);
+      setFloors(fl); setPriceRequests(pq); setProducts(pr);
       setLoadError(null);
     } catch (e) {
       setLoadError((e as ApiError).message);
@@ -380,10 +393,42 @@ export default function DepotContent() {
                 ) : null;
               })()}
               <input placeholder="Seal numbers, comma separated" className="input-field w-full text-xs" value={sale.seals} onChange={(e) => setSale({ ...sale, seals: e.target.value })} />
+              {(() => {
+                // (1260) Below head office's floor: ask, or use the approval.
+                const tk = tanks.find((t) => t.id === sale.tankId);
+                const fl = tk ? (floors.find((f) => f.productCode === tk.gradeCode && f.siteId === depotId)
+                  ?? floors.find((f) => f.productCode === tk.gradeCode && f.siteId === null)) : undefined;
+                const price = Number(sale.unitPrice);
+                if (!fl || !(price > 0) || price >= fl.unitPrice) return null;
+                const ok = priceRequests.find((r) => r.status === 'APPROVED' && r.customerId === sale.customerId
+                  && r.productCode === tk?.gradeCode && r.unitPrice === price);
+                const waiting = priceRequests.find((r) => r.status === 'PENDING' && r.customerId === sale.customerId
+                  && r.productCode === tk?.gradeCode && r.unitPrice === price);
+                return (
+                  <div className="rounded-lg border p-2 text-xs space-y-1" style={{ borderColor: 'var(--warning, #d97706)' }} data-below-floor>
+                    <div>{price.toLocaleString()} is below head office&apos;s floor of {fl.unitPrice.toLocaleString()} for {tk?.gradeCode}.</div>
+                    {ok ? <div>Head office approved this price for this customer. The load can go out once.</div>
+                      : waiting ? <div>Waiting for head office ({waiting.requestedByName} asked). The load goes out once they approve.</div>
+                      : (<>
+                          <input placeholder="Why does this customer pay less? (head office reads this)" className="input-field w-full text-xs" value={floorReason} onChange={(e) => setFloorReason(e.target.value)} />
+                          <button disabled={busy || floorReason.trim().length < 10 || !sale.customerId} className="w-full py-1.5 rounded-lg text-xs font-semibold" style={btn}
+                                  onClick={() => void run('Sent to head office for approval', async () => {
+                                    await api.post('/api/depot/price-requests', { tankId: sale.tankId, customerId: sale.customerId, unitPrice: price, litres: Number(sale.litres) || 1, reason: floorReason.trim() });
+                                    setFloorReason('');
+                                  })}>
+                            Ask head office
+                          </button>
+                        </>)}
+                  </div>
+                );
+              })()}
               <IssueSummary issues={depotIssues.load} tried={!!tried.load} />
               <button disabled={busy} className="w-full py-2 rounded-lg text-xs font-semibold" style={btn}
                       onClick={() => {
                         const litres = Number(sale.litres); const price = Number(sale.unitPrice);
+                        const tkf = tanks.find((t) => t.id === sale.tankId);
+                        const approved = priceRequests.find((r) => r.status === 'APPROVED' && r.customerId === sale.customerId
+                          && r.productCode === tkf?.gradeCode && r.unitPrice === price);
                         if (!gate('load')) return;
                         void run('Load recorded', () =>
                           api.post<unknown>('/api/depot/bulk-sales', {
@@ -396,6 +441,7 @@ export default function DepotContent() {
                             dippedLitres: sale.basis === 'DIP' ? litres : null,
                             basis: sale.basis, unitPrice: price, paymentTerms: sale.terms,
                             sealNumbers: sale.seals.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean),
+                            priceRequestId: approved?.id ?? null,
                           }, { idempotencyKey: `bulk-${sale.invoiceNo.trim()}` }));
                       }}>
                 Record load
@@ -446,6 +492,8 @@ export default function DepotContent() {
               </button>
             </div>
           </div>
+
+          <DepotPricing role={user?.role ?? ''} products={products} floors={floors} requests={priceRequests} onChange={() => void load()} />
 
           {/* ── CLOSE THE DAY ── */}
           <div className="rounded-xl border p-4 space-y-3" style={card}>

@@ -42,7 +42,48 @@ public sealed class BulkSaleRow
 public record RecordBulkSale(Guid TankId, Guid CustomerId, string InvoiceNo,
     string TruckReg, string? DriverName, string? Destination,
     decimal? MeteredLitres, decimal? DippedLitres, string Basis,
-    decimal UnitPrice, string PaymentTerms, string[]? SealNumbers);
+    decimal UnitPrice, string PaymentTerms, string[]? SealNumbers,
+    // (1260) Below head office's floor: the approved request that allows it.
+    Guid? PriceRequestId = null);
+
+/// <summary>(1260) Head office's floor for a product: every depot, or one.</summary>
+public record SetFloorPrice(Guid ProductId, Guid? SiteId, decimal UnitPrice);
+/// <summary>(1260) A depot asks head office for a load below the floor.</summary>
+public record RequestPrice(Guid TankId, Guid CustomerId, decimal UnitPrice, decimal Litres, string Reason);
+public record DecidePrice(bool Approve, string? Note);
+
+/// <summary>Dapper target: class with settable properties. See docs/DAPPER.md.</summary>
+public sealed class FloorPriceRow
+{
+    public Guid ProductId { get; set; }
+    public string ProductCode { get; set; } = "";
+    public Guid? SiteId { get; set; }
+    public string? SiteName { get; set; }
+    public decimal UnitPrice { get; set; }
+    public DateTime EffectiveFrom { get; set; }
+    public string SetByName { get; set; } = "";
+}
+
+/// <summary>Dapper target: class with settable properties. See docs/DAPPER.md.</summary>
+public sealed class PriceRequestRow
+{
+    public Guid Id { get; set; }
+    public string SiteName { get; set; } = "";
+    public Guid CustomerId { get; set; }
+    public string CustomerName { get; set; } = "";
+    public Guid ProductId { get; set; }
+    public string ProductCode { get; set; } = "";
+    public decimal UnitPrice { get; set; }
+    public decimal FloorPrice { get; set; }
+    public decimal Litres { get; set; }
+    public string Reason { get; set; } = "";
+    public string RequestedByName { get; set; } = "";
+    public DateTime RequestedAt { get; set; }
+    public string Status { get; set; } = "";
+    public string? DecidedByName { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public string? DecisionNote { get; set; }
+}
 
 /// <summary>Dapper target: class with settable properties. See docs/DAPPER.md.</summary>
 public sealed class TransferRow
@@ -234,11 +275,11 @@ public sealed class DepotService
                   (tenant_id, site_id, tank_id, product_id, customer_id, invoice_no,
                    truck_reg, driver_name, destination, metered_litres, dipped_litres,
                    litres, basis, unit_price, amount, unit_cost, payment_terms,
-                   seal_numbers, recorded_by)
+                   seal_numbers, recorded_by, price_request_id)
                 VALUES (@tenant, @site, @tank, @product, @customer, @invoiceNo,
                         @truckReg, @driver, @destination, @metered, @dipped,
                         @litres, @basis, @price, @amount, @cost, @terms,
-                        @seals, @actor)
+                        @seals, @actor, @priceRequest)
                 RETURNING id
                 """,
                 new
@@ -250,7 +291,7 @@ public sealed class DepotService
                     metered = r.MeteredLitres, dipped = r.DippedLitres,
                     litres, basis = r.Basis, price = r.UnitPrice, amount,
                     cost = ctx.UnitCost, terms = r.PaymentTerms,
-                    seals = r.SealNumbers, actor = _user.StaffId
+                    seals = r.SealNumbers, actor = _user.StaffId, priceRequest = r.PriceRequestId
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
 
@@ -390,6 +431,94 @@ public sealed class DepotService
                 transaction: _uow.Transaction, cancellationToken: ct));
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
+    // === (1260) FLOOR PRICES AND REQUESTS BELOW THEM ==========================
+
+    public async Task<IReadOnlyList<FloorPriceRow>> FloorPricesAsync(CancellationToken ct)
+    {
+        if (!_user.Can("report.view") && !_user.Can("shift.open"))
+            throw new DomainException("FORBIDDEN", "This needs report.view or shift.open.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<FloorPriceRow>(new CommandDefinition(
+            """
+            SELECT DISTINCT ON (f.product_id, f.site_id)
+                   f.product_id AS ProductId, p.code AS ProductCode, f.site_id AS SiteId, si.name AS SiteName,
+                   f.unit_price AS UnitPrice, f.effective_from AS EffectiveFrom, st.full_name AS SetByName
+              FROM product_floor_price f JOIN product p ON p.id = f.product_id
+              JOIN staff st ON st.id = f.set_by LEFT JOIN site si ON si.id = f.site_id
+             WHERE f.effective_from <= now()
+             ORDER BY f.product_id, f.site_id, f.effective_from DESC, f.set_at DESC
+            """, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<Guid> SetFloorPriceAsync(SetFloorPrice r, CancellationToken ct)
+    {
+        if (r.UnitPrice <= 0) throw new DomainException("INVALID_PRICE", "A floor price is more than zero.");
+        var conn = await _uow.ConnectionAsync(ct);
+        try
+        {
+            return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
+                "SELECT fn_set_floor_price(@p, @s, @price, @actor)",
+                new { p = r.ProductId, s = r.SiteId, price = r.UnitPrice, actor = _user.StaffId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
+    public async Task<Guid> RequestPriceAsync(RequestPrice r, CancellationToken ct)
+    {
+        Require("delivery.receive");
+        var conn = await _uow.ConnectionAsync(ct);
+        var tank = await conn.QuerySingleOrDefaultAsync<(Guid SiteId, Guid ProductId)>(new CommandDefinition(
+            "SELECT site_id AS SiteId, product_id AS ProductId FROM tank WHERE id = @t", new { t = r.TankId },
+            transaction: _uow.Transaction, cancellationToken: ct));
+        if (tank.SiteId == Guid.Empty) throw new DomainException("UNKNOWN_TANK", "That tank does not exist.", 404);
+        await StationScope.RequireSiteAsync(conn, _uow, tank.SiteId, ct);
+        try
+        {
+            return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
+                "SELECT fn_request_price(@site, @customer, @product, @price, @litres, @reason, @actor)",
+                new { site = tank.SiteId, customer = r.CustomerId, product = tank.ProductId, price = r.UnitPrice,
+                      litres = r.Litres, reason = r.Reason ?? "", actor = _user.StaffId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
+    public async Task DecidePriceAsync(Guid id, DecidePrice r, CancellationToken ct)
+    {
+        var conn = await _uow.ConnectionAsync(ct);
+        try
+        {
+            await conn.ExecuteAsync(new CommandDefinition(
+                "SELECT fn_decide_price_request(@id, @ok, @note, @actor)",
+                new { id, ok = r.Approve, note = r.Note, actor = _user.StaffId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
+    public async Task<IReadOnlyList<PriceRequestRow>> PriceRequestsAsync(string? status, CancellationToken ct)
+    {
+        if (!_user.Can("report.view") && !_user.Can("shift.open"))
+            throw new DomainException("FORBIDDEN", "This needs report.view or shift.open.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<PriceRequestRow>(new CommandDefinition(
+            """
+            SELECT r.id AS Id, si.name AS SiteName, r.customer_id AS CustomerId, c.name AS CustomerName,
+                   r.product_id AS ProductId, p.code AS ProductCode, r.unit_price AS UnitPrice,
+                   r.floor_price AS FloorPrice, r.litres AS Litres, r.reason AS Reason,
+                   rq.full_name AS RequestedByName, r.requested_at AS RequestedAt, r.status AS Status,
+                   d.full_name AS DecidedByName, r.decided_at AS DecidedAt, r.decision_note AS DecisionNote
+              FROM price_request r JOIN site si ON si.id = r.site_id JOIN credit_customer c ON c.id = r.customer_id
+              JOIN product p ON p.id = r.product_id JOIN staff rq ON rq.id = r.requested_by
+              LEFT JOIN staff d ON d.id = r.decided_by
+             WHERE fn_station_scope_ok(r.site_id) AND (@status::text IS NULL OR r.status = @status)
+               AND r.requested_at > now() - interval '90 days'
+             ORDER BY r.requested_at DESC
+            """, new { status = string.IsNullOrWhiteSpace(status) ? null : status.ToUpperInvariant() },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
     public async Task<IReadOnlyList<TransferRow>> TransfersAsync(int days,
@@ -698,6 +827,19 @@ public static class DepotEndpoints
         g.MapPost("/day/{id:guid}/close", async (Guid id, CloseDepotDay r, bool? preview,
                                                  DepotService s, CancellationToken ct) =>
             Results.Ok(await s.CloseDayAsync(id, r, preview ?? false, ct)));
+
+        g.MapGet("/floor-prices", async (DepotService s, CancellationToken ct) => Results.Ok(await s.FloorPricesAsync(ct)));
+        g.MapPost("/floor-prices", async (SetFloorPrice r, DepotService s, CancellationToken ct) =>
+            Results.Ok(new { floorPriceId = await s.SetFloorPriceAsync(r, ct) }));
+        g.MapGet("/price-requests", async (string? status, DepotService s, CancellationToken ct) =>
+            Results.Ok(await s.PriceRequestsAsync(status, ct)));
+        g.MapPost("/price-requests", async (RequestPrice r, DepotService s, CancellationToken ct) =>
+            Results.Ok(new { priceRequestId = await s.RequestPriceAsync(r, ct) }));
+        g.MapPost("/price-requests/{id:guid}/decide", async (Guid id, DecidePrice r, DepotService s, CancellationToken ct) =>
+        {
+            await s.DecidePriceAsync(id, r, ct);
+            return Results.Ok(new { decided = true });
+        });
 
         g.MapGet("/below-cost", async (DateOnly from, DateOnly to, DepotService s,
                                        CancellationToken ct) =>
