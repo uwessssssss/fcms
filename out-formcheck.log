@@ -1,0 +1,31 @@
+PASS  HO01 /: 0 form(s), 1.3 s
+PASS  HO01 /site-operations-detail: 1 form(s), 1.1 s
+PASS  HO01 /approvals: 0 form(s), 1.0 s
+PASS  HO01 /shift-operations: 9 form(s), 1.1 s
+PASS  HO01 /inventory/tanks: 0 form(s), 1.0 s
+PASS  HO01 /inventory/deliveries: 2 form(s), 1.0 s
+PASS  HO01 /other-stocks: 2 form(s), 1.0 s
+PASS  HO01 /products: 2 form(s), 1.0 s
+PASS  HO01 /stock-counts: 1 form(s), 1.0 s
+PASS  HO01 /pump-setup: 2 form(s), 1.0 s
+PASS  HO01 /pump-attendants: 2 form(s), 1.0 s
+PASS  HO01 /attendant-shorts: 2 form(s), 1.0 s
+PASS  HO01 /shift-closure: 2 form(s), 1.0 s
+PASS  HO01 /shift-closure/reports: 1 form(s), 1.1 s
+PASS  HO01 /expenses: 2 form(s), 1.0 s
+PASS  HO01 /suppliers: 4 form(s), 1.0 s
+PASS  HO01 /credit-customers: 2 form(s), 1.0 s
+PASS  HO01 /payments: 2 form(s), 1.0 s
+PASS  HO01 /other-income: 2 form(s), 1.0 s
+PASS  HO01 /depot: 1 form(s), 1.0 s
+PASS  HO01 /opening-balances: 1 form(s), 1.0 s
+PASS  HO01 /books: 1 form(s), 1.0 s
+PASS  HO01 /full-reports: 1 form(s), 1.0 s
+PASS  HO01 /losses: 1 form(s), 1.0 s
+PASS  HO01 /management-reports: 1 form(s), 1.0 s
+PASS  HO01 /reports: 1 form(s), 1.0 s
+PASS  HO01 /users: 3 form(s), 1.0 s
+PASS  HO01 /administration: 1 form(s), 1.0 s
+PASS  HO01 /system-customisation: 0 form(s), 1.0 s
+
+FORMCHECK: 1/1 roles signed in, 29 screens, 49 forms tried, 0 screens with faults, 0 with notes

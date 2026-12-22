@@ -1,0 +1,332 @@
+[
+  {
+    "user": "HO01",
+    "signedIn": true,
+    "screens": [
+      {
+        "route": "/",
+        "ms": 1348,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/site-operations-detail",
+        "ms": 1061,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/approvals",
+        "ms": 994,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/shift-operations",
+        "ms": 1098,
+        "faults": [],
+        "notes": [],
+        "forms": 9,
+        "messages": [
+          "3 things to fix before saving:",
+          "✕ Who sold it is needed",
+          "✕ The item is needed",
+          "✕ How many is needed"
+        ]
+      },
+      {
+        "route": "/inventory/tanks",
+        "ms": 996,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/inventory/deliveries",
+        "ms": 1023,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record new delivery",
+          "Delivery date",
+          "Choose the supplier",
+          "TotalEnergies Uganda",
+          "Vivo Energy Uganda",
+          "Fuel grade",
+          "Enter the delivery note number as printed — the supplier's invoice is matched against it"
+        ]
+      },
+      {
+        "route": "/other-stocks",
+        "ms": 990,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product name",
+          "Category",
+          "Unit",
+          "Litres",
+          "Pieces",
+          "Cartons",
+          "✕ Enter the product name first",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/products",
+        "ms": 979,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product Name *",
+          "Litres",
+          "Kg",
+          "Pieces",
+          "Bottles",
+          "Drums",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/stock-counts",
+        "ms": 987,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/pump-setup",
+        "ms": 1017,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Are you sure?",
+          "Pump P1 would have 5 nozzles. Most pumps have 1, 2 or 4. Are you sure this nozzle belongs on this pump?",
+          "Yes, add it"
+        ]
+      },
+      {
+        "route": "/pump-attendants",
+        "ms": 993,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Full Name *",
+          "Badge No.",
+          "Join date",
+          "Assigned Nozzles (select all that apply)",
+          "Pump 1 – Nozzle 1 (AGO)",
+          "Pump 1 – Nozzle 2 (AGO)",
+          "✕ Enter the attendant's name first",
+          "Enter the attendant's name first"
+        ]
+      },
+      {
+        "route": "/attendant-shorts",
+        "ms": 994,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record a recovery",
+          "Moses Kato · 10,000 still owed",
+          "Amount recovered",
+          "How",
+          "Paid back in cash",
+          "Deducted from wages",
+          "✕ Enter the amount recovered"
+        ]
+      },
+      {
+        "route": "/shift-closure",
+        "ms": 1027,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Nozzle\tGrade\tTank\tOpen elec.\tClose elec.\tElec. sold\tOpen manual",
+          "The manual meter is the mechanical totalizer on the pump. It is the legal figure the attendant is billed on.",
+          "Close manual\tManual sold\tVariance"
+        ]
+      },
+      {
+        "route": "/shift-closure/reports",
+        "ms": 1056,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/expenses",
+        "ms": 999,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record expense",
+          "Amount (UGX)",
+          "Payment method",
+          "Cash",
+          "Bank transfer",
+          "Receipt No.",
+          "✕ Please fill in description and a valid amount"
+        ]
+      },
+      {
+        "route": "/suppliers",
+        "ms": 989,
+        "faults": [],
+        "notes": [],
+        "forms": 4,
+        "messages": [
+          "✕ Code and name are needed",
+          "Fuel revenue\tUGX 16,012,170,643",
+          "Fuel cost\tUGX -15,675,545,613",
+          "Fuel margin\tUGX 336,625,030",
+          "Shop revenue\tUGX 6,504,000",
+          "Shop cost\tUGX -5,106,437"
+        ]
+      },
+      {
+        "route": "/credit-customers",
+        "ms": 997,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record Transaction — Save Transporters Ltd",
+          "Type",
+          "Purchase (Fuel)",
+          "Payment (Credit)",
+          "Date",
+          "Description",
+          "✕ Customer name is required"
+        ]
+      },
+      {
+        "route": "/payments",
+        "ms": 1046,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Close",
+          "Bank it"
+        ]
+      },
+      {
+        "route": "/other-income",
+        "ms": 989,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Carwash – Basic",
+          "Carwash – Full Wash",
+          "Carwash – Premium Detail",
+          "Tyre inflation",
+          "Tyre Repair (Puncture)",
+          "Tyre rotation",
+          "That could not be saved. Check what was entered and try again."
+        ]
+      },
+      {
+        "route": "/depot",
+        "ms": 1024,
+        "faults": [],
+        "notes": [],
+        "forms": 1,
+        "messages": [
+          "2 things to fix before saving:",
+          "✕ D1-PMS: the opening dip (0 if empty) is needed",
+          "✕ D2-AGO: the opening dip (0 if empty) is needed",
+          "No loads in this period.",
+          "Fix the 2 thing(s) marked in red"
+        ]
+      },
+      {
+        "route": "/opening-balances",
+        "ms": 996,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/books",
+        "ms": 1035,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/full-reports",
+        "ms": 1036,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/losses",
+        "ms": 1042,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/management-reports",
+        "ms": 1019,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/reports",
+        "ms": 983,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/users",
+        "ms": 1017,
+        "faults": [],
+        "notes": [],
+        "forms": 3,
+        "messages": [
+          "Create new user",
+          "Full Name *",
+          "Email *",
+          "Role",
+          "Assigned site",
+          "Choose the station or depot...",
+          "✕ A name and an employee number are required"
+        ]
+      },
+      {
+        "route": "/administration",
+        "ms": 1019,
+        "faults": [],
+        "notes": [],
+        "forms": 1,
+        "messages": [
+          "A shift variance tolerance above 5% would let a tanker-load disappear inside tolerance. Set something between 0.1 and 5."
+        ]
+      },
+      {
+        "route": "/system-customisation",
+        "ms": 979,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      }
+    ]
+  }
+]
