@@ -1850,3 +1850,17 @@ export interface DryWriteoffRow {
   decidedAt: string | null;
   decisionNote: string | null;
 }
+
+/** (1290) One thing waiting for head office. */
+export interface ApprovalRow {
+  kind: 'TRUCK' | 'STOCK_COUNT' | 'PRICE' | 'WRITEOFF';
+  id: string;
+  siteName: string;
+  summary: string;
+  litres: number | null;
+  gainLitres: number | null;
+  amount: number | null;
+  requestedByName: string | null;
+  waitingSince: string;
+  actAt: string;
+}
