@@ -55,6 +55,9 @@ public sealed class TransferRow
     public string ToTank { get; set; } = "";
     public string ProductCode { get; set; } = "";
     public decimal Litres { get; set; }
+    /// <summary>(1250) What reached the receiving tank, and why any is missing.</summary>
+    public decimal ReceivedLitres { get; set; }
+    public string? LossReason { get; set; }
     /// <summary>Null for anyone without report.view: cost is not a forecourt figure.</summary>
     public decimal? UnitCost { get; set; }
     /// <summary>Null for anyone without report.view.</summary>
@@ -65,7 +68,9 @@ public sealed class TransferRow
 }
 
 public record RecordTransfer(string Reference, Guid FromTankId, Guid ToTankId,
-    decimal Litres, string? TruckReg);
+    decimal Litres, string? TruckReg,
+    // (1250) What reached the station, and why any is missing. Null: all of it.
+    decimal? ReceivedLitres = null, string? LossReason = null);
 
 /// <summary>Dapper target: class with settable properties. See docs/DAPPER.md.</summary>
 public sealed class SitePerformanceRow
@@ -216,6 +221,11 @@ public sealed class DepotService
                     + "quantity -- selling fuel that is not there is how a tank ends "
                     + "up thousands of litres negative on paper.");
 
+            // (1250) The depot closes every 24 hours.
+            await conn.ExecuteAsync(new CommandDefinition(
+                "SELECT fn_require_depot_shift_current(@site)", new { site = ctx.SiteId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+
             var amount = Math.Round(litres.Value * r.UnitPrice, 2);
 
             var id = await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
@@ -351,20 +361,31 @@ public sealed class DepotService
 
     public async Task<Guid> TransferAsync(RecordTransfer r, CancellationToken ct)
     {
-        Require("equipment.manage");
+        // (1250) Head office, or the sending depot's own managers and supervisors.
+        if (!_user.Can("equipment.manage") && !_user.Can("shift.open"))
+            throw new DomainException("FORBIDDEN", "A transfer is recorded by the sending depot or head office.", 403);
         if (r.Litres <= 0)
             throw new DomainException("INVALID_QUANTITY", "Litres must be more than zero.");
 
         var conn = await _uow.ConnectionAsync(ct);
+        if (!_user.Can("equipment.manage"))
+        {
+            var from = await conn.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+                "SELECT site_id FROM tank WHERE id = @t", new { t = r.FromTankId },
+                transaction: _uow.Transaction, cancellationToken: ct))
+                ?? throw new DomainException("UNKNOWN_TANK", "That tank does not exist.", 404);
+            await StationScope.RequireSiteAsync(conn, _uow, from, ct);
+        }
         await TankLock.TakeAsync(conn, _uow, ct, r.FromTankId, r.ToTankId);
         try
         {
             return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
-                "SELECT fn_transfer_stock(@reference, @from, @to, @litres, @actor, @truck)",
+                "SELECT fn_transfer_stock(@reference, @from, @to, @litres, @actor, @truck, now(), @received, @reason)",
                 new
                 {
                     reference = r.Reference.Trim(), from = r.FromTankId, to = r.ToTankId,
-                    litres = r.Litres, actor = _user.StaffId, truck = r.TruckReg
+                    litres = r.Litres, actor = _user.StaffId, truck = r.TruckReg,
+                    received = r.ReceivedLitres, reason = r.LossReason
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
         }
@@ -386,6 +407,7 @@ public sealed class DepotService
                    fs.name AS FromSite, ft.code AS FromTank,
                    ts.name AS ToSite,   tt.code AS ToTank,
                    p.code AS ProductCode, st.litres AS Litres,
+                   COALESCE(st.received_litres, st.litres) AS ReceivedLitres, st.loss_reason AS LossReason,
                    CASE WHEN @seesCost THEN st.unit_cost END AS UnitCost,
                    CASE WHEN @seesCost THEN st.value END AS Value,
                    st.truck_reg AS TruckReg, st.moved_at AS MovedAt,

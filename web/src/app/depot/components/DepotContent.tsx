@@ -83,7 +83,7 @@ export default function DepotContent() {
     tankId: '', customerId: '', invoiceNo: '', truckReg: '', driverName: '', destination: '',
     basis: 'METER', litres: '', unitPrice: '', terms: 'CREDIT', seals: '',
   });
-  const [xfer, setXfer] = useState({ reference: '', fromTankId: '', toTankId: '', litres: '', truckReg: '' });
+  const [xfer, setXfer] = useState({ reference: '', fromTankId: '', toTankId: '', litres: '', truckReg: '', received: '', lossReason: '' });
 
   const depot = depots.find((d) => d.id === depotId);
 
@@ -423,6 +423,13 @@ export default function DepotContent() {
                 <input type="number" min={0} placeholder="Litres" className="input-field text-xs" value={xfer.litres} onChange={(e) => setXfer({ ...xfer, litres: e.target.value })} />
                 <input placeholder="Truck reg" className="input-field text-xs" value={xfer.truckReg} onChange={(e) => setXfer({ ...xfer, truckReg: e.target.value })} />
               </div>
+              {/* (1250) What reached the station; less than was sent needs a reason. */}
+              <div className="grid grid-cols-2 gap-2">
+                <input type="number" min={0} placeholder="Received at the station (all, if blank)" className="input-field text-xs" value={xfer.received} onChange={(e) => setXfer({ ...xfer, received: e.target.value })} />
+                {xfer.received !== '' && Number(xfer.received) < Number(xfer.litres) && (
+                  <input placeholder="What happened to the missing litres?" className="input-field text-xs" value={xfer.lossReason} onChange={(e) => setXfer({ ...xfer, lossReason: e.target.value })} />
+                )}
+              </div>
               <IssueSummary issues={depotIssues.xfer} tried={!!tried.xfer} />
               <button disabled={busy} className="w-full py-2 rounded-lg text-xs font-semibold" style={btn}
                       onClick={() => {
@@ -431,6 +438,8 @@ export default function DepotContent() {
                           api.post<unknown>('/api/depot/transfers', {
                             reference: xfer.reference.trim(), fromTankId: xfer.fromTankId, toTankId: xfer.toTankId,
                             litres: Number(xfer.litres), truckReg: xfer.truckReg.trim().toUpperCase() || null,
+                            receivedLitres: xfer.received === '' ? null : Number(xfer.received),
+                            lossReason: xfer.lossReason.trim() || null,
                           }, { idempotencyKey: `xfer-${xfer.reference.trim()}` }));
                       }}>
                 Record transfer
