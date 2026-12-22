@@ -1,0 +1,32 @@
+PASS  SYSADMIN /: 0 form(s), 1.4 s
+PASS  SYSADMIN /site-operations-detail: 1 form(s), 1.1 s
+PASS  SYSADMIN /approvals: 0 form(s), 1.0 s
+PASS  SYSADMIN /shift-operations: 9 form(s), 1.1 s
+PASS  SYSADMIN /inventory/tanks: 0 form(s), 1.0 s
+PASS  SYSADMIN /inventory/deliveries: 2 form(s), 1.1 s
+PASS  SYSADMIN /other-stocks: 2 form(s), 1.0 s
+PASS  SYSADMIN /products: 2 form(s), 1.0 s
+PASS  SYSADMIN /stock-counts: 1 form(s), 1.0 s
+PASS  SYSADMIN /pump-setup: 2 form(s), 1.0 s
+PASS  SYSADMIN /pump-attendants: 2 form(s), 1.0 s
+PASS  SYSADMIN /attendant-shorts: 2 form(s), 1.0 s
+PASS  SYSADMIN /shift-closure: 2 form(s), 1.1 s
+PASS  SYSADMIN /shift-closure/reports: 1 form(s), 1.1 s
+PASS  SYSADMIN /expenses: 2 form(s), 1.0 s
+PASS  SYSADMIN /suppliers: 4 form(s), 1.0 s
+PASS  SYSADMIN /credit-customers: 2 form(s), 1.0 s
+PASS  SYSADMIN /payments: 2 form(s), 1.1 s
+PASS  SYSADMIN /other-income: 2 form(s), 1.0 s
+PASS  SYSADMIN /depot: 1 form(s), 1.1 s
+PASS  SYSADMIN /opening-balances: 1 form(s), 1.0 s
+PASS  SYSADMIN /books: 1 form(s), 1.1 s
+PASS  SYSADMIN /full-reports: 1 form(s), 1.1 s
+PASS  SYSADMIN /losses: 1 form(s), 1.1 s
+PASS  SYSADMIN /management-reports: 1 form(s), 1.1 s
+PASS  SYSADMIN /reports: 1 form(s), 1.0 s
+PASS  SYSADMIN /companies: 2 form(s), 1.0 s
+PASS  SYSADMIN /users: 3 form(s), 1.1 s
+PASS  SYSADMIN /administration: 1 form(s), 1.0 s
+PASS  SYSADMIN /system-customisation: 0 form(s), 1.0 s
+
+FORMCHECK: 1/1 roles signed in, 30 screens, 51 forms tried, 0 screens with faults, 0 with notes

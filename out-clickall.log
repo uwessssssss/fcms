@@ -1,0 +1,34 @@
+NOTE  a shift was opened for the click-through: 200
+PASS  SYSADMIN /: 5 pressed, 1 not pressed
+PASS  SYSADMIN /site-operations-detail: 4 pressed
+PASS  SYSADMIN /approvals: 0 pressed
+PASS  SYSADMIN /shift-operations#exceptions: 11 pressed
+PASS  SYSADMIN /inventory/tanks: 4 pressed
+PASS  SYSADMIN /inventory/deliveries: 15 pressed, 1 not pressed
+PASS  SYSADMIN /other-stocks: 2 pressed, 1 not pressed
+PASS  SYSADMIN /products: 11 pressed, 1 not pressed
+PASS  SYSADMIN /stock-counts: 4 pressed
+PASS  SYSADMIN /pump-setup: 5 pressed, 1 not pressed
+PASS  SYSADMIN /pump-attendants: 9 pressed, 1 not pressed
+PASS  SYSADMIN /attendant-shorts: 9 pressed, 1 not pressed
+PASS  SYSADMIN /shift-operations: 11 pressed
+PASS  SYSADMIN /shift-closure: 14 pressed
+PASS  SYSADMIN /shift-closure/reports: 15 pressed
+PASS  SYSADMIN /expenses: 10 pressed, 1 not pressed
+PASS  SYSADMIN /suppliers: 9 pressed
+PASS  SYSADMIN /credit-customers: 3 pressed, 1 not pressed
+PASS  SYSADMIN /payments: 17 pressed
+PASS  SYSADMIN /other-income: 16 pressed, 1 not pressed
+PASS  SYSADMIN /depot: 4 pressed
+PASS  SYSADMIN /opening-balances: 9 pressed
+PASS  SYSADMIN /books: 6 pressed
+PASS  SYSADMIN /full-reports: 13 pressed
+PASS  SYSADMIN /losses: 7 pressed
+PASS  SYSADMIN /management-reports: 9 pressed
+PASS  SYSADMIN /reports: 3 pressed
+PASS  SYSADMIN /companies: 3 pressed, 1 not pressed
+PASS  SYSADMIN /users: 5 pressed, 2 not pressed
+PASS  SYSADMIN /administration: 5 pressed
+PASS  SYSADMIN /system-customisation: 0 pressed, 1 not pressed
+
+CLICKALL: 1/1 roles signed in, 31 screens opened, 238 buttons pressed, 0 screens with faults
