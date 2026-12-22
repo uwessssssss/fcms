@@ -504,6 +504,7 @@ public sealed class DryStockService
 
     public async Task DecideWriteoffAsync(Guid id, bool approve, string? note, CancellationToken ct)
     {
+        Require("report.view");   // and the database: head office's accountant only
         var conn = await _uow.ConnectionAsync(ct);
         try
         {

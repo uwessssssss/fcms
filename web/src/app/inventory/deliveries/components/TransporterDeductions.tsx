@@ -31,6 +31,7 @@ export default function TransporterDeductions() {
 
   const save = async () => {
     if (!form) return;
+    if (!(Number(form.amount) > 0)) { showToast('Enter the amount', 'error'); return; }
     setSaving(true);
     try {
       await api.post(`/api/deliveries/transporters/${form.id}/settle`, {

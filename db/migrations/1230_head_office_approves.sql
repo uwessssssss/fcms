@@ -16,10 +16,10 @@ ALTER TYPE close_reason ADD VALUE IF NOT EXISTS 'AUDIT';
 CREATE OR REPLACE FUNCTION fn_is_head_office(p_staff uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT COALESCE((
-    SELECT s.role::text IN ('HEAD_OFFICE', 'SYSTEM_ADMIN')
-        OR (s.role::text IN ('ACCOUNTANT', 'DIRECTOR') AND si.kind = 'HEAD_OFFICE')
-      FROM staff s JOIN site si ON si.id = s.site_id
-     WHERE s.id = p_staff AND s.is_active), false)
+    SELECT st.role IN ('HEAD_OFFICE', 'SYSTEM_ADMIN')
+        OR (st.role IN ('ACCOUNTANT', 'DIRECTOR') AND si.kind = 'HEAD_OFFICE')
+      FROM staff st JOIN site si ON si.id = st.site_id
+     WHERE st.id = p_staff AND st.is_active), false)
 $$;
 COMMENT ON FUNCTION fn_is_head_office(uuid) IS
   'Head office for approvals (1230): a head office or system administrator, or an accountant or director based at the head office.';

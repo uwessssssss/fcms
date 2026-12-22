@@ -765,6 +765,9 @@ export interface TransferRow {
   toTank: string;
   productCode: string;
   litres: number;
+  /** (1250) What reached the receiving tank, and why any is missing. */
+  receivedLitres: number;
+  lossReason: string | null;
   /** Null without report.view. */
   unitCost: number | null;
   /** Null without report.view. */

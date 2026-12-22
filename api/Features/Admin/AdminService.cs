@@ -597,6 +597,7 @@ public sealed class AdminService
 
     public async Task ShareTankAsync(Guid tankId, Guid? siteId, CancellationToken ct)
     {
+        Require("equipment.manage");   // and the database: head office only
         var conn = await _uow.ConnectionAsync(ct);
         try
         {

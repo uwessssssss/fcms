@@ -605,6 +605,7 @@ export default function DepotContent() {
             <p key={t.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
               <span className="text-foreground">{t.reference}</span> · {fmt(t.litres)} L {t.productCode} · {t.fromTank} → {t.toSite} {t.toTank}
               {t.value !== null && <>{' '}· {cur()} {fmt(t.value)} at cost</>}
+              {t.receivedLitres < t.litres && <>{' '}· {fmt(t.litres - t.receivedLitres)} L lost on the way ({t.lossReason})</>}
             </p>
           ))}
           {transfers.length === 0 && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>None.</p>}

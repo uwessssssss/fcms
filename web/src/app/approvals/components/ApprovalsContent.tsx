@@ -36,8 +36,9 @@ export default function ApprovalsContent() {
   const decide = async (r: ApprovalRow, approve: boolean) => {
     setBusy(true);
     try {
-      const url = r.kind === 'PRICE' ? `/api/depot/price-requests/${r.id}/decide` : `/api/dry-stock/writeoffs/${r.id}/decide`;
-      await api.post(url, { approve, note: notes[r.id] ?? null });
+      const body = { approve, note: notes[r.id] ?? null };
+      if (r.kind === 'PRICE') await api.post(`/api/depot/price-requests/${r.id}/decide`, body);
+      else await api.post(`/api/dry-stock/writeoffs/${r.id}/decide`, body);
       showToast(approve ? 'Approved' : 'Refused', 'success');
       await load();
     } catch (e) { showToast((e as ApiError).message, 'error'); }

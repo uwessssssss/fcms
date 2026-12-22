@@ -30,7 +30,7 @@ BEGIN
    WHERE site_id = p_site AND state IN ('OPEN', 'COUNTING') ORDER BY opened_at LIMIT 1;
   IF v_opened IS NOT NULL AND v_opened < now() - interval '24 hours' THEN
     RAISE EXCEPTION 'DEPOT_SHIFT_OVERDUE: the depot''s % shift opened % hours ago. The depot closes every 24 hours: close it with its dips, then open the next.',
-      v_label, floor(extract(epoch FROM now() - v_opened) / 3600) USING ERRCODE = 'check_violation';
+      v_label, floor(date_part('epoch', now() - v_opened) / 3600) USING ERRCODE = 'check_violation';
   END IF;
 END $$;
 

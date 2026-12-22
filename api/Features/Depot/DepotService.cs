@@ -43,8 +43,7 @@ public record RecordBulkSale(Guid TankId, Guid CustomerId, string InvoiceNo,
     string TruckReg, string? DriverName, string? Destination,
     decimal? MeteredLitres, decimal? DippedLitres, string Basis,
     decimal UnitPrice, string PaymentTerms, string[]? SealNumbers,
-    // (1260) Below head office's floor: the approved request that allows it.
-    Guid? PriceRequestId = null);
+    Guid? PriceRequestId = null);   // (1260) below head office's floor: the approved request that allows it
 
 /// <summary>(1260) Head office's floor for a product: every depot, or one.</summary>
 public record SetFloorPrice(Guid ProductId, Guid? SiteId, decimal UnitPrice);
@@ -110,8 +109,7 @@ public sealed class TransferRow
 
 public record RecordTransfer(string Reference, Guid FromTankId, Guid ToTankId,
     decimal Litres, string? TruckReg,
-    // (1250) What reached the station, and why any is missing. Null: all of it.
-    decimal? ReceivedLitres = null, string? LossReason = null);
+    decimal? ReceivedLitres = null, string? LossReason = null);   // (1250) what reached the station; null: all of it
 
 /// <summary>Dapper target: class with settable properties. See docs/DAPPER.md.</summary>
 public sealed class SitePerformanceRow
@@ -454,6 +452,7 @@ public sealed class DepotService
 
     public async Task<Guid> SetFloorPriceAsync(SetFloorPrice r, CancellationToken ct)
     {
+        Require("report.view");   // and the database: head office only
         if (r.UnitPrice <= 0) throw new DomainException("INVALID_PRICE", "A floor price is more than zero.");
         var conn = await _uow.ConnectionAsync(ct);
         try
@@ -488,6 +487,7 @@ public sealed class DepotService
 
     public async Task DecidePriceAsync(Guid id, DecidePrice r, CancellationToken ct)
     {
+        Require("report.view");   // and the database: head office only
         var conn = await _uow.ConnectionAsync(ct);
         try
         {

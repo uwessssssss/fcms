@@ -34,7 +34,7 @@ export default function DepotPricing({ role, products, floors, requests, onChang
   const pending = requests.filter((r) => r.status === 'PENDING');
   const recent = requests.filter((r) => r.status !== 'PENDING').slice(0, 8);
 
-  const act = async (label: string, fn: () => Promise<unknown>) => {
+  const run = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(true);
     try { await fn(); showToast(label, 'success'); onChange(); }
     catch (e) { showToast((e as ApiError).message, 'error'); }
@@ -66,7 +66,10 @@ export default function DepotPricing({ role, products, floors, requests, onChang
           <input type="number" min={0} placeholder="Floor per litre" className="input-field text-xs w-32" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
           <button disabled={busy || !form.productId || !(Number(form.price) > 0)} className="px-3 py-1.5 rounded-lg text-xs font-semibold"
                   style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
-                  onClick={() => void act('Floor price set', () => api.post('/api/depot/floor-prices', { productId: form.productId, siteId: null, unitPrice: Number(form.price) }))}>
+                  onClick={() => {
+                    if (!(Number(form.price) > 0)) return;
+                    void run('Floor price set', () => api.post('/api/depot/floor-prices', { productId: form.productId, siteId: null, unitPrice: Number(form.price) }));
+                  }}>
             Set floor
           </button>
         </div>
@@ -82,9 +85,9 @@ export default function DepotPricing({ role, products, floors, requests, onChang
             <div className="flex gap-2">
               <input placeholder="Note (optional)" className="input-field text-xs flex-1" value={notes[r.id] ?? ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} />
               <button disabled={busy} className="px-2 py-1 rounded text-xs font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
-                      onClick={() => void act('Price approved', () => api.post(`/api/depot/price-requests/${r.id}/decide`, { approve: true, note: notes[r.id] ?? null }))}>Approve</button>
+                      onClick={() => void run('Price approved', () => api.post(`/api/depot/price-requests/${r.id}/decide`, { approve: true, note: notes[r.id] ?? null }))}>Approve</button>
               <button disabled={busy} className="px-2 py-1 rounded text-xs border" style={{ borderColor: 'var(--border)' }}
-                      onClick={() => void act('Price refused', () => api.post(`/api/depot/price-requests/${r.id}/decide`, { approve: false, note: notes[r.id] ?? null }))}>Refuse</button>
+                      onClick={() => void run('Price refused', () => api.post(`/api/depot/price-requests/${r.id}/decide`, { approve: false, note: notes[r.id] ?? null }))}>Refuse</button>
             </div>
           )}
         </div>

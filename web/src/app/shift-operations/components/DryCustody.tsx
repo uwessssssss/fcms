@@ -40,7 +40,7 @@ export default function DryCustody({ shiftId, assignments, mode }: {
   const people = Array.from(new Map(active.map((a) => [a.attendantId, a.attendantName])).entries());
   const uncounted = rows.filter((r) => r.countedAt === null);
 
-  const act = async (label: string, fn: () => Promise<unknown>) => {
+  const run = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(true);
     try { await fn(); showToast(label, 'success'); await load(); }
     catch (e) { showToast((e as ApiError).message, 'error'); }
@@ -73,7 +73,10 @@ export default function DryCustody({ shiftId, assignments, mode }: {
                       <input type="number" min={0} className="input-field w-16 text-right text-xs" placeholder={String(r.issuedQty - r.soldQty)}
                              value={counts[r.id] ?? ''} onChange={(e) => setCounts({ ...counts, [r.id]: e.target.value })} />
                       <button disabled={busy || counts[r.id] === undefined || counts[r.id] === ''} className="px-2 rounded border" style={{ borderColor: 'var(--border)' }}
-                              onClick={() => void act('Counted', () => api.post(`/api/dry-stock/custody/${r.id}/count`, { countedQty: Number(counts[r.id]) }))}>Save</button>
+                              onClick={() => {
+                                if (counts[r.id] === undefined || counts[r.id] === '') return;
+                                void run('Counted', () => api.post(`/api/dry-stock/custody/${r.id}/count`, { countedQty: Number(counts[r.id]) }));
+                              }}>Save</button>
                     </span>
                   ) : '\u2014'}
                 </td>
@@ -108,8 +111,9 @@ export default function DryCustody({ shiftId, assignments, mode }: {
           <button disabled={busy || !form.itemId || !(Number(form.qty) > 0) || (form.place === 'SHOP' ? !form.holderId : !form.assignmentId)}
                   className="py-1.5 rounded-lg text-xs font-semibold" style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
                   onClick={() => {
+                    if (!(Number(form.qty) > 0)) return;
                     const a = active.find((x) => x.id === form.assignmentId);
-                    void act('Stock given out', () => api.post('/api/dry-stock/custody', {
+                    void run('Stock given out', () => api.post('/api/dry-stock/custody', {
                       shiftId, place: form.place, itemId: form.itemId, qty: Number(form.qty),
                       holderId: form.place === 'SHOP' ? form.holderId : a?.attendantId, nozzleId: form.place === 'SHOP' ? null : a?.nozzleId,
                     }));
