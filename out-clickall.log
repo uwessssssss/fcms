@@ -1,0 +1,25 @@
+NOTE  a shift was opened for the click-through: 200
+PASS  MGR01 /site-operations-detail: 4 pressed
+PASS  MGR01 /shift-operations#exceptions: 11 pressed
+PASS  MGR01 /inventory/tanks: 1 pressed
+PASS  MGR01 /inventory/deliveries: 15 pressed, 1 not pressed
+PASS  MGR01 /other-stocks: 2 pressed, 1 not pressed
+PASS  MGR01 /products: 11 pressed, 1 not pressed
+PASS  MGR01 /stock-counts: 4 pressed
+PASS  MGR01 /pump-setup: 5 pressed, 1 not pressed
+PASS  MGR01 /pump-attendants: 9 pressed, 1 not pressed
+PASS  MGR01 /attendant-shorts: 9 pressed, 1 not pressed
+PASS  MGR01 /shift-operations: 11 pressed
+PASS  MGR01 /shift-closure: 14 pressed
+PASS  MGR01 /shift-closure/reports: 15 pressed
+PASS  MGR01 /expenses: 10 pressed, 1 not pressed
+PASS  MGR01 /suppliers: 8 pressed
+PASS  MGR01 /credit-customers: 3 pressed, 1 not pressed
+PASS  MGR01 /payments: 17 pressed
+PASS  MGR01 /other-income: 16 pressed, 1 not pressed
+PASS  MGR01 /books: 5 pressed
+PASS  MGR01 /full-reports: 13 pressed
+PASS  MGR01 /losses: 7 pressed
+PASS  MGR01 /management-reports: 8 pressed
+
+CLICKALL: 1/1 roles signed in, 22 screens opened, 198 buttons pressed, 0 screens with faults

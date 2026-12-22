@@ -1,0 +1,255 @@
+[
+  {
+    "user": "MGR01",
+    "signedIn": true,
+    "screens": [
+      {
+        "route": "/site-operations-detail",
+        "ms": 1054,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/shift-operations",
+        "ms": 1100,
+        "faults": [],
+        "notes": [],
+        "forms": 9,
+        "messages": [
+          "3 things to fix before saving:",
+          "✕ Who sold it is needed",
+          "✕ The item is needed",
+          "✕ How many is needed"
+        ]
+      },
+      {
+        "route": "/inventory/tanks",
+        "ms": 1002,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/inventory/deliveries",
+        "ms": 1019,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record new delivery",
+          "Kiboga Town Service Station",
+          "Delivery date",
+          "Choose the supplier",
+          "TotalEnergies Uganda",
+          "Vivo Energy Uganda",
+          "Enter the delivery note number as printed — the supplier's invoice is matched against it"
+        ]
+      },
+      {
+        "route": "/other-stocks",
+        "ms": 1010,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product name",
+          "Category",
+          "Unit",
+          "Litres",
+          "Pieces",
+          "Cartons",
+          "✕ Enter the product name first",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/products",
+        "ms": 1007,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product Name *",
+          "Litres",
+          "Kg",
+          "Pieces",
+          "Bottles",
+          "Drums",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/stock-counts",
+        "ms": 1010,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/pump-setup",
+        "ms": 1012,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "A manager cannot do that."
+        ]
+      },
+      {
+        "route": "/pump-attendants",
+        "ms": 1020,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Full Name *",
+          "Badge No.",
+          "Kiboga Town Service Station",
+          "Join date",
+          "Assigned Nozzles (select all that apply)",
+          "Pump 1 – Nozzle 1 (AGO)",
+          "✕ Enter the attendant's name first",
+          "Enter the attendant's name first"
+        ]
+      },
+      {
+        "route": "/attendant-shorts",
+        "ms": 1020,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record a recovery",
+          "Moses Kato · 10,000 still owed",
+          "Amount recovered",
+          "How",
+          "Paid back in cash",
+          "Deducted from wages",
+          "✕ Enter the amount recovered"
+        ]
+      },
+      {
+        "route": "/shift-closure",
+        "ms": 1066,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Nozzle\tGrade\tTank\tOpen elec.\tClose elec.\tElec. sold\tOpen manual",
+          "The manual meter is the mechanical totalizer on the pump. It is the legal figure the attendant is billed on.",
+          "Close manual\tManual sold\tVariance"
+        ]
+      },
+      {
+        "route": "/shift-closure/reports",
+        "ms": 1034,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/expenses",
+        "ms": 1027,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record expense",
+          "Kiboga Town Service Station",
+          "Amount (UGX)",
+          "Payment method",
+          "Cash",
+          "Bank transfer",
+          "✕ Please fill in description and a valid amount"
+        ]
+      },
+      {
+        "route": "/suppliers",
+        "ms": 1011,
+        "faults": [],
+        "notes": [],
+        "forms": 3,
+        "messages": [
+          "✕ Supplier and amount are needed",
+          "Fuel revenue\tUGX 1,119,058,901",
+          "Fuel cost\tUGX -1,055,574,420",
+          "Fuel margin\tUGX 63,484,481",
+          "Shop revenue\tUGX 6,504,000",
+          "Shop cost\tUGX -5,106,437"
+        ]
+      },
+      {
+        "route": "/credit-customers",
+        "ms": 1024,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record Transaction — Nsamizi Transporters Ltd",
+          "Type",
+          "Purchase (Fuel)",
+          "Payment (Credit)",
+          "Date",
+          "Description",
+          "✕ Customer name is required"
+        ]
+      },
+      {
+        "route": "/payments",
+        "ms": 1054,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Close",
+          "Bank it"
+        ]
+      },
+      {
+        "route": "/other-income",
+        "ms": 1009,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Kiboga Town Service Station",
+          "Carwash – Basic",
+          "Carwash – Full Wash",
+          "Carwash – Premium Detail",
+          "Tyre inflation",
+          "Tyre Repair (Puncture)",
+          "That could not be saved. Check what was entered and try again."
+        ]
+      },
+      {
+        "route": "/books",
+        "ms": 1000,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/full-reports",
+        "ms": 1033,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/losses",
+        "ms": 1039,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/management-reports",
+        "ms": 1044,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      }
+    ]
+  }
+]

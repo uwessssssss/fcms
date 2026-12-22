@@ -1,0 +1,23 @@
+PASS  MGR01 /site-operations-detail: 0 form(s), 1.1 s
+PASS  MGR01 /shift-operations: 9 form(s), 1.1 s
+PASS  MGR01 /inventory/tanks: 0 form(s), 1.0 s
+PASS  MGR01 /inventory/deliveries: 2 form(s), 1.0 s
+PASS  MGR01 /other-stocks: 2 form(s), 1.0 s
+PASS  MGR01 /products: 2 form(s), 1.0 s
+PASS  MGR01 /stock-counts: 1 form(s), 1.0 s
+PASS  MGR01 /pump-setup: 2 form(s), 1.0 s
+PASS  MGR01 /pump-attendants: 2 form(s), 1.0 s
+PASS  MGR01 /attendant-shorts: 2 form(s), 1.0 s
+PASS  MGR01 /shift-closure: 2 form(s), 1.1 s
+PASS  MGR01 /shift-closure/reports: 1 form(s), 1.0 s
+PASS  MGR01 /expenses: 2 form(s), 1.0 s
+PASS  MGR01 /suppliers: 3 form(s), 1.0 s
+PASS  MGR01 /credit-customers: 2 form(s), 1.0 s
+PASS  MGR01 /payments: 2 form(s), 1.1 s
+PASS  MGR01 /other-income: 2 form(s), 1.0 s
+PASS  MGR01 /books: 1 form(s), 1.0 s
+PASS  MGR01 /full-reports: 1 form(s), 1.0 s
+PASS  MGR01 /losses: 1 form(s), 1.0 s
+PASS  MGR01 /management-reports: 1 form(s), 1.0 s
+
+FORMCHECK: 1/1 roles signed in, 21 screens, 40 forms tried, 0 screens with faults, 0 with notes
