@@ -103,9 +103,15 @@ public sealed class UnitOfWork : IUnitOfWork
             return;
         }
 
+        // jit off, for this transaction: on a year of history the planner's
+        // cost estimates cross JIT's threshold and Postgres spent 1.4 s
+        // compiling a query that then ran in 0.1 s (the bank reconciliation,
+        // books controls, losses). Every query here is short and read once;
+        // compiling never pays. In the same round trip as the tenant.
         await using var cmd = new NpgsqlCommand(
             "SELECT set_config('app.tenant_id', $1, true), " +
-            "       set_config('app.staff_id',  $2, true)",
+            "       set_config('app.staff_id',  $2, true), " +
+            "       set_config('jit', 'off', true)",
             _connection, _transaction);
         cmd.Parameters.AddWithValue(_user.TenantId.ToString());
         cmd.Parameters.AddWithValue(_user.StaffId.ToString());

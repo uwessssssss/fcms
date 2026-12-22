@@ -778,7 +778,7 @@ public sealed class ShiftService
                    COALESCE(-(SELECT SUM(l.amount) FROM gl_line l
                                 JOIN gl_journal j ON j.id = l.journal_id
                                 JOIN gl_account a ON a.id = l.account_id
-                               WHERE j.source = 'shift' AND j.source_id = s.id::text AND a.code = '5100'
+                               WHERE j.source = 'shift' AND j.source_id = (SELECT s.id::text) AND a.code = '5100'
                                  AND j.reverses_id IS NULL
                                  AND NOT EXISTS (SELECT 1 FROM gl_journal r WHERE r.reverses_id = j.id)),
                             v.value, 0)      AS VarianceValue,
