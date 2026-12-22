@@ -1,0 +1,252 @@
+[
+  {
+    "user": "DEP01",
+    "signedIn": true,
+    "screens": [
+      {
+        "route": "/site-operations-detail",
+        "ms": 1028,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/shift-operations",
+        "ms": 1014,
+        "faults": [],
+        "notes": [],
+        "forms": 1,
+        "messages": [
+          "✕ D1-PMS: the opening dip (0 if empty) is needed",
+          "✕ D2-AGO: the opening dip (0 if empty) is needed",
+          "2 things to fix before saving:",
+          "Fix the 2 thing(s) marked in red before opening"
+        ]
+      },
+      {
+        "route": "/inventory/tanks",
+        "ms": 988,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/inventory/deliveries",
+        "ms": 1024,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record new delivery",
+          "Kiboga Depot",
+          "Delivery date",
+          "Choose the supplier",
+          "TotalEnergies Uganda",
+          "Vivo Energy Uganda",
+          "Enter the delivery note number as printed — the supplier's invoice is matched against it"
+        ]
+      },
+      {
+        "route": "/other-stocks",
+        "ms": 999,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product name",
+          "Category",
+          "Unit",
+          "Litres",
+          "Pieces",
+          "Cartons",
+          "✕ Enter the product name first",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/products",
+        "ms": 990,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product Name *",
+          "Litres",
+          "Kg",
+          "Pieces",
+          "Bottles",
+          "Drums",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/stock-counts",
+        "ms": 987,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/pump-setup",
+        "ms": 984,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/pump-attendants",
+        "ms": 982,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Full Name *",
+          "Badge No.",
+          "Kiboga Depot",
+          "Join date",
+          "Assigned Nozzles (select all that apply)",
+          "Pump 1 – Nozzle 1 (AGO)",
+          "✕ Enter the attendant's name first",
+          "Enter the attendant's name first"
+        ]
+      },
+      {
+        "route": "/attendant-shorts",
+        "ms": 989,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/shift-closure",
+        "ms": 1017,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/shift-closure/reports",
+        "ms": 1015,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/expenses",
+        "ms": 988,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record expense",
+          "Kiboga Depot",
+          "Amount (UGX)",
+          "Payment method",
+          "Cash",
+          "Bank transfer",
+          "✕ Please fill in description and a valid amount"
+        ]
+      },
+      {
+        "route": "/suppliers",
+        "ms": 996,
+        "faults": [],
+        "notes": [],
+        "forms": 3,
+        "messages": [
+          "✕ Supplier and amount are needed",
+          "Fuel revenue\tUGX 0",
+          "Fuel cost\tUGX -0",
+          "Fuel margin\tUGX 0",
+          "Gross margin\tUGX 0",
+          "Stock loss\tUGX -0"
+        ]
+      },
+      {
+        "route": "/credit-customers",
+        "ms": 991,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record Transaction — Save Transporters Ltd",
+          "Type",
+          "Purchase (Fuel)",
+          "Payment (Credit)",
+          "Date",
+          "Description",
+          "✕ Customer name is required"
+        ]
+      },
+      {
+        "route": "/payments",
+        "ms": 1007,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Close",
+          "Bank it",
+          "No mobile money or card takings in this period."
+        ]
+      },
+      {
+        "route": "/other-income",
+        "ms": 989,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Kiboga Depot",
+          "Carwash – Basic",
+          "Carwash – Full Wash",
+          "Carwash – Premium Detail",
+          "Tyre inflation",
+          "Tyre Repair (Puncture)",
+          "That could not be saved. Check what was entered and try again."
+        ]
+      },
+      {
+        "route": "/depot",
+        "ms": 1048,
+        "faults": [],
+        "notes": [],
+        "forms": 1,
+        "messages": [
+          "2 things to fix before saving:",
+          "✕ D1-PMS: the opening dip (0 if empty) is needed",
+          "✕ D2-AGO: the opening dip (0 if empty) is needed",
+          "Fix the 2 thing(s) marked in red"
+        ]
+      },
+      {
+        "route": "/books",
+        "ms": 986,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/full-reports",
+        "ms": 1000,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/losses",
+        "ms": 1027,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/management-reports",
+        "ms": 1017,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      }
+    ]
+  }
+]
