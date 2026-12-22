@@ -1,0 +1,233 @@
+[
+  {
+    "user": "ACC01",
+    "signedIn": true,
+    "screens": [
+      {
+        "route": "/site-operations-detail",
+        "ms": 1035,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/shift-operations",
+        "ms": 1066,
+        "faults": [],
+        "notes": [],
+        "forms": 8,
+        "messages": [
+          "3 things to fix before saving:",
+          "✕ Who sold it is needed",
+          "✕ The item is needed",
+          "✕ How many is needed"
+        ]
+      },
+      {
+        "route": "/inventory/tanks",
+        "ms": 995,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/inventory/deliveries",
+        "ms": 1012,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/other-stocks",
+        "ms": 996,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/products",
+        "ms": 991,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product Name *",
+          "Litres",
+          "Kg",
+          "Pieces",
+          "Bottles",
+          "Drums",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/stock-counts",
+        "ms": 985,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/pump-setup",
+        "ms": 991,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "A accountant cannot do that."
+        ]
+      },
+      {
+        "route": "/pump-attendants",
+        "ms": 1003,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Full Name *",
+          "Badge No.",
+          "Kiboga Town Service Station",
+          "Join date",
+          "Assigned Nozzles (select all that apply)",
+          "Pump 1 – Nozzle 1 (AGO)",
+          "✕ Enter the attendant's name first",
+          "Enter the attendant's name first"
+        ]
+      },
+      {
+        "route": "/attendant-shorts",
+        "ms": 997,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record a recovery",
+          "Moses Kato · 10,000 still owed",
+          "Amount recovered",
+          "How",
+          "Paid back in cash",
+          "Deducted from wages",
+          "✕ Enter the amount recovered"
+        ]
+      },
+      {
+        "route": "/shift-closure",
+        "ms": 1038,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Nozzle\tGrade\tTank\tOpen elec.\tClose elec.\tElec. sold\tOpen manual",
+          "The manual meter is the mechanical totalizer on the pump. It is the legal figure the attendant is billed on.",
+          "Close manual\tManual sold\tVariance"
+        ]
+      },
+      {
+        "route": "/shift-closure/reports",
+        "ms": 1015,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/expenses",
+        "ms": 1014,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Record expense",
+          "Kiboga Town Service Station",
+          "Amount (UGX)",
+          "Payment method",
+          "Cash",
+          "Bank transfer",
+          "✕ Please fill in description and a valid amount"
+        ]
+      },
+      {
+        "route": "/suppliers",
+        "ms": 1025,
+        "faults": [],
+        "notes": [],
+        "forms": 3,
+        "messages": [
+          "✕ Supplier and amount are needed",
+          "Fuel revenue\tUGX 1,119,058,901",
+          "Fuel cost\tUGX -1,055,574,420",
+          "Fuel margin\tUGX 63,484,481",
+          "Shop revenue\tUGX 6,504,000",
+          "Shop cost\tUGX -5,106,437"
+        ]
+      },
+      {
+        "route": "/credit-customers",
+        "ms": 1001,
+        "faults": [],
+        "notes": [],
+        "forms": 1,
+        "messages": [
+          "Record Transaction — Nsamizi Transporters Ltd",
+          "Type",
+          "Purchase (Fuel)",
+          "Payment (Credit)",
+          "Date",
+          "Description"
+        ]
+      },
+      {
+        "route": "/payments",
+        "ms": 1038,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Close",
+          "Bank it"
+        ]
+      },
+      {
+        "route": "/other-income",
+        "ms": 992,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/opening-balances",
+        "ms": 992,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/books",
+        "ms": 997,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/full-reports",
+        "ms": 1061,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/losses",
+        "ms": 1060,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/management-reports",
+        "ms": 1021,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      }
+    ]
+  }
+]

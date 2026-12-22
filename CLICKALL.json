@@ -1,0 +1,202 @@
+[
+  {
+    "user": "ACC01",
+    "signedIn": true,
+    "screens": [
+      {
+        "route": "/site-operations-detail",
+        "opened": true,
+        "pressed": 4,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/shift-operations#exceptions",
+        "opened": true,
+        "pressed": 10,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/inventory/tanks",
+        "opened": true,
+        "pressed": 1,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/inventory/deliveries",
+        "opened": true,
+        "pressed": 13,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/other-stocks",
+        "opened": true,
+        "pressed": 0,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/products",
+        "opened": true,
+        "pressed": 11,
+        "skipped": [
+          "Delete"
+        ],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/stock-counts",
+        "opened": true,
+        "pressed": 4,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/pump-setup",
+        "opened": true,
+        "pressed": 5,
+        "skipped": [
+          "Delete"
+        ],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/pump-attendants",
+        "opened": true,
+        "pressed": 9,
+        "skipped": [
+          "Delete"
+        ],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/attendant-shorts",
+        "opened": true,
+        "pressed": 9,
+        "skipped": [
+          "Delete"
+        ],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/shift-operations",
+        "opened": true,
+        "pressed": 10,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/shift-closure",
+        "opened": true,
+        "pressed": 14,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/shift-closure/reports",
+        "opened": true,
+        "pressed": 15,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/expenses",
+        "opened": true,
+        "pressed": 10,
+        "skipped": [
+          "Delete"
+        ],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/suppliers",
+        "opened": true,
+        "pressed": 8,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/credit-customers",
+        "opened": true,
+        "pressed": 2,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/payments",
+        "opened": true,
+        "pressed": 17,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/other-income",
+        "opened": true,
+        "pressed": 14,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/opening-balances",
+        "opened": true,
+        "pressed": 9,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/books",
+        "opened": true,
+        "pressed": 5,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/full-reports",
+        "opened": true,
+        "pressed": 13,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/losses",
+        "opened": true,
+        "pressed": 7,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      },
+      {
+        "route": "/management-reports",
+        "opened": true,
+        "pressed": 8,
+        "skipped": [],
+        "faults": [],
+        "onOpen": []
+      }
+    ]
+  }
+]
