@@ -123,15 +123,26 @@ BEGIN
   -- (1250) The litres lost on the way: out of what is in transit (2200) at the
   -- receiving site, into transit gains and losses (5110), at cost.
   IF v_recv < p_litres THEN
-    PERFORM fn_gl_post(v_from.tenant_id, v_to.site_id, 'stock_transfer_loss', v_id::text, p_moved_at,
-      'Transfer ' || p_reference || ': ' || (p_litres - v_recv) || ' L lost on the way (' || v_reason || ')',
-      jsonb_build_array(
-        jsonb_build_object('code', '5110', 'amount', round((p_litres - v_recv) * v_cost, 2), 'product_id', v_from.product_id,
-                           'memo', 'Lost on the way: ' || (p_litres - v_recv) || ' L'),
-        jsonb_build_object('code', '2200', 'amount', -round((p_litres - v_recv) * v_cost, 2),
-                           'memo', 'Transfer ' || p_reference || ' loss')),
-      p_actor, NULL);
+    PERFORM fn_gl_post_stock_transfer_loss(v_id);
   END IF;
 
   RETURN v_id;
 END $function$;
+
+-- The poster for a loss on the way (the app cannot call fn_gl_post itself).
+CREATE OR REPLACE FUNCTION fn_gl_post_stock_transfer_loss(p_id uuid) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE t stock_transfer%ROWTYPE; v_l numeric;
+BEGIN
+  SELECT * INTO t FROM stock_transfer WHERE id = p_id;
+  IF NOT FOUND OR t.received_litres IS NULL OR t.received_litres >= t.litres THEN RETURN NULL; END IF;
+  v_l := t.litres - t.received_litres;
+  RETURN fn_gl_post(t.tenant_id, t.to_site_id, 'stock_transfer_loss', t.id::text, t.moved_at,
+    'Transfer ' || t.reference || ': ' || v_l || ' L lost on the way (' || COALESCE(t.loss_reason, '') || ')',
+    jsonb_build_array(
+      jsonb_build_object('code', '5110', 'amount', round(v_l * t.unit_cost, 2), 'product_id', t.product_id,
+                         'memo', 'Lost on the way: ' || v_l || ' L'),
+      jsonb_build_object('code', '2200', 'amount', -round(v_l * t.unit_cost, 2), 'memo', 'Transfer ' || t.reference || ' loss')),
+    t.recorded_by, NULL);
+END $$;
+ALTER FUNCTION fn_gl_post_stock_transfer_loss(uuid) OWNER TO fcms_ledger;

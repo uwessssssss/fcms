@@ -1813,3 +1813,38 @@ export interface PriceRequestRow {
   decidedAt: string | null;
   decisionNote: string | null;
 }
+
+/** (1270) Shop stock given to a named person for one shift. */
+export interface DryCustodyRow {
+  id: string;
+  holderId: string;
+  holderName: string;
+  place: 'NOZZLE_DISPLAY' | 'SHOP';
+  nozzleCode: string | null;
+  itemId: string;
+  itemName: string;
+  issuedQty: number;
+  soldQty: number;
+  countedQty: number | null;
+  shortQty: number | null;
+  charged: number | null;
+  countedByName: string | null;
+  countedAt: string | null;
+}
+
+/** (1270) A shop stock write-off waiting for head office's accountant. */
+export interface DryWriteoffRow {
+  id: string;
+  siteName: string;
+  itemName: string;
+  kind: string;
+  qty: number;
+  valueAtCost: number;
+  reason: string;
+  requestedByName: string;
+  requestedAt: string;
+  status: 'PENDING' | 'APPROVED' | 'REFUSED';
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+}

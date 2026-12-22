@@ -69,6 +69,48 @@ public record ReceiveStock(Guid ItemId, decimal Qty, decimal? UnitCost, string? 
 
 public record AdjustStock(Guid ItemId, decimal Qty, string Kind, string Note);
 
+/// <summary>(1270) Shop stock given to a named person for a shift.</summary>
+public record IssueDryStock(Guid ShiftId, Guid HolderId, string Place, Guid? NozzleId, Guid ItemId, decimal Qty);
+public record CountCustody(decimal CountedQty);
+public record DecideWriteoff(bool Approve, string? Note);
+
+/// <summary>Dapper target: class with settable properties. See docs/DAPPER.md.</summary>
+public sealed class DryCustodyRow
+{
+    public Guid Id { get; set; }
+    public Guid HolderId { get; set; }
+    public string HolderName { get; set; } = "";
+    public string Place { get; set; } = "";
+    public string? NozzleCode { get; set; }
+    public Guid ItemId { get; set; }
+    public string ItemName { get; set; } = "";
+    public decimal IssuedQty { get; set; }
+    public decimal SoldQty { get; set; }
+    public decimal? CountedQty { get; set; }
+    public decimal? ShortQty { get; set; }
+    public decimal? Charged { get; set; }
+    public string? CountedByName { get; set; }
+    public DateTime? CountedAt { get; set; }
+}
+
+/// <summary>Dapper target: class with settable properties. See docs/DAPPER.md.</summary>
+public sealed class DryWriteoffRow
+{
+    public Guid Id { get; set; }
+    public string SiteName { get; set; } = "";
+    public string ItemName { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public decimal Qty { get; set; }
+    public decimal ValueAtCost { get; set; }
+    public string Reason { get; set; } = "";
+    public string RequestedByName { get; set; } = "";
+    public DateTime RequestedAt { get; set; }
+    public string Status { get; set; } = "";
+    public string? DecidedByName { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public string? DecisionNote { get; set; }
+}
+
 public sealed class DryStockService
 {
     private readonly IUnitOfWork _uow;
@@ -334,7 +376,8 @@ public sealed class DryStockService
     /// removes stock without a sale, because that is money leaving the business
     /// and it needs a name against it.
     /// </summary>
-    public async Task AdjustAsync(AdjustStock req, CancellationToken ct)
+    /// <returns>True when it posted; false when it waits for head office (a write-off).</returns>
+    public async Task<bool> AdjustAsync(AdjustStock req, CancellationToken ct)
     {
         Require("dry_stock.manage");
         if (!AdjustKinds.Contains(req.Kind))
@@ -345,6 +388,20 @@ public sealed class DryStockService
                 "Say what happened to it. Stock does not leave a station by itself.");
 
         var conn = await _uow.ConnectionAsync(ct);
+        // (1270) A write-off waits for head office's accountant.
+        if (WriteOffKinds.Contains(req.Kind))
+        {
+            try
+            {
+                await conn.ExecuteAsync(new CommandDefinition(
+                    "SELECT fn_request_dry_writeoff(@site, @item, @kind, @qty, @note, @actor)",
+                    new { site = _user.SiteId, item = req.ItemId, kind = req.Kind.ToUpperInvariant(),
+                          qty = req.Qty, note = req.Note!.Trim(), actor = _user.StaffId },
+                    transaction: _uow.Transaction, cancellationToken: ct));
+                return false;
+            }
+            catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+        }
         try
         {
             await conn.ExecuteAsync(new CommandDefinition(
@@ -360,6 +417,99 @@ public sealed class DryStockService
                     kind = req.Kind.ToUpperInvariant(), qty = req.Qty,
                     note = req.Note!.Trim(), actor = _user.StaffId
                 },
+                transaction: _uow.Transaction, cancellationToken: ct));
+            return true;
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
+    private static readonly HashSet<string> WriteOffKinds = new(StringComparer.OrdinalIgnoreCase)
+        { "DAMAGE_OUT", "EXPIRY_OUT", "OWN_USE_OUT" };
+
+    // === (1270) WHO HOLDS THE SHOP STOCK THIS SHIFT ==========================
+
+    public async Task<IReadOnlyList<DryCustodyRow>> CustodyAsync(Guid shiftId, CancellationToken ct)
+    {
+        if (!_user.Can("report.view") && !_user.Can("shift.open") && !_user.Can("dry_sale.record"))
+            throw new DomainException("FORBIDDEN", "You cannot see this shift's shop stock.", 403);
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<DryCustodyRow>(new CommandDefinition(
+            """
+            SELECT c.id AS Id, c.holder_id AS HolderId, h.full_name AS HolderName, c.place AS Place,
+                   n.code AS NozzleCode, c.item_id AS ItemId, i.name AS ItemName, c.issued_qty AS IssuedQty,
+                   COALESCE(c.sold_qty, fn_dry_sold_by(c.shift_id, c.holder_id, c.item_id)) AS SoldQty,
+                   c.counted_qty AS CountedQty, c.short_qty AS ShortQty, c.charged AS Charged,
+                   cb.full_name AS CountedByName, c.counted_at AS CountedAt
+              FROM dry_custody c JOIN staff h ON h.id = c.holder_id JOIN dry_item i ON i.id = c.item_id
+              LEFT JOIN nozzle n ON n.id = c.nozzle_id LEFT JOIN staff cb ON cb.id = c.counted_by
+             WHERE c.shift_id = @shift AND fn_station_scope_ok(c.site_id)
+             ORDER BY c.place, h.full_name, i.name
+            """, new { shift = shiftId }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<Guid> IssueAsync(IssueDryStock r, CancellationToken ct)
+    {
+        Require("shift.open");
+        if (r.Qty <= 0) throw new DomainException("INVALID_QUANTITY", "Give out more than zero.");
+        var place = (r.Place ?? "").ToUpperInvariant();
+        if (place is not ("NOZZLE_DISPLAY" or "SHOP"))
+            throw new DomainException("INVALID_PLACE", "NOZZLE_DISPLAY or SHOP.");
+        var conn = await _uow.ConnectionAsync(ct);
+        try
+        {
+            return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
+                "SELECT fn_issue_dry(@shift, @holder, @place, @nozzle, @item, @qty, @actor)",
+                new { shift = r.ShiftId, holder = r.HolderId, place, nozzle = r.NozzleId, item = r.ItemId,
+                      qty = r.Qty, actor = _user.StaffId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
+    public async Task<object> CountCustodyAsync(Guid id, decimal counted, CancellationToken ct)
+    {
+        Require("shift.close");
+        var conn = await _uow.ConnectionAsync(ct);
+        try
+        {
+            var raw = await conn.ExecuteScalarAsync<string>(new CommandDefinition(
+                "SELECT fn_count_dry_custody(@id, @counted, @actor)::text",
+                new { id, counted, actor = _user.StaffId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+            return System.Text.Json.JsonDocument.Parse(raw ?? "{}").RootElement.Clone();
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
+    // === (1270) WRITE-OFFS WAITING FOR HEAD OFFICE'S ACCOUNTANT ==============
+
+    public async Task<IReadOnlyList<DryWriteoffRow>> WriteoffsAsync(string? status, CancellationToken ct)
+    {
+        if (!_user.Can("report.view")) Require("dry_stock.manage");
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<DryWriteoffRow>(new CommandDefinition(
+            """
+            SELECT w.id AS Id, si.name AS SiteName, i.name AS ItemName, w.kind::text AS Kind, w.qty AS Qty,
+                   round(w.qty * COALESCE(fn_dry_avg_cost(w.item_id, w.site_id, now()), 0), 2) AS ValueAtCost,
+                   w.reason AS Reason, rq.full_name AS RequestedByName, w.requested_at AS RequestedAt,
+                   w.status AS Status, d.full_name AS DecidedByName, w.decided_at AS DecidedAt, w.decision_note AS DecisionNote
+              FROM dry_writeoff w JOIN site si ON si.id = w.site_id JOIN dry_item i ON i.id = w.item_id
+              JOIN staff rq ON rq.id = w.requested_by LEFT JOIN staff d ON d.id = w.decided_by
+             WHERE fn_station_scope_ok(w.site_id) AND (@status::text IS NULL OR w.status = @status)
+               AND w.requested_at > now() - interval '90 days'
+             ORDER BY w.requested_at DESC
+            """, new { status = string.IsNullOrWhiteSpace(status) ? null : status.ToUpperInvariant() },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    public async Task DecideWriteoffAsync(Guid id, bool approve, string? note, CancellationToken ct)
+    {
+        var conn = await _uow.ConnectionAsync(ct);
+        try
+        {
+            await conn.ExecuteAsync(new CommandDefinition(
+                "SELECT fn_decide_dry_writeoff(@id, @approve, @note, @actor)",
+                new { id, approve, note, actor = _user.StaffId },
                 transaction: _uow.Transaction, cancellationToken: ct));
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
@@ -471,8 +621,22 @@ public static class DryStockEndpoints
 
         g.MapPost("/adjust", async (AdjustStock req, DryStockService s, CancellationToken ct) =>
         {
-            await s.AdjustAsync(req, ct);
-            return Results.Ok(new { adjusted = true });
+            var posted = await s.AdjustAsync(req, ct);
+            return Results.Ok(new { adjusted = posted, waitsForHeadOffice = !posted });
+        });
+
+        g.MapGet("/shifts/{shiftId:guid}/custody", async (Guid shiftId, DryStockService s, CancellationToken ct) =>
+            Results.Ok(await s.CustodyAsync(shiftId, ct)));
+        g.MapPost("/custody", async (IssueDryStock r, DryStockService s, CancellationToken ct) =>
+            Results.Ok(new { custodyId = await s.IssueAsync(r, ct) }));
+        g.MapPost("/custody/{id:guid}/count", async (Guid id, CountCustody r, DryStockService s, CancellationToken ct) =>
+            Results.Ok(await s.CountCustodyAsync(id, r.CountedQty, ct)));
+        g.MapGet("/writeoffs", async (string? status, DryStockService s, CancellationToken ct) =>
+            Results.Ok(await s.WriteoffsAsync(status, ct)));
+        g.MapPost("/writeoffs/{id:guid}/decide", async (Guid id, DecideWriteoff r, DryStockService s, CancellationToken ct) =>
+        {
+            await s.DecideWriteoffAsync(id, r.Approve, r.Note, ct);
+            return Results.Ok(new { decided = true });
         });
     }
 }

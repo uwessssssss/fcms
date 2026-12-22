@@ -139,12 +139,26 @@ BEGIN
   INSERT INTO transporter_settlement (tenant_id, transporter_id, method, amount, reference, note, recorded_by)
   VALUES (v_tenant, p_transporter, p_method, round(p_amount, 2), btrim(p_reference), NULLIF(btrim(p_note), ''), p_actor)
   RETURNING id INTO v_id;
-  SELECT site_id INTO v_site FROM staff WHERE id = p_actor;
-  PERFORM fn_gl_post(v_tenant, v_site, 'transporter_settlement', v_id::text, now(),
-    'Transporter ' || (SELECT name FROM transporter WHERE id = p_transporter) || ': short trucks ' || lower(p_method) || ' (' || btrim(p_reference) || ')',
-    jsonb_build_array(
-      jsonb_build_object('code', v_code, 'amount', round(p_amount, 2), 'memo', p_method || ' ' || btrim(p_reference)),
-      jsonb_build_object('code', '1180', 'amount', -round(p_amount, 2), 'memo', 'Short trucks cleared')),
-    p_actor, NULL);
+  PERFORM fn_gl_post_transporter_settlement(v_id);
   RETURN v_id;
 END $$;
+
+-- The ledger is written only by its posters (fcms_ledger); the app cannot call
+-- fn_gl_post. This one reads the settlement it posts, so it cannot be used to
+-- post anything else.
+CREATE OR REPLACE FUNCTION fn_gl_post_transporter_settlement(p_id uuid) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE t transporter_settlement%ROWTYPE; v_code text; v_site uuid;
+BEGIN
+  SELECT * INTO t FROM transporter_settlement WHERE id = p_id;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  v_code := CASE t.method WHEN 'DEDUCTED' THEN '2050' WHEN 'PAID' THEN '1010' ELSE '5110' END;
+  SELECT site_id INTO v_site FROM staff WHERE id = t.recorded_by;
+  RETURN fn_gl_post(t.tenant_id, v_site, 'transporter_settlement', t.id::text, t.recorded_at,
+    'Transporter ' || (SELECT name FROM transporter WHERE id = t.transporter_id) || ': short trucks ' || lower(t.method) || ' (' || t.reference || ')',
+    jsonb_build_array(
+      jsonb_build_object('code', v_code, 'amount', t.amount, 'memo', t.method || ' ' || t.reference),
+      jsonb_build_object('code', '1180', 'amount', -t.amount, 'memo', 'Short trucks cleared')),
+    t.recorded_by, NULL);
+END $$;
+ALTER FUNCTION fn_gl_post_transporter_settlement(uuid) OWNER TO fcms_ledger;

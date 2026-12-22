@@ -1,4 +1,5 @@
 'use client';
+import DryCustody from '@/app/shift-operations/components/DryCustody';
 import Term from '@/components/ui/Term';
 import EscapeCloses from '@/components/ui/EscapeCloses';
 import { rowOpen } from '@/lib/rowOpen';
@@ -1549,6 +1550,7 @@ export default function ShiftClosureContent() {
                     </div>
                   );
                 })}
+                {shiftId && <DryCustody shiftId={shiftId} assignments={[]} mode="count" />}
                 {tanksPast.length > 0 && (
                   <div data-tank-reasons className="rounded-lg border p-3 space-y-2" style={{ borderColor: 'var(--border)' }}>
                     <p className="text-xs font-semibold">Tanks past tolerance</p>

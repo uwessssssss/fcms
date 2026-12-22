@@ -187,10 +187,11 @@ public sealed class StatementService
                               WHERE mm.cash_up_id = c.id AND mm.settlement = 'CASH'), 0) AS "handed_in",
                    (SELECT string_agg(DISTINCT n.code, ', ') FROM nozzle_assignment na
                       JOIN nozzle n ON n.id = na.nozzle_id
-                     WHERE na.shift_id = c.shift_id AND na.attendant_id = ss.staff_id) AS "nozzles"
+                     WHERE na.shift_id = ss.shift_id AND na.attendant_id = ss.staff_id) AS "nozzles"
               FROM staff_shortage ss
-              JOIN cash_up c ON c.id = ss.cash_up_id
-              JOIN shift sh  ON sh.id = c.shift_id
+              -- (1270) A shop stock shortage has no cash-up behind it.
+              LEFT JOIN cash_up c ON c.id = ss.cash_up_id
+              JOIN shift sh  ON sh.id = ss.shift_id
               JOIN staff st  ON st.id = ss.staff_id
               LEFT JOIN (SELECT shortage_id, SUM(amount) AS recovered
                            FROM shortage_recovery GROUP BY shortage_id) rec
@@ -724,8 +725,7 @@ public sealed class StatementService
             shorts AS (
               SELECT sh.business_date AS d, SUM(ss.amount) AS amount
                 FROM staff_shortage ss
-                JOIN cash_up c ON c.id = ss.cash_up_id
-                JOIN shift sh  ON sh.id = c.shift_id
+                JOIN shift sh  ON sh.id = ss.shift_id
                WHERE (@site::uuid IS NULL OR sh.site_id = @site) AND sh.business_date BETWEEN @from AND @to
                GROUP BY sh.business_date
             )

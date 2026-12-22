@@ -6,6 +6,7 @@
 \set ON_ERROR_STOP 1
 \set QUIET 1
 BEGIN;
+SET LOCAL ROLE fcms_app;   -- the app's own login: proves the ledger postings work for it
 SELECT set_config('app.tenant_id', '0a000000-0000-4000-8000-000000000001', true) \gset
 DO $$
 DECLARE
