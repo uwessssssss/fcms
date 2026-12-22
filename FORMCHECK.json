@@ -1,0 +1,237 @@
+[
+  {
+    "user": "AUD01",
+    "signedIn": true,
+    "screens": [
+      {
+        "route": "/",
+        "ms": 1361,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/site-operations-detail",
+        "ms": 1039,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/approvals",
+        "ms": 1004,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/shift-operations",
+        "ms": 1097,
+        "faults": [],
+        "notes": [],
+        "forms": 8,
+        "messages": [
+          "3 things to fix before saving:",
+          "✕ Who sold it is needed",
+          "✕ The item is needed",
+          "✕ How many is needed"
+        ]
+      },
+      {
+        "route": "/inventory/tanks",
+        "ms": 1018,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/inventory/deliveries",
+        "ms": 1026,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/other-stocks",
+        "ms": 1014,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/products",
+        "ms": 1017,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Product Name *",
+          "Litres",
+          "Kg",
+          "Pieces",
+          "Bottles",
+          "Drums",
+          "Enter the product name first"
+        ]
+      },
+      {
+        "route": "/stock-counts",
+        "ms": 989,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/pump-setup",
+        "ms": 992,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "A auditor cannot do that."
+        ]
+      },
+      {
+        "route": "/pump-attendants",
+        "ms": 995,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Full Name *",
+          "Badge No.",
+          "Join date",
+          "Assigned Nozzles (select all that apply)",
+          "Pump 1 – Nozzle 1 (AGO)",
+          "Pump 1 – Nozzle 2 (AGO)",
+          "✕ Enter the attendant's name first",
+          "Enter the attendant's name first"
+        ]
+      },
+      {
+        "route": "/attendant-shorts",
+        "ms": 1008,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/shift-closure",
+        "ms": 1027,
+        "faults": [],
+        "notes": [],
+        "forms": 2,
+        "messages": [
+          "Nozzle\tGrade\tTank\tOpen elec.\tClose elec.\tElec. sold\tOpen manual",
+          "The manual meter is the mechanical totalizer on the pump. It is the legal figure the attendant is billed on.",
+          "Close manual\tManual sold\tVariance"
+        ]
+      },
+      {
+        "route": "/shift-closure/reports",
+        "ms": 1024,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/expenses",
+        "ms": 993,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/suppliers",
+        "ms": 998,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/credit-customers",
+        "ms": 991,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/payments",
+        "ms": 1048,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/other-income",
+        "ms": 1005,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/depot",
+        "ms": 1026,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/books",
+        "ms": 1023,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/full-reports",
+        "ms": 1053,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/losses",
+        "ms": 1037,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/management-reports",
+        "ms": 1011,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/reports",
+        "ms": 970,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/users",
+        "ms": 993,
+        "faults": [],
+        "notes": [],
+        "forms": 1
+      },
+      {
+        "route": "/administration",
+        "ms": 983,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      },
+      {
+        "route": "/system-customisation",
+        "ms": 1005,
+        "faults": [],
+        "notes": [],
+        "forms": 0
+      }
+    ]
+  }
+]

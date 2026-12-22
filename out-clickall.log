@@ -1,0 +1,32 @@
+NOTE  a shift was opened for the click-through: 200
+PASS  AUD01 /: 5 pressed, 1 not pressed
+PASS  AUD01 /site-operations-detail: 4 pressed
+PASS  AUD01 /approvals: 0 pressed
+PASS  AUD01 /shift-operations#exceptions: 10 pressed
+PASS  AUD01 /inventory/tanks: 4 pressed
+PASS  AUD01 /inventory/deliveries: 13 pressed
+PASS  AUD01 /other-stocks: 0 pressed
+PASS  AUD01 /products: 11 pressed, 1 not pressed
+PASS  AUD01 /stock-counts: 4 pressed
+PASS  AUD01 /pump-setup: 5 pressed, 1 not pressed
+PASS  AUD01 /pump-attendants: 9 pressed, 1 not pressed
+PASS  AUD01 /attendant-shorts: 7 pressed
+PASS  AUD01 /shift-operations: 10 pressed
+PASS  AUD01 /shift-closure: 14 pressed
+PASS  AUD01 /shift-closure/reports: 15 pressed
+PASS  AUD01 /expenses: 8 pressed
+PASS  AUD01 /suppliers: 6 pressed
+PASS  AUD01 /credit-customers: 2 pressed
+PASS  AUD01 /payments: 5 pressed
+PASS  AUD01 /other-income: 14 pressed
+PASS  AUD01 /depot: 3 pressed
+PASS  AUD01 /books: 6 pressed
+PASS  AUD01 /full-reports: 13 pressed
+PASS  AUD01 /losses: 7 pressed
+PASS  AUD01 /management-reports: 9 pressed
+PASS  AUD01 /reports: 3 pressed
+PASS  AUD01 /users: 0 pressed
+PASS  AUD01 /administration: 4 pressed
+PASS  AUD01 /system-customisation: 0 pressed
+
+CLICKALL: 1/1 roles signed in, 29 screens opened, 191 buttons pressed, 0 screens with faults
