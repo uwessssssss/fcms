@@ -188,6 +188,9 @@ public sealed class TemporaryPasswordIssued
     public string Password { get; set; } = "";
 }
 
+/// <summary>(1280) The site that may draw from a tank; null stops it.</summary>
+public record ShareTank(Guid? SiteId);
+
 public sealed class AdminService
 {
     private readonly IUnitOfWork _uow;
@@ -590,6 +593,18 @@ public sealed class AdminService
         if (row is null)
             throw new DomainException("NOT_FOUND", "No such nozzle.", 404);
         return new UpsertNozzle(row.Code, row.PumpId, row.TankId, row.IntegerDigits, row.MaxFlowLpm);
+    }
+
+    public async Task ShareTankAsync(Guid tankId, Guid? siteId, CancellationToken ct)
+    {
+        var conn = await _uow.ConnectionAsync(ct);
+        try
+        {
+            await conn.ExecuteAsync(new CommandDefinition(
+                "SELECT fn_share_tank(@t, @s, @actor)", new { t = tankId, s = siteId, actor = _user.StaffId },
+                transaction: _uow.Transaction, cancellationToken: ct));
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }
 
     public async Task<Guid> SaveTankAsync(Guid? id, UpsertTank r, CancellationToken ct, Guid? site = null)
@@ -1152,6 +1167,12 @@ public static class AdminEndpoints
             return Results.Ok(new { productId = id });
         });
 
+        // (1280) Head office lets a second site draw from a tank (null: stop).
+        g.MapPost("/tanks/{id:guid}/share", async (Guid id, ShareTank r, AdminService s, CancellationToken ct) =>
+        {
+            await s.ShareTankAsync(id, r.SiteId, ct);
+            return Results.Ok(new { shared = r.SiteId is not null });
+        });
         g.MapGet("/equipment", async (AdminService s, CancellationToken ct) =>
             Results.Ok(await s.EquipmentAsync(ct)));
         g.MapPost("/tanks", async (UpsertTank r, Guid? site, AdminService s, CancellationToken ct) =>

@@ -115,6 +115,8 @@ export interface StatementResult {
 export interface TankInventoryRow {
   id: string;
   site: string;
+  /** (1280) The other site that draws from this tank, if any. */
+  sharedWith?: string | null;
   grade: string;
   gradeCode: string;
   code: string;

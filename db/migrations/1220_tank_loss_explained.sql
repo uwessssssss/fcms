@@ -13,6 +13,8 @@
 -- =============================================================================
 
 ALTER TABLE dip_reading ADD COLUMN IF NOT EXISTS variance_reason text;
+-- (1280) A tank one site owns and another draws from; read by the close below.
+ALTER TABLE tank ADD COLUMN IF NOT EXISTS shared_site_id uuid REFERENCES site(id);
 COMMENT ON COLUMN dip_reading.variance_reason IS
   'Why a closing dip differs from book stock past tolerance: the station''s explanation of a stock gain or loss (1220).';
 
@@ -58,7 +60,7 @@ BEGIN
   END IF;
 
   SELECT array_agg(t.code ORDER BY t.code) INTO v_missing
-    FROM tank t WHERE t.site_id = v_s.site_id AND t.is_active
+    FROM tank t WHERE (t.site_id = v_s.site_id OR t.shared_site_id = v_s.site_id) AND t.is_active   -- (1280) a shared tank too
      AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_dips) d
                       WHERE (d->>'tank_id')::uuid = t.id);
   IF v_missing IS NOT NULL THEN

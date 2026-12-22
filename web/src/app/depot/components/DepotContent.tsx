@@ -75,6 +75,9 @@ export default function DepotContent() {
   const [priceRequests, setPriceRequests] = useState<PriceRequestRow[]>([]);
   const [floorReason, setFloorReason] = useState('');
   const [products, setProducts] = useState<{ id: string; code: string }[]>([]);
+  // (1280) Stations a depot tank can be shared with.
+  const [stations, setStations] = useState<{ id: string; name: string }[]>([]);
+  const [shareSel, setShareSel] = useState<Record<string, string>>({});
   const [history, setHistory] = useState<DepotDayRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -104,6 +107,7 @@ export default function DepotContent() {
         if (cancelled) return;
         const ds = ov.sites.filter((x) => x.kind === 'DEPOT');
         setDepots(ds);
+        setStations(ov.sites.filter((x) => x.kind === 'STATION').map((x) => ({ id: x.id, name: x.name })));
         setDepotId((cur) => cur || ds[0]?.id || '');
         if (ds.length === 0) setLoading(false);
       })
@@ -492,6 +496,31 @@ export default function DepotContent() {
               </button>
             </div>
           </div>
+
+          {['head-office', 'system-admin'].includes(user?.role ?? '') && tanks.length > 0 && (
+            <div className="rounded-xl border p-4 space-y-2" style={card} data-shared-tanks>
+              <h2 className="text-sm font-semibold text-foreground">Tanks a station also draws from</h2>
+              <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                One tank, one stock. The station&apos;s close judges it, counting the depot&apos;s loads; what the station sells moves to its books at cost.
+              </p>
+              {tanks.map((t) => (
+                <div key={t.id} className="flex items-center gap-2 text-xs">
+                  <span className="w-32">{t.code} · {t.gradeCode}</span>
+                  <span className="w-40" style={{ color: 'var(--muted-foreground)' }}>{t.sharedWith ? `Shared with ${t.sharedWith}` : 'Depot only'}</span>
+                  <select className="input-field text-xs" value={shareSel[t.id] ?? ''} onChange={(e) => setShareSel({ ...shareSel, [t.id]: e.target.value })}>
+                    <option value="">Choose...</option>
+                    {stations.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+                    <option value="none">Stop sharing</option>
+                  </select>
+                  <button disabled={busy || !shareSel[t.id]} className="px-2 py-1 rounded text-xs font-semibold" style={btn}
+                          onClick={() => void run(shareSel[t.id] === 'none' ? 'Tank no longer shared' : 'Tank shared', () =>
+                            api.post(`/api/admin/tanks/${t.id}/share`, { siteId: shareSel[t.id] === 'none' ? null : shareSel[t.id] }))}>
+                    Save
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
 
           <DepotPricing role={user?.role ?? ''} products={products} floors={floors} requests={priceRequests} onChange={() => void load()} />
 

@@ -166,6 +166,7 @@ MIGRATIONS=(
   1250_depot_transfers_and_daily_close.sql  # a transfer records what arrived; the depot closes every 24 hours
   1260_depot_floor_price.sql         # head office floor price; a load below it waits for head office
   1270_dry_stock_custody.sql         # dry stock given to a named person each shift; write-offs approved by head office
+  1280_shared_tank.sql               # a kerosene tank a depot owns and a station draws from
 )
 
 ensure_ledger() {

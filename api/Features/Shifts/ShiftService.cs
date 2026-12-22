@@ -651,7 +651,8 @@ public sealed class ShiftService
                   JOIN metered_disposition md
                     ON md.meter_event_id = me.id AND md.kind = 'SALE'
                  WHERE me.shift_id = @id AND me.tank_id = t.id) sold ON TRUE
-             WHERE t.site_id = s.site_id AND t.is_active
+             -- (1280) and a tank another site owns that this station draws from
+             WHERE (t.site_id = s.site_id OR t.shared_site_id = s.site_id) AND t.is_active
              ORDER BY t.code
             """,
             new { id = shiftId }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
