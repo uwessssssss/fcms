@@ -76,14 +76,14 @@ if [[ " $PHASES " == *" mixed "* ]]; then
   grep -E '^  [a-z]' "$OUT/storm.txt" | sed 's/^/   /' | tee -a "$SUMMARY" >/dev/null
   say "   reads meanwhile: $(grep -oE '^[0-9]+ calls, [0-9]+ a second; statuses .*' "$OUT/mixed_reads.txt"); $(grep -E '^(PASS|FAIL)' "$OUT/mixed_reads.txt" | head -2 | tr '\n' ' ')"
   say "   $(peak $t0)"
-  grep -c '^LIE' "$OUT/storm.txt" | xargs -I{} say "   answers that did not match the database: {}"
+  say "   answers that did not match the database: $(grep -c '^LIE' "$OUT/storm.txt")"
 fi
 
 if [[ " $PHASES " == *" abuse "* ]]; then
   say ""; say "== abuse"
   WHO=MGR01 node fuzz.mjs > "$OUT/fuzz.txt" 2>&1
   say "   hostile values in every write: $(grep "^FUZZ" "$OUT/fuzz.txt" || tail -2 "$OUT/fuzz.txt")"
-  grep -c "^FAULT" "$OUT/fuzz.txt" | xargs -I{} say "   server faults among them: {}"
+  say "   server faults among them: $(grep -c '^FAULT' "$OUT/fuzz.txt")"
   N=8 node race_bulk.mjs > "$OUT/race.txt" 2>&1
   say "   8 loads at once from one depot tank: $(tail -1 "$OUT/race.txt")"
 fi
