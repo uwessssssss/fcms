@@ -87,6 +87,7 @@ Dr = debit, Cr = credit.
 | Depot bulk sale | when loaded | Dr 1100 (credit) or 1000; Cr 4000; cost of sales from its fuel movement |
 | Water drawn, stock-take adjustment, correction | when recorded | 1200 against 5100, at average cost |
 | A shift voided after closing | when voided | its journal reversed |
+| Card takings paid in by the bank (1300) | when received against the statement | Dr 1010 (the account the terminal pays into) what arrived, Dr 6100 what the bank kept, Cr 1030 (each terminal) its takings |
 
 **Why a shift posts at close, not approval.** Closes happen in order, one
 station at a time. Stock and cost must post in the order fuel actually moved.
@@ -146,6 +147,17 @@ is more than 5 days old without reaching the statement. Deposits still in
 transit within 5 days are listed, not counted against it. The summary reads:
 statement balance + in the books, not yet on it − paid out, not yet on it − on
 it, not in the books = the books.
+
+**Card takings** (1300). Each card terminal (PDQ) names the bank account its
+bank pays it into, under Administration, Payment channels. A shift books card
+to 1030 per terminal; the takings stay there until the bank pays them in. On
+that account's reconciliation the takings not yet paid in are listed: the
+automatic match receives a terminal's day (then all its terminals' day) against
+one statement credit of exactly that amount within 5 days; a credit with the
+bank's charge taken off is received by hand, picking the credit and the
+takings, and what the bank kept posts to 6100. A terminal with no bank named
+keeps its takings in 1030 and shows as such on the Payments screen. A
+receipt, like a posted statement item, is not undone by undoing its match.
 
 **Move money** records a MoMo withdrawal to the bank, or bank to bank: the
 amount that arrived goes to the receiving account, the fee comes out of the

@@ -23,6 +23,7 @@ copies it -- never an older copy.
 | `v_site_performance` | view | `720_depot_day_local_date.sql` | 4 |
 | `v_truck_statement` | view | `1240_offloading_and_transporters.sql` | 4 |
 | `fn_ar_reconciliation` | function | `910_ageing_business_date.sql` | 3 |
+| `fn_bank_auto_match` | function | `1300_card_terminal_bank.sql` | 3 |
 | `fn_close_variance` | function | `1280_shared_tank.sql` | 3 |
 | `fn_customer_headroom` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_daily_stock_loss` | function | `995_loss_value_once.sql` | 3 |
@@ -44,7 +45,6 @@ copies it -- never an older copy.
 | `fn_approve_delivery` | function | `1230_head_office_approves.sql` | 2 |
 | `fn_auth_diagnose` | function | `1020_sign_in_by_company.sql` | 2 |
 | `fn_auth_lookup` | function | `1020_sign_in_by_company.sql` | 2 |
-| `fn_bank_auto_match` | function | `670_wallet_match_order.sql` | 2 |
 | `fn_bank_post_statement_line` | function | `650_security_hardening.sql` | 2 |
 | `fn_bank_reconciliation` | function | `1030_controls_by_business_day.sql` | 2 |
 | `fn_bank_unmatch` | function | `1040_switch_off_and_unmatch.sql` | 2 |
@@ -82,6 +82,8 @@ copies it -- never an older copy.
 | `fn_bank_match` | function | `630_bank_reconciliation.sql` | 1 |
 | `fn_business_date` | function | `040_shift.sql` | 1 |
 | `fn_business_day_end` | function | `1010_opening_balances.sql` | 1 |
+| `fn_card_settle` | function | `1300_card_terminal_bank.sql` | 1 |
+| `fn_card_takings_open` | function | `1300_card_terminal_bank.sql` | 1 |
 | `fn_check_credit_headroom` | function | `210_credit_limit_race.sql` | 1 |
 | `fn_company_scope_ok` | function | `660_money_scope.sql` | 1 |
 | `fn_count_dry_custody` | function | `1270_dry_stock_custody.sql` | 1 |
@@ -181,6 +183,7 @@ copies it -- never an older copy.
 | `trg_assignment_is_attendant` | function | `040_shift.sql` | 1 |
 | `trg_bulk_credit_limit` | function | `440_one_account_per_customer.sql` | 1 |
 | `trg_bulk_sale_floor` | function | `1260_depot_floor_price.sql` | 1 |
+| `trg_card_terminal_bank` | function | `1300_card_terminal_bank.sql` | 1 |
 | `trg_cash_drop_rules` | function | `580_cash_drop.sql` | 1 |
 | `trg_cash_up_balances` | function | `060_money_ledger.sql` | 1 |
 | `trg_cash_up_state_balances` | function | `060_money_ledger.sql` | 1 |

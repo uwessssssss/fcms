@@ -167,6 +167,7 @@ MIGRATIONS=(
   1260_depot_floor_price.sql         # head office floor price; a load below it waits for head office
   1270_dry_stock_custody.sql         # dry stock given to a named person each shift; write-offs approved by head office
   1280_shared_tank.sql               # a kerosene tank a depot owns and a station draws from
+  1300_card_terminal_bank.sql        # a card terminal names the bank it pays into; its takings match that bank's statement
 )
 
 ensure_ledger() {

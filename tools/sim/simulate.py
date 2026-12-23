@@ -159,7 +159,7 @@ class Sim:
                                      "price_changes", "shortages", "losses", "over_cap", "pump_tests",
                                      "bankings", "payments", "expenses", "restocks",
                                      "agreed_price_sales", "supplier_invoices", "supplier_payments",
-                                     "withdrawals", "statement_lines", "bank_charges",
+                                     "withdrawals", "statement_lines", "bank_charges", "card_days",
                                      "depot_shifts", "depot_loads", "depot_cash_loads", "depot_below_cost",
                                      "depot_deliveries", "depot_payments", "transfers")}
         self.dphys: dict[str, float] = {}   # product -> litres actually in the depot tank
@@ -213,6 +213,9 @@ VALUES ({q(T)}, {q(SITE)}, 'BANK', 'Stanbic Kiboga collections', 'Stanbic Bank',
 INSERT INTO money_account (tenant_id, site_id, kind, name, institution, channel_id)
 SELECT {q(T)}, {q(SITE)}, 'MOBILE_MONEY', {q(net + ' merchant wallet')}, {q(net)}, pc.id
   FROM payment_channel pc WHERE pc.site_id = {q(SITE)} AND pc.code = {q(ch)} RETURNING id;""")
+        # (1300) The card terminal pays into the collections account.
+        self.db.run(MGR[0], f"""UPDATE payment_channel SET money_account_id = {q(self.accounts['BANK'])}
+ WHERE site_id = {q(SITE)} AND code = 'VISA_MC';""")
         # What the seed already put in the bank is on the statement too.
         for d0, amt, memo in self.db.run(MGR[0], f"SELECT on_date, amount, memo FROM fn_money_account_book({q(self.accounts['BANK'])});"):
             self.bank_lines.append((dt.date.fromisoformat(d0), float(amt), memo or 'Opening', ''))
@@ -952,7 +955,8 @@ def reconcile_money(sim: Sim) -> None:
     db = sim.db
     for key, acct in sim.accounts.items():
         if key == "BANK":
-            rows = [(d, None, amt, text, ref) for d, amt, text, ref in sim.bank_lines]
+            card_lines, planted_card = card_settlements(sim, acct)
+            rows = [(d, None, amt, text, ref) for d, amt, text, ref in sim.bank_lines + card_lines]
         else:
             rows = [(at.astimezone(KAMPALA).date(), at, amt, text, ref) for at, amt, text, ref in sim.momo_lines[key]]
         rows.sort(key=lambda r: (r[0], r[1] or dt.datetime.min.replace(tzinfo=KAMPALA)))
@@ -980,6 +984,8 @@ SELECT sl.id FROM bank_statement_line sl
    AND sl.id NOT IN (SELECT line_id FROM v_bank_matched_statement);"""):
             db.run(ACCOUNTANT, f"SELECT fn_bank_post_statement_line({q(line)}, '6100', 'Bank ledger fee', {q(ACCOUNTANT)});")
             sim.stats["bank_charges"] += 1
+        if key == "BANK" and planted_card:
+            receive_card_by_hand(sim, acct, *planted_card)
         r = db.run(ACCOUNTANT, f"""
 SELECT statement_balance, in_transit, not_presented, statement_only, book_balance, difference,
        unmatched_book, unmatched_statement, stale_book
@@ -999,6 +1005,50 @@ SELECT statement_balance, in_transit, not_presented, statement_only, book_balanc
                 raise RuntimeError(f"RECONCILIATION FAILED: bank shows {r[7]} statement and {r[8]} stale book items "
                                    f"open; planted {planted_statement} and {planted_book}")
             print(f"  bank: caught the deposit credited 50,000 short and the unrecorded standing order")
+
+
+def card_settlements(sim: Sim, acct: str):
+    """(1300) The bank pays each day's card takings into the account the next
+    day. Once, it takes its charge off first (planted): the automatic match
+    must leave that credit, and it is received by hand with the charge."""
+    db = sim.db
+    today = dt.date.fromisoformat(db.one(ACCOUNTANT, "SELECT current_date;"))
+    days = db.run(ACCOUNTANT, f"""SELECT o.on_date, SUM(o.amount) FROM fn_card_takings_open({q(acct)}) o
+ GROUP BY o.on_date ORDER BY o.on_date;""")
+    lines, planted = [], None
+    for d0, amt in days:
+        d, gross = dt.date.fromisoformat(d0), float(amt)
+        paid = min(d + dt.timedelta(days=1), today)
+        if planted is None and gross > 10000:
+            fee = round(gross * 0.015)
+            planted = (d, gross - fee, fee)
+            lines.append((paid, gross - fee, 'POS SETTLEMENT VISA MC LESS MSC', f'PDQ {d:%Y%m%d}'))
+        else:
+            lines.append((paid, gross, 'POS SETTLEMENT VISA MC', f'PDQ {d:%Y%m%d}'))
+        sim.stats["card_days"] += 1
+    return lines, planted
+
+
+def receive_card_by_hand(sim: Sim, acct: str, day: dt.date, net: float, fee: float) -> None:
+    """The credit with the bank's charge taken off: the automatic match left
+    it; the accountant receives it against that day's takings
+    (MoneyAccountService.SettleCardsAsync)."""
+    db = sim.db
+    line = db.one(ACCOUNTANT, f"""SELECT sl.id FROM bank_statement_line sl
+ WHERE sl.money_account_id = {q(acct)} AND sl.description = 'POS SETTLEMENT VISA MC LESS MSC'
+   AND sl.id NOT IN (SELECT line_id FROM v_bank_matched_statement);""")
+    if not line:
+        raise RuntimeError("CARD: the credit less the bank's charge was matched automatically, or is missing")
+    sid = db.one(ACCOUNTANT, f"""SELECT fn_card_settle({q(acct)}, ARRAY[{q(line)}]::uuid[],
+  (SELECT array_agg(x) FROM fn_card_takings_open({q(acct)}) o CROSS JOIN LATERAL unnest(o.gl_line_ids) x
+    WHERE o.on_date = {q(str(day))}), {q(ACCOUNTANT)}, 'Card takings less the bank''s charge');""")
+    kept = float(db.one(ACCOUNTANT, f"SELECT fee FROM card_settlement WHERE id = {q(sid)};"))
+    if abs(kept - fee) > 0.005:
+        raise RuntimeError(f"CARD: the bank kept {fee:,.2f}; the settlement says {kept:,.2f}")
+    left = db.one(ACCOUNTANT, f"SELECT count(*) FROM fn_card_takings_open({q(acct)});")
+    if int(left) != 0:
+        raise RuntimeError(f"CARD: {left} card takings still not received after the statement")
+    print(f"  card: every day's takings received from the bank; {fee:,.0f} kept by the bank posted to charges")
 
 
 def detected(sim: Sim) -> None:

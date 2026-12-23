@@ -1,6 +1,7 @@
 'use client';
 import { cur } from '@/lib/currency';
 import { useHasDepot } from '@/lib/useHasDepot';
+import { useCan } from '@/lib/useCan';
 
 import { FormProblem, IssueSummary } from '@/components/ui/Issues';
 import { Checker, hasErrors } from '@/lib/checks';
@@ -8,7 +9,7 @@ import React, { useCallback, useEffect, useState, useMemo } from 'react';
 
 import { useToast } from '@/components/ui/Toast';
 import { api, ApiError } from '@/lib/api';
-import type { ChannelRef, DashboardOverview, PolicyRow, ProductRow, SiteOverviewRow, TankInventoryRow } from '@/types/api';
+import type { BankAccountRef, ChannelRef, DashboardOverview, PolicyRow, ProductRow, SiteOverviewRow, TankInventoryRow } from '@/types/api';
 
 /**
  * The settings that decide what counts as a problem.
@@ -21,7 +22,10 @@ import type { ChannelRef, DashboardOverview, PolicyRow, ProductRow, SiteOverview
  *
  * PAYMENT CHANNELS are the mobile-money tills and card terminals attendants
  * declare against at close. Each carries its merchant till number, which is
- * what an accountant matches against the MTN or Airtel statement.
+ * what an accountant matches against the MTN or Airtel statement. A card
+ * terminal (a PDQ) also names the bank account its bank pays it into (1300):
+ * a station has PDQs from several banks, and each terminal's takings are
+ * matched against its own bank's statement.
  *
  * CALIBRATION is the chart that turns a dip in millimetres into litres. Every
  * dip taken with a stick depends on it, so it is loaded from the tank's own
@@ -84,7 +88,10 @@ export default function AdministrationContent() {
   const [policy, setPolicy] = useState<PolicyRow | null>(null);
   const [channels, setChannels] = useState<ChannelRef[]>([]);
   const [tanks, setTanks] = useState<TankInventoryRow[]>([]);
-  const [chan, setChan] = useState({ code: '', name: '', kind: 'MOBILE_MONEY', till: '' });
+  const [chan, setChan] = useState({ code: '', name: '', kind: 'MOBILE_MONEY', till: '', bank: '' });
+  // (1300) The bank accounts a card terminal can pay into.
+  const [banks, setBanks] = useState<BankAccountRef[]>([]);
+  const can = useCan();
   const [calTank, setCalTank] = useState('');
 
   // ---- the policy: numbers that govern everything downstream ----
@@ -124,6 +131,7 @@ export default function AdministrationContent() {
         api.get<DashboardOverview>('/api/v1/dashboard/overview').catch(() => null),
         api.get<ProductRow[]>('/api/v1/products').catch(() => [] as ProductRow[]),
       ]);
+      setBanks(await api.get<BankAccountRef[]>('/api/admin/bank-accounts').catch(() => [] as BankAccountRef[]));
       setPolicy(p);
       setChannels(c);
       setTanks(t);
@@ -249,10 +257,34 @@ export default function AdministrationContent() {
           <div className="rounded-xl border p-4 space-y-1" style={box}>
             <h2 className="text-sm font-semibold text-foreground">In use</h2>
             {channels.map((c) => (
-              <p key={c.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                <span className="text-foreground">{c.name}</span> · {c.kind.toLowerCase().replace('_', ' ')}
-                {c.tillNumber ? ` · till ${c.tillNumber}` : ''}
-              </p>
+              <div key={c.id} className="text-xs space-y-1" data-channel={c.code}>
+                <p style={{ color: 'var(--muted-foreground)' }}>
+                  <span className="text-foreground">{c.name}</span> · {c.kind.toLowerCase().replace('_', ' ')}
+                  {c.tillNumber ? ` · till ${c.tillNumber}` : ''}
+                </p>
+                {c.kind === 'CARD' && !can('payment_channel.manage') && (
+                  <p style={{ color: c.moneyAccountId ? 'var(--muted-foreground)' : 'var(--warning)' }}>
+                    {c.moneyAccountId ? `Pays into ${c.bankAccountName}` : 'No bank named: its takings cannot be matched to a statement'}
+                  </p>
+                )}
+                {c.kind === 'CARD' && can('payment_channel.manage') && (
+                  <label className="flex flex-wrap items-center gap-2" style={{ color: c.moneyAccountId ? 'var(--muted-foreground)' : 'var(--warning)' }}>
+                    {c.moneyAccountId ? 'Pays into' : 'No bank named: its takings cannot be matched to a statement. Pays into'}
+                    <select aria-label={`Bank account ${c.name} pays into`} className="input-field text-xs" disabled={busy}
+                            value={c.moneyAccountId ?? ''}
+                            onChange={(e) => {
+                              const bank = e.target.value || null;
+                              void run(bank ? `${c.name} now pays into ${banks.find((b) => b.id === bank)?.name ?? 'that account'}` : `${c.name} names no bank`,
+                                () => api.put<unknown>(`/api/admin/channels/${c.id}`, {
+                                  code: c.code, name: c.name, kind: c.kind, tillNumber: c.tillNumber, moneyAccountId: bank,
+                                }, { submission: `channel-bank:${c.id}:${bank ?? 'none'}` }));
+                            }}>
+                      <option value="">Not named</option>
+                      {banks.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.institution})</option>)}
+                    </select>
+                  </label>
+                )}
+              </div>
             ))}
             {channels.length === 0 && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>None yet.</p>}
           </div>
@@ -267,7 +299,19 @@ export default function AdministrationContent() {
                 <option value="VOUCHER">Fuel voucher</option>
               </select>
               <input placeholder="Merchant till number" className="input-field text-xs" value={chan.till} onChange={(e) => setChan({ ...chan, till: e.target.value })} />
+              {chan.kind === 'CARD' && (
+                <select aria-label="Bank account the terminal pays into" className="input-field text-xs col-span-2" value={chan.bank}
+                        onChange={(e) => setChan({ ...chan, bank: e.target.value })}>
+                  <option value="">Pays into… (the bank account its bank pays the takings into)</option>
+                  {banks.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.institution})</option>)}
+                </select>
+              )}
             </div>
+            {chan.kind === 'CARD' && banks.length === 0 && (
+              <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                No bank accounts yet. Add the bank account under Books, Bank reconciliation, then name it here.
+              </p>
+            )}
             <FormProblem msg={problems.p0} />
             <button disabled={busy} className="w-full py-2 rounded-lg text-xs font-semibold" style={btn}
                     onClick={() => {
@@ -277,8 +321,9 @@ export default function AdministrationContent() {
                         await api.post<unknown>('/api/admin/channels', {
                           code: chan.code.trim().toUpperCase(), name: chan.name.trim(), kind: chan.kind,
                           tillNumber: chan.till.trim() || null,
+                          moneyAccountId: chan.kind === 'CARD' && chan.bank ? chan.bank : null,
                         }, { idempotencyKey: `channel-${chan.code.trim().toUpperCase()}` });
-                        setChan({ code: '', name: '', kind: 'MOBILE_MONEY', till: '' });
+                        setChan({ code: '', name: '', kind: 'MOBILE_MONEY', till: '', bank: '' });
                       });
                     }}>
               Add channel
