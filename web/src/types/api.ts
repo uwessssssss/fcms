@@ -115,6 +115,8 @@ export interface StatementResult {
 export interface TankInventoryRow {
   id: string;
   site: string;
+  /** (1280) The other site that draws from this tank, if any. */
+  sharedWith?: string | null;
   grade: string;
   gradeCode: string;
   code: string;
@@ -451,6 +453,8 @@ export interface ShiftSummary {
   segment: number;
   state: string;
   closedReason: string | null;
+  /** (1230) Who closed it: on an AUDIT close, head office's visitor. */
+  closedByName?: string | null;
   openedAt: string;
   closedAt: string | null;
   openedByName: string;
@@ -773,6 +777,9 @@ export interface TransferRow {
   toTank: string;
   productCode: string;
   litres: number;
+  /** (1250) What reached the receiving tank, and why any is missing. */
+  receivedLitres: number;
+  lossReason: string | null;
   /** Null without report.view. */
   unitCost: number | null;
   /** Null without report.view. */
@@ -1290,6 +1297,9 @@ export interface ShiftReportRow {
   label: string;
   state: string;
   openedByName: string;
+  /** (1230) SCHEDULED, AUDIT, PRICE_CHANGE...; and who closed it. */
+  closedReason?: string | null;
+  closedByName?: string | null;
   siteName: string;
   /** Fuel sold, as charged to the attendants: each line rounded. */
   salesValue: number;
@@ -1574,6 +1584,22 @@ export interface TruckStatementRow {
   approvedAt: string | null;
   approvedByName: string | null;
   approvalNote: string | null;
+  /** (1240) What the tank should read after: dip before + note at 20 C - sold during. */
+  expectedAfterLitres?: number | null;
+  transporterId?: string | null;
+}
+
+/** (1240) A transporter's short trucks: owed once approved, cleared, left to deduct. */
+export interface TransporterBalanceRow {
+  transporterId: string;
+  name: string;
+  owedApproved: number;
+  awaitingApproval: number;
+  shortTrucks: number;
+  deducted: number;
+  paid: number;
+  waived: number;
+  toDeduct: number;
 }
 
 /** A transporter on the company's list (GET /api/deliveries/transporters). */
@@ -1787,4 +1813,84 @@ export interface SetGroupRate {
 export interface SetCompanyGroup {
   groupName: string | null;
   reportingCurrency: string | null;
+}
+
+/** (1260) Head office's lowest depot price for a product. */
+export interface FloorPriceRow {
+  productId: string;
+  productCode: string;
+  siteId: string | null;
+  siteName: string | null;
+  unitPrice: number;
+  effectiveFrom: string;
+  setByName: string;
+}
+
+/** (1260) A depot load below the floor, waiting for head office. */
+export interface PriceRequestRow {
+  id: string;
+  siteName: string;
+  customerId: string;
+  customerName: string;
+  productId: string;
+  productCode: string;
+  unitPrice: number;
+  floorPrice: number;
+  litres: number;
+  reason: string;
+  requestedByName: string;
+  requestedAt: string;
+  status: 'PENDING' | 'APPROVED' | 'REFUSED' | 'USED';
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+}
+
+/** (1270) Shop stock given to a named person for one shift. */
+export interface DryCustodyRow {
+  id: string;
+  holderId: string;
+  holderName: string;
+  place: 'NOZZLE_DISPLAY' | 'SHOP';
+  nozzleCode: string | null;
+  itemId: string;
+  itemName: string;
+  issuedQty: number;
+  soldQty: number;
+  countedQty: number | null;
+  shortQty: number | null;
+  charged: number | null;
+  countedByName: string | null;
+  countedAt: string | null;
+}
+
+/** (1270) A shop stock write-off waiting for head office's accountant. */
+export interface DryWriteoffRow {
+  id: string;
+  siteName: string;
+  itemName: string;
+  kind: string;
+  qty: number;
+  valueAtCost: number;
+  reason: string;
+  requestedByName: string;
+  requestedAt: string;
+  status: 'PENDING' | 'APPROVED' | 'REFUSED';
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+}
+
+/** (1290) One thing waiting for head office. */
+export interface ApprovalRow {
+  kind: 'TRUCK' | 'STOCK_COUNT' | 'PRICE' | 'WRITEOFF';
+  id: string;
+  siteName: string;
+  summary: string;
+  litres: number | null;
+  gainLitres: number | null;
+  amount: number | null;
+  requestedByName: string | null;
+  waitingSince: string;
+  actAt: string;
 }

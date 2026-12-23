@@ -1,4 +1,5 @@
 'use client';
+import DryCustody from './DryCustody';
 import { cur } from '@/lib/currency';
 import { OUTBOX_SENT_EVENT } from '@/lib/outbox';
 
@@ -641,6 +642,9 @@ export default function ShiftOperationsContent() {
                 </tbody>
               </table>
             </div>
+            {detail.shift.state === 'OPEN' && (
+              <DryCustody shiftId={detail.shift.id} assignments={detail.assignments} mode="issue" />
+            )}
             {detail.tanks.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">

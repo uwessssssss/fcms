@@ -20,7 +20,8 @@ DO $$
 DECLARE
   c_site uuid := '0b000000-0000-4000-8000-000000000001';
   c_sup  uuid := '10000000-0000-4000-8000-000000000002';   -- SUP01 receives
-  c_mgr  uuid := '10000000-0000-4000-8000-000000000001';   -- MGR01 approves
+  c_mgr  uuid := '10000000-0000-4000-8000-0000000000a1';   -- (1230) HO01 approves: head office
+  c_stn  uuid := '10000000-0000-4000-8000-000000000001';   -- MGR01, the station's manager
   v_tank uuid; v_prod uuid; v_shift uuid; v_del uuid; v_new uuid; v_day date;
   v_who text; v_loss numeric; v_cum numeric; v_sum numeric;
 BEGIN
@@ -45,6 +46,16 @@ BEGIN
     IF SQLERRM NOT LIKE 'APPROVE_OWN_RECEIPT%' THEN RAISE; END IF;
   END;
   RAISE NOTICE 'ok  1: the person who received a truck cannot approve it';
+
+  -- (1230) Head office approves, whatever the size: the station's manager cannot.
+  PERFORM set_config('app.staff_id', c_stn::text, true);
+  BEGIN
+    PERFORM fn_approve_delivery(v_del, c_stn, 'Short 120 L, claim raised with Test Haulage');
+    RAISE EXCEPTION 'APPROVAL 1b: the station manager approved a truck';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM NOT LIKE 'HEAD_OFFICE_APPROVES%' THEN RAISE; END IF;
+  END;
+  RAISE NOTICE 'ok 1b: a station manager cannot approve a truck: head office does';
 
   PERFORM set_config('app.staff_id', c_mgr::text, true);
   BEGIN

@@ -435,7 +435,9 @@ export default function StockCountsContent() {
                     if (!adj.itemId || !(Number(adj.qty) > 0) || adj.note.trim().length < 5) {
                       flagProblem('p4', 'Item, quantity and a real reason are all needed'); return;
                     }
-                    void run('Adjustment recorded', async () => {
+                    // (1270) Damaged, expired and own use wait for head office's accountant.
+                    const writeOff = ['DAMAGE_OUT', 'EXPIRY_OUT', 'OWN_USE_OUT'].includes(adj.kind);
+                    void run(writeOff ? "Sent to head office's accountant for approval" : 'Adjustment recorded', async () => {
                       await api.post<unknown>('/api/dry-stock/adjust', {
                         itemId: adj.itemId, qty: Number(adj.qty), kind: adj.kind, note: adj.note.trim(),
                       }, { submission: 'stock-adjustment' });

@@ -1355,8 +1355,10 @@ BEGIN
       'assignment_id', asg, 'volume_totalizer', 100100, 'electronic_totalizer', 100100, 'is_rollover', false)),
     -- 500 litres of water, entered in LITRES. The alarm used to read
     -- millimetres only, so this would have passed in silence.
+    -- (1220) the water is 500 L off the book: explained, as a close requires.
     jsonb_build_array(jsonb_build_object('tank_id', tk, 'product_litres', 9920,
-                                         'water_litres', 500)),
+                                         'water_litres', 500,
+                                         'variance_reason', 'Water found in the tank')),
     -- Exactly 80 litres' worth. If RTT were ignored the close would bill 100.
     jsonb_build_array(jsonb_build_object(
       'attendant_id', att, 'cash', 80 * v_price, 'tenders', '[]'::jsonb)));
@@ -1474,8 +1476,10 @@ BEGIN
       'assignment_id', asg, 'volume_totalizer', 100100, 'electronic_totalizer', 100100, 'is_rollover', false)),
     -- 500 litres of water, entered in LITRES. The alarm used to read
     -- millimetres only, so this would have passed in silence.
+    -- (1220) the water is 500 L off the book: explained, as a close requires.
     jsonb_build_array(jsonb_build_object('tank_id', tk, 'product_litres', 9920,
-                                         'water_litres', 500)),
+                                         'water_litres', 500,
+                                         'variance_reason', 'Water found in the tank')),
     -- Exactly 80 litres' worth. If RTT were ignored the close would bill 100.
     -- NO cash-ups. The attendant held the nozzle and sold 80 litres; before
     -- 360 this closed, and the takings belonged to nobody.

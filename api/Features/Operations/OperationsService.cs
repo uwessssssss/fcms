@@ -400,6 +400,13 @@ public sealed class OperationsService
     {
         Require("stock_count.post");
         var conn = await _uow.ConnectionAsync(ct);
+        // (1230) A stock adjustment is approved by head office: head office or
+        // its accountant, never the station that counted it.
+        if (!await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT fn_is_head_office(@me)", new { me = _user.StaffId },
+                transaction: _uow.Transaction, cancellationToken: ct)))
+            throw new DomainException("HEAD_OFFICE_APPROVES",
+                "A stock count's adjustment is approved by head office. It waits in head office's approvals.", 403);
         if (!await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
                 "SELECT EXISTS (SELECT 1 FROM stock_count WHERE id = @id)",
                 new { id = countId }, transaction: _uow.Transaction, cancellationToken: ct)))

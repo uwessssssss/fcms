@@ -69,6 +69,12 @@ jobs:
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/closed_is_closed.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/alerts_that_matter.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/staff_by_station.sql
+          psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/tank_loss_explained.sql
+          psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/transporter_deductions.sql
+          psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/depot_transfer_loss.sql
+          psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/depot_floor_price.sql
+          psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/dry_custody.sql
+          psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/shared_tank.sql
           psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/card_terminal_bank.sql
           psql -d fcms_check -X -q -v ON_ERROR_STOP=1 -f tools/audit/shift_math.sql
       - name: Attacks that must fail (security)

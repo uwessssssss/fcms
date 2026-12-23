@@ -15,7 +15,12 @@ def split_top(body):
 
 tables, enums, checks = {}, {}, []
 named = {}   # constraint name -> index in checks, so a DROP removes it
-for f in sorted(M.glob('*.sql')):
+# In the migrations' own order, by number: as text, 1260 came before 800,
+# so a column a late migration adds to an early table was lost.
+def _order(f):
+    m = re.match(r'(\d+)', f.name)
+    return (int(m.group(1)) if m else 10**9, f.name)
+for f in sorted(M.glob('*.sql'), key=_order):
     s = strip(f.read_text(encoding='utf-8'))
     for m in re.finditer(r"CREATE TYPE (\w+) AS ENUM \(([^)]*)\)", s):
         enums[m.group(1)] = re.findall(r"'([^']+)'", m.group(2))

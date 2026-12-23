@@ -41,7 +41,7 @@ namespace Fcms.Api.Infrastructure
         HEAD_OFFICE
     }
     public enum ShiftState { OPEN, COUNTING, DECLARED, APPROVED, POSTED, VOID }
-    public enum CloseReasonEnum { SCHEDULED, PRICE_CHANGE, STOCK_TAKE, DELIVERY, INCIDENT, HANDOVER }
+    public enum CloseReasonEnum { SCHEDULED, PRICE_CHANGE, STOCK_TAKE, DELIVERY, INCIDENT, HANDOVER, AUDIT }
     public enum MovementKind
     {
         OPENING_BALANCE, DELIVERY_IN, METER_OUT, TEST_RETURN_IN, BULK_OUT, BULK_IN,

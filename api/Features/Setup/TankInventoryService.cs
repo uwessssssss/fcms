@@ -9,6 +9,8 @@ public sealed class TankInventoryRow
 {
     public Guid Id { get; set; }
     public string Site { get; set; } = "";
+    /// <summary>(1280) The other site that draws from this tank, if any.</summary>
+    public string? SharedWith { get; set; }
     public string Grade { get; set; } = "";
     public string GradeCode { get; set; } = "";
     public string Code { get; set; } = "";
@@ -82,6 +84,7 @@ public sealed class TankInventoryService
             -- lateral back into each place it is used.
             SELECT t.id                       AS Id,
                    si.name                    AS Site,
+                   (SELECT name FROM site WHERE id = t.shared_site_id) AS SharedWith,
                    p.name                     AS Grade,
                    p.code                     AS GradeCode,
                    t.code                     AS Code,
@@ -132,7 +135,8 @@ public sealed class TankInventoryService
              WHERE t.is_active
                -- A station's own tanks; head office every site's. Station staff
                -- were sent every station's stock and screens filtered it after.
-               AND (@site::uuid IS NULL OR t.site_id = @site)
+               -- (1280) and a tank another site owns that this one draws from
+               AND (@site::uuid IS NULL OR t.site_id = @site OR t.shared_site_id = @site)
              ORDER BY si.name, t.code
             """,
             new { site = CompanyWide.Contains(_user.Role) ? (Guid?)null : _user.SiteId },

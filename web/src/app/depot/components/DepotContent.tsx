@@ -1,6 +1,7 @@
 'use client';
 import { rowOpen } from '@/lib/rowOpen';
 import DepotLoads, { type LoadFocus } from './DepotLoads';
+import DepotPricing from './DepotPricing';
 import { cur } from '@/lib/currency';
 
 import { useCan } from '@/lib/useCan';
@@ -15,6 +16,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useToast } from '@/components/ui/Toast';
 import { api, ApiError } from '@/lib/api';
+import type { FloorPriceRow, PriceRequestRow } from '@/types/api';
 import type {
   BelowCostRow,
   CustomerView,
@@ -68,6 +70,14 @@ export default function DepotContent() {
   const [loadFocus, setLoadFocus] = useState<LoadFocus | null>(null);
   const [transfers, setTransfers] = useState<TransferRow[]>([]);
   const [belowCost, setBelowCost] = useState<BelowCostRow[]>([]);
+  // (1260) Head office's floors, and loads below them waiting for approval.
+  const [floors, setFloors] = useState<FloorPriceRow[]>([]);
+  const [priceRequests, setPriceRequests] = useState<PriceRequestRow[]>([]);
+  const [floorReason, setFloorReason] = useState('');
+  const [products, setProducts] = useState<{ id: string; code: string }[]>([]);
+  // (1280) Stations a depot tank can be shared with.
+  const [stations, setStations] = useState<{ id: string; name: string }[]>([]);
+  const [shareSel, setShareSel] = useState<Record<string, string>>({});
   const [history, setHistory] = useState<DepotDayRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -83,7 +93,7 @@ export default function DepotContent() {
     tankId: '', customerId: '', invoiceNo: '', truckReg: '', driverName: '', destination: '',
     basis: 'METER', litres: '', unitPrice: '', terms: 'CREDIT', seals: '',
   });
-  const [xfer, setXfer] = useState({ reference: '', fromTankId: '', toTankId: '', litres: '', truckReg: '' });
+  const [xfer, setXfer] = useState({ reference: '', fromTankId: '', toTankId: '', litres: '', truckReg: '', received: '', lossReason: '' });
 
   const depot = depots.find((d) => d.id === depotId);
 
@@ -97,6 +107,7 @@ export default function DepotContent() {
         if (cancelled) return;
         const ds = ov.sites.filter((x) => x.kind === 'DEPOT');
         setDepots(ds);
+        setStations(ov.sites.filter((x) => x.kind === 'STATION').map((x) => ({ id: x.id, name: x.name })));
         setDepotId((cur) => cur || ds[0]?.id || '');
         if (ds.length === 0) setLoading(false);
       })
@@ -130,6 +141,12 @@ export default function DepotContent() {
       setTransfers(tr);
       setBelowCost(bc);
       setHistory(hs);
+      const [fl, pq, pr] = await Promise.all([
+        api.get<FloorPriceRow[]>('/api/depot/floor-prices').catch(() => [] as FloorPriceRow[]),
+        api.get<PriceRequestRow[]>('/api/depot/price-requests').catch(() => [] as PriceRequestRow[]),
+        api.get<{ id: string; code: string }[]>('/api/v1/products').catch(() => [] as { id: string; code: string }[]),
+      ]);
+      setFloors(fl); setPriceRequests(pq); setProducts(pr);
       setLoadError(null);
     } catch (e) {
       setLoadError((e as ApiError).message);
@@ -380,10 +397,42 @@ export default function DepotContent() {
                 ) : null;
               })()}
               <input placeholder="Seal numbers, comma separated" className="input-field w-full text-xs" value={sale.seals} onChange={(e) => setSale({ ...sale, seals: e.target.value })} />
+              {(() => {
+                // (1260) Below head office's floor: ask, or use the approval.
+                const tk = tanks.find((t) => t.id === sale.tankId);
+                const fl = tk ? (floors.find((f) => f.productCode === tk.gradeCode && f.siteId === depotId)
+                  ?? floors.find((f) => f.productCode === tk.gradeCode && f.siteId === null)) : undefined;
+                const price = Number(sale.unitPrice);
+                if (!fl || !(price > 0) || price >= fl.unitPrice) return null;
+                const ok = priceRequests.find((r) => r.status === 'APPROVED' && r.customerId === sale.customerId
+                  && r.productCode === tk?.gradeCode && r.unitPrice === price);
+                const waiting = priceRequests.find((r) => r.status === 'PENDING' && r.customerId === sale.customerId
+                  && r.productCode === tk?.gradeCode && r.unitPrice === price);
+                return (
+                  <div className="rounded-lg border p-2 text-xs space-y-1" style={{ borderColor: 'var(--warning, #d97706)' }} data-below-floor>
+                    <div>{price.toLocaleString()} is below head office&apos;s floor of {fl.unitPrice.toLocaleString()} for {tk?.gradeCode}.</div>
+                    {ok ? <div>Head office approved this price for this customer. The load can go out once.</div>
+                      : waiting ? <div>Waiting for head office ({waiting.requestedByName} asked). The load goes out once they approve.</div>
+                      : (<>
+                          <input placeholder="Why does this customer pay less? (head office reads this)" className="input-field w-full text-xs" value={floorReason} onChange={(e) => setFloorReason(e.target.value)} />
+                          <button disabled={busy || floorReason.trim().length < 10 || !sale.customerId} className="w-full py-1.5 rounded-lg text-xs font-semibold" style={btn}
+                                  onClick={() => void run('Sent to head office for approval', async () => {
+                                    await api.post('/api/depot/price-requests', { tankId: sale.tankId, customerId: sale.customerId, unitPrice: price, litres: Number(sale.litres) || 1, reason: floorReason.trim() });
+                                    setFloorReason('');
+                                  })}>
+                            Ask head office
+                          </button>
+                        </>)}
+                  </div>
+                );
+              })()}
               <IssueSummary issues={depotIssues.load} tried={!!tried.load} />
               <button disabled={busy} className="w-full py-2 rounded-lg text-xs font-semibold" style={btn}
                       onClick={() => {
                         const litres = Number(sale.litres); const price = Number(sale.unitPrice);
+                        const tkf = tanks.find((t) => t.id === sale.tankId);
+                        const approved = priceRequests.find((r) => r.status === 'APPROVED' && r.customerId === sale.customerId
+                          && r.productCode === tkf?.gradeCode && r.unitPrice === price);
                         if (!gate('load')) return;
                         void run('Load recorded', () =>
                           api.post<unknown>('/api/depot/bulk-sales', {
@@ -396,6 +445,7 @@ export default function DepotContent() {
                             dippedLitres: sale.basis === 'DIP' ? litres : null,
                             basis: sale.basis, unitPrice: price, paymentTerms: sale.terms,
                             sealNumbers: sale.seals.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean),
+                            priceRequestId: approved?.id ?? null,
                           }, { idempotencyKey: `bulk-${sale.invoiceNo.trim()}` }));
                       }}>
                 Record load
@@ -423,6 +473,13 @@ export default function DepotContent() {
                 <input type="number" min={0} placeholder="Litres" className="input-field text-xs" value={xfer.litres} onChange={(e) => setXfer({ ...xfer, litres: e.target.value })} />
                 <input placeholder="Truck reg" className="input-field text-xs" value={xfer.truckReg} onChange={(e) => setXfer({ ...xfer, truckReg: e.target.value })} />
               </div>
+              {/* (1250) What reached the station; less than was sent needs a reason. */}
+              <div className="grid grid-cols-2 gap-2">
+                <input type="number" min={0} placeholder="Received at the station (all, if blank)" className="input-field text-xs" value={xfer.received} onChange={(e) => setXfer({ ...xfer, received: e.target.value })} />
+                {xfer.received !== '' && Number(xfer.received) < Number(xfer.litres) && (
+                  <input placeholder="What happened to the missing litres?" className="input-field text-xs" value={xfer.lossReason} onChange={(e) => setXfer({ ...xfer, lossReason: e.target.value })} />
+                )}
+              </div>
               <IssueSummary issues={depotIssues.xfer} tried={!!tried.xfer} />
               <button disabled={busy} className="w-full py-2 rounded-lg text-xs font-semibold" style={btn}
                       onClick={() => {
@@ -431,12 +488,41 @@ export default function DepotContent() {
                           api.post<unknown>('/api/depot/transfers', {
                             reference: xfer.reference.trim(), fromTankId: xfer.fromTankId, toTankId: xfer.toTankId,
                             litres: Number(xfer.litres), truckReg: xfer.truckReg.trim().toUpperCase() || null,
+                            receivedLitres: xfer.received === '' ? null : Number(xfer.received),
+                            lossReason: xfer.lossReason.trim() || null,
                           }, { idempotencyKey: `xfer-${xfer.reference.trim()}` }));
                       }}>
                 Record transfer
               </button>
             </div>
           </div>
+
+          {['head-office', 'system-admin'].includes(user?.role ?? '') && tanks.length > 0 && (
+            <div className="rounded-xl border p-4 space-y-2" style={card} data-shared-tanks>
+              <h2 className="text-sm font-semibold text-foreground">Tanks a station also draws from</h2>
+              <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                One tank, one stock. The station&apos;s close judges it, counting the depot&apos;s loads; what the station sells moves to its books at cost.
+              </p>
+              {tanks.map((t) => (
+                <div key={t.id} className="flex items-center gap-2 text-xs">
+                  <span className="w-32">{t.code} · {t.gradeCode}</span>
+                  <span className="w-40" style={{ color: 'var(--muted-foreground)' }}>{t.sharedWith ? `Shared with ${t.sharedWith}` : 'Depot only'}</span>
+                  <select className="input-field text-xs" value={shareSel[t.id] ?? ''} onChange={(e) => setShareSel({ ...shareSel, [t.id]: e.target.value })}>
+                    <option value="">Choose...</option>
+                    {stations.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+                    <option value="none">Stop sharing</option>
+                  </select>
+                  <button disabled={busy || !shareSel[t.id]} className="px-2 py-1 rounded text-xs font-semibold" style={btn}
+                          onClick={() => void run(shareSel[t.id] === 'none' ? 'Tank no longer shared' : 'Tank shared', () =>
+                            api.post(`/api/admin/tanks/${t.id}/share`, { siteId: shareSel[t.id] === 'none' ? null : shareSel[t.id] }))}>
+                    Save
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <DepotPricing role={user?.role ?? ''} products={products} floors={floors} requests={priceRequests} onChange={() => void load()} />
 
           {/* ── CLOSE THE DAY ── */}
           <div className="rounded-xl border p-4 space-y-3" style={card}>
@@ -519,6 +605,7 @@ export default function DepotContent() {
             <p key={t.id} className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
               <span className="text-foreground">{t.reference}</span> · {fmt(t.litres)} L {t.productCode} · {t.fromTank} → {t.toSite} {t.toTank}
               {t.value !== null && <>{' '}· {cur()} {fmt(t.value)} at cost</>}
+              {t.receivedLitres < t.litres && <>{' '}· {fmt(t.litres - t.receivedLitres)} L lost on the way ({t.lossReason})</>}
             </p>
           ))}
           {transfers.length === 0 && <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>None.</p>}

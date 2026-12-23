@@ -192,9 +192,9 @@ try {
     holders.length === dbHolders.length && dbHolders.every((h) => holders.includes(h)), `${holders.join(', ')} vs ${dbHolders.join(', ')}`);
   check('the allocation offers no change it would not save', await page.locator('main select').filter({ hasText: 'Select Attendant' }).count() === 0);
   await page.locator('[data-step="gainloss"]').click(); await page.waitForTimeout(300);
-  // Every line of what is left opens the step that does it.
+  // Every line of what is left opens the step that does it (seven since 1220: tanks past tolerance explained).
   const left = await page.locator('[data-close-checklist] li button').count();
-  check('the close lists what is left, each line a way to do it', left === 6, `${left} lines`);
+  check('the close lists what is left, each line a way to do it', left === 7, `${left} lines`);
   await page.locator('[data-opens][aria-label^="Litres through the meters"]').click();
   await page.waitForTimeout(300);
   check('the meter total opens the meters behind it', await page.locator('main table th', { hasText: 'Close manual' }).count() > 0);

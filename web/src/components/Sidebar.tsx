@@ -34,6 +34,8 @@ export const navItems: NavItem[] = [
   { key: 'nav-site-ops', label: 'Site operations', icon: 'BuildingStorefrontIcon', href: '/site-operations-detail', group: 'Monitor' },
   // To the open exceptions on Shift operations. With the same address as Shift
   // operations, both lit up at once there (click-through, 20 Dec 2026).
+  // (1290) Everything that waits for head office, with how long.
+  { key: 'nav-approvals', label: 'Approvals', icon: 'CheckBadgeIcon', href: '/approvals', group: 'Monitor', headOfficeOnly: true },
   { key: 'nav-alerts', label: 'Alerts', icon: 'BellAlertIcon', href: '/shift-operations#exceptions', group: 'Monitor' },
   { key: 'nav-tanks', label: 'Tank inventory', icon: 'BeakerIcon', href: '/inventory/tanks', group: 'Inventory' },
   { key: 'nav-deliveries', label: 'Fuel deliveries', icon: 'TruckIcon', href: '/inventory/deliveries', group: 'Inventory', needsAny: ['report.view', 'delivery.receive'] },

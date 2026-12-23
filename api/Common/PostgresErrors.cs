@@ -195,6 +195,10 @@ public static class PostgresErrors
         "FLAG_OWN_ENTRY" => 403,
         "OTHER_STATION" => 403,
         "FLAG_CRITICAL_ROLE" => 403,
+        // (1230 onwards) Only head office, or its accountant, may pass it.
+        "HEAD_OFFICE_APPROVES" or "HEAD_OFFICE_ACCOUNTANT_APPROVES" or "AUDIT_CLOSE_HEAD_OFFICE_ONLY" => 403,
+        // Someone else signs off what you asked for or hold.
+        "DECIDE_OWN_REQUEST" or "COUNT_OWN_STOCK" => 403,
         "NOT_IN_A_GROUP" => 404,
 
         // Everything else is a refusal to accept bad data.

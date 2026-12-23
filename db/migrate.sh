@@ -160,6 +160,13 @@ MIGRATIONS=(
   1190_staff_by_station.sql          # a station manager gives passwords to their own station only
   1200_source_links_by_index.sql     # a record's link is found by its key, not a text scan
   1210_history_screens.sql           # losses and the books' controls stay quick as history grows
+  1220_tank_loss_explained.sql       # a tank gain or loss past tolerance needs a reason to close
+  1230_head_office_approves.sql      # head office approves trucks and stock counts; an AUDIT close
+  1240_offloading_and_transporters.sql  # the offloading report shows the expected reading; transporters' shortages cleared
+  1250_depot_transfers_and_daily_close.sql  # a transfer records what arrived; the depot closes every 24 hours
+  1260_depot_floor_price.sql         # head office floor price; a load below it waits for head office
+  1270_dry_stock_custody.sql         # dry stock given to a named person each shift; write-offs approved by head office
+  1280_shared_tank.sql               # a kerosene tank a depot owns and a station draws from
   1300_card_terminal_bank.sql        # a card terminal names the bank it pays into; its takings match that bank's statement
 )
 

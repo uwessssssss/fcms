@@ -70,7 +70,8 @@ function toShiftRecord(r: ShiftReportRow): ShiftRecord {
   return {
     id: r.id,
     date: r.businessDate,
-    shift: shiftLabelName(r.label),
+    // (1230) A head office visit's close says so, and who made it.
+    shift: shiftLabelName(r.label) + (r.closedReason === 'AUDIT' ? ` (audit close by ${r.closedByName ?? 'head office'})` : ''),
     attendant: r.openedByName,
     site: r.siteName,
     elecSales: r.salesLitres,

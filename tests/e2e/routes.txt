@@ -1,6 +1,7 @@
 # Every screen of the web app (generated from web/src/app/**/page.tsx)
 /
 /administration
+/approvals
 /attendant-shorts
 /books
 /change-password
