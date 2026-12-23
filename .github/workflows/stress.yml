@@ -75,6 +75,8 @@ jobs:
 
   history:
     name: a year of history (365 days)
+    # a rerun of the stress job alone: '[stress only]' in the commit message
+    if: ${{ !contains(github.event.head_commit.message, '[stress only]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     services:

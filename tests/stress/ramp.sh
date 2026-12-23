@@ -40,11 +40,20 @@ peak() {  # peak API and database figures since a unix time
     if (a>A) A=a; if (am>AM) AM=am; if (d>D) D=d; if (dm>DM) DM=dm }
     END { printf "peak cpu: api %d%%, db %d%%; peak memory: api %d MB, db %d MB", A, D, AM, DM }' "$OUT/resources.log"
 }
-errors_in_log() { grep -cE "fail: |Unhandled exception|An exception has been raised|Npgsql.*Exception" "$API_LOG" 2>/dev/null || echo 0; }
+errors_in_log() { local n; n=$(grep -cE "fail: |Unhandled exception|An exception has been raised|Npgsql.*Exception" "$API_LOG" 2>/dev/null); echo "${n:-0}"; }
+# The books audit after a phase: the verdict line, and every rule that differs
+# with what it found -- it checks depot loads and transfers too, not only shifts.
+audit() {
+  psql -X -q -f ../../tools/audit/shift_math.sql > "$OUT/audit_$1.txt" 2>&1
+  say "   after $1: $(grep 'SHIFT MATH' "$OUT/audit_$1.txt" || echo 'audit did not run')"
+  awk -F'|' 'NF>=5 && $4+0 > 0 && $1 ~ /^ *[A-Z][0-9]/ {gsub(/ +/," "); print "     rule"$1"("$2") differs "$4": "$5}' "$OUT/audit_$1.txt" | tee -a "$SUMMARY"
+  awk '/^ *rule *\| *what/{f=1; next} f && /\|/ && !/^-/ {gsub(/ +/," "); print "       "$0}' "$OUT/audit_$1.txt" | head -10 | tee -a "$SUMMARY"
+}
 
 say "== FCMS stress run, $(date -u '+%Y-%m-%d %H:%M UTC'), $(nproc) CPU cores, API pool $(grep -o 'MaxPoolSize=[0-9]*' <<<"${FCMS_DB:-MaxPoolSize=?}")"
 say "   history: $(psql -X -At -c "SELECT min(business_date) || ' to ' || max(business_date) || ', ' || count(*) || ' shifts' FROM shift")"
 LOG0=$(errors_in_log)
+say ""; say "== books before the run"; audit start
 
 if [[ " $PHASES " == *" ramp "* ]]; then
   say ""; say "== ramp: read load, $STAGE_S s a stage"
@@ -59,12 +68,16 @@ if [[ " $PHASES " == *" ramp "* ]]; then
     say "              typical call ${p50:-?} ms; slowest screen at p95: $worst; $(peak $t0); $([ $rc = 0 ] && echo PASS || echo FAIL)"
   done
   cp "$OUT/ramp_10.txt" "$OUT/alone.txt" 2>/dev/null
+  audit ramp
 fi
 
 if [[ " $PHASES " == *" mixed "* ]]; then
   say ""; say "== mixed: 50 people reading while 24 write to one shift and one depot day, 60 s"
   node open_shift.mjs > "$OUT/open_shift.txt" 2>&1 || true
   node open_depot.mjs > "$OUT/open_depot.txt" 2>&1 || true
+  # The race first, on a full tank: after the storm there may be nothing to race for.
+  N=8 node race_bulk.mjs > "$OUT/race.txt" 2>&1
+  say "   8 loads at once from one depot tank: $(grep '^tank ' "$OUT/race.txt"); $(tail -1 "$OUT/race.txt")"
   open=$(psql -X -At -c "SELECT count(*) FROM shift WHERE state = 'OPEN'")
   say "   open shifts and depot days to write to: $open"
   t0=$(date +%s)
@@ -77,6 +90,7 @@ if [[ " $PHASES " == *" mixed "* ]]; then
   say "   reads meanwhile: $(grep -oE '^[0-9]+ calls, [0-9]+ a second; statuses .*' "$OUT/mixed_reads.txt"); $(grep -E '^(PASS|FAIL)' "$OUT/mixed_reads.txt" | head -2 | tr '\n' ' ')"
   say "   $(peak $t0)"
   say "   answers that did not match the database: $(grep -c '^LIE' "$OUT/storm.txt")"
+  audit mixed
 fi
 
 if [[ " $PHASES " == *" abuse "* ]]; then
@@ -84,16 +98,21 @@ if [[ " $PHASES " == *" abuse "* ]]; then
   WHO=MGR01 node fuzz.mjs > "$OUT/fuzz.txt" 2>&1
   say "   hostile values in every write: $(grep "^FUZZ" "$OUT/fuzz.txt" || tail -2 "$OUT/fuzz.txt")"
   say "   server faults among them: $(grep -c '^FAULT' "$OUT/fuzz.txt")"
-  N=8 node race_bulk.mjs > "$OUT/race.txt" 2>&1
-  say "   8 loads at once from one depot tank: $(tail -1 "$OUT/race.txt")"
+  # Hostile values the server ACCEPTED: each is either harmless (a name in
+  # Arabic) or a hole (a negative amount). Listed for a person to judge.
+  node -e '
+    const rows = JSON.parse(require("fs").readFileSync(process.argv[1]));
+    const ok = rows.filter((r) => r.status < 300 && r.label !== "base");
+    const by = {}; for (const r of ok) (by[r.label] ??= []).push(`${r.m} ${r.p}`);
+    for (const [k, v] of Object.entries(by)) console.log(`     accepted [${k}] x${v.length}: ${[...new Set(v)].slice(0, 6).join(", ")}`);
+  ' "$OUT/fuzz_MGR01.json" | tee -a "$SUMMARY"
+  audit abuse
 fi
 
 if [[ " $PHASES " == *" books "* ]]; then
   say ""; say "== books after the run"
   rs=$(psql -X -v ON_ERROR_STOP=1 -f ../../db/test/running_stock.sql 2>&1); rc=$?
   say "   running stock and cost at every movement: $([ $rc = 0 ] && echo PASS || echo FAIL) $(grep -oE 'ok .*|ERROR.*' <<<"$rs" | tail -1)"
-  sm=$(psql -X -q -v ON_ERROR_STOP=1 -f ../../tools/audit/shift_math.sql 2>&1 | grep "SHIFT MATH")
-  say "   ${sm:-SHIFT MATH: did not run}"
   dup=$(psql -X -At -c "SELECT count(*) FROM (SELECT book_ref FROM cash_drop WHERE book_ref IS NOT NULL GROUP BY 1 HAVING count(*) > 1) d")
   say "   cash drops saved twice under one book reference: $dup"
   neg=$(psql -X -At -c "SELECT count(*) FROM tank t WHERE t.is_active AND fn_book_stock(t.id) < 0")
