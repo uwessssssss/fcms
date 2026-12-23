@@ -40,7 +40,12 @@ peak() {  # peak API and database figures since a unix time
     if (a>A) A=a; if (am>AM) AM=am; if (d>D) D=d; if (dm>DM) DM=dm }
     END { printf "peak cpu: api %d%%, db %d%%; peak memory: api %d MB, db %d MB", A, D, AM, DM }' "$OUT/resources.log"
 }
-errors_in_log() { local n; n=$(grep -cE "fail: |Unhandled exception|An exception has been raised|Npgsql.*Exception" "$API_LOG" 2>/dev/null); echo "${n:-0}"; }
+# Error-level entries only ("fail:"): warnings carry a stack trace per line
+# and counted every refusal the database made.
+errors_in_log() { local n; n=$(grep -c "^fail: " "$API_LOG" 2>/dev/null); echo "${n:-0}"; }
+error_codes() {   # what the error-level entries were, most common first
+  grep -A1 "^fail: " "$API_LOG" 2>/dev/null | grep -oE "Refused: [A-Z_]+|Unhandled exception|Exception: [^ ]+" | sort | uniq -c | sort -rn | head -6 | awk '{c=$1; $1=""; printf "%s x%d;", $0, c}'
+}
 # The books audit after a phase: the verdict line, and every rule that differs
 # with what it found -- it checks depot loads and transfers too, not only shifts.
 audit() {
@@ -117,7 +122,7 @@ if [[ " $PHASES " == *" books "* ]]; then
   say "   cash drops saved twice under one book reference: $dup"
   neg=$(psql -X -At -c "SELECT count(*) FROM tank t WHERE t.is_active AND fn_book_stock(t.id) < 0")
   say "   tanks below zero in the books: $neg"
-  say "   exceptions in the API's log during the run: $(( $(errors_in_log) - LOG0 ))"
+  say "   error-level entries in the API's log during the run: $(( $(errors_in_log) - LOG0 )) --$(error_codes)"
 fi
 
 say ""; say "== resources over the whole run: $(peak 0)"
