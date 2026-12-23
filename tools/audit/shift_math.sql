@@ -447,8 +447,13 @@ SELECT 'J3', 'journal', 'shift ' || j.shift_id || ' tank ' || t.code, d.product_
   JOIN tank t ON t.site_id = s.site_id
   JOIN dip_reading d ON d.shift_id = j.shift_id AND d.tank_id = t.id AND d.context = 'SHIFT_CLOSE'
  WHERE j.shift_id = (SELECT s2.id FROM s_closed s2 WHERE s2.site_id = s.site_id ORDER BY s2.closed_at DESC LIMIT 1)
-   AND abs(d.product_litres - COALESCE((SELECT SUM(l.qty) FROM gl_line l JOIN gl_account a ON a.id = l.account_id
-                                         WHERE a.code = '1200' AND l.tank_id = t.id), 0)) >= 0.001;
+   -- The same figure as shown: the ledger AS OF the shift's journal. Against the
+   -- all-time total, any sale on the next, still open day "differed" (stress
+   -- run of 23 Dec 2026: a depot day trading while the audit ran).
+   AND abs(d.product_litres - COALESCE((SELECT SUM(l.qty) FROM gl_line l JOIN gl_journal gj ON gj.id = l.journal_id JOIN gl_account a ON a.id = l.account_id
+                                         WHERE a.code = '1200' AND l.tank_id = t.id
+                                           AND (gj.posted_at, gj.id) <= (SELECT posted_at, id FROM gl_journal WHERE id = j.journal_id)
+                                           AND gj.event_at <= (SELECT event_at FROM gl_journal WHERE id = j.journal_id)), 0)) >= 0.001;
 
 -- ---------------------------------------------------------------------------
 -- 8. DEPOTS: each depot day's tank movement, independently

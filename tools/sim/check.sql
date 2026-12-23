@@ -161,8 +161,20 @@ SELECT code, name, to_char(closing, 'FM999,999,999,990.00') AS balance
 \echo '== closing the year (640), tried and rolled back'
 BEGIN;
 DO $$
-DECLARE c_acc uuid := '10000000-0000-4000-8000-000000000004'; m date; v_profit numeric; v_after numeric; v_re numeric;
+DECLARE c_acc uuid := '10000000-0000-4000-8000-000000000004'; m date; y int; v_profit numeric; v_after numeric; v_re numeric; v_re0 numeric;
 BEGIN
+  -- Every year before 2026 the simulation traded in is closed first: a run
+  -- longer than the year to date starts in 2025, and its last days of 2025
+  -- stayed in income and expense, so the check below failed on a correct
+  -- close (stress run of 23 Dec 2026, 365 days).
+  FOR y IN SELECT generate_series(extract(year FROM (SELECT min(business_date) FROM shift))::int, 2025) LOOP
+    FOR m IN SELECT generate_series(make_date(y, 1, 1), make_date(y, 12, 1), interval '1 month')::date LOOP
+      PERFORM fn_gl_close_period(m, c_acc);
+    END LOOP;
+    PERFORM fn_gl_close_year(y, c_acc);
+  END LOOP;
+  -- What retained earnings held before 2026 closes: 2026's close adds its profit to it.
+  v_re0 := COALESCE((SELECT -closing FROM fn_gl_trial_balance(date '2026-01-01', date '2026-12-31') WHERE code = '3100'), 0);
   v_profit := -(SELECT COALESCE(SUM(closing), 0) FROM fn_gl_trial_balance(date '2026-01-01', date '2026-12-31')
                  WHERE type IN ('INCOME', 'EXPENSE'));
   -- Not before its months are closed.
@@ -179,7 +191,7 @@ BEGIN
               WHERE type IN ('INCOME', 'EXPENSE') AND closing <> 0) THEN
     RAISE EXCEPTION 'SIM: income or expense left after closing the year';
   END IF;
-  SELECT -closing INTO v_re FROM fn_gl_trial_balance(date '2026-01-01', date '2026-12-31') WHERE code = '3100';
+  SELECT -closing - v_re0 INTO v_re FROM fn_gl_trial_balance(date '2026-01-01', date '2026-12-31') WHERE code = '3100';
   IF v_re IS DISTINCT FROM v_profit THEN
     RAISE EXCEPTION 'SIM: retained earnings % but the year made %', v_re, v_profit;
   END IF;
