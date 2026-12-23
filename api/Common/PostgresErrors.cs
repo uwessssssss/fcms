@@ -81,6 +81,8 @@ public static class PostgresErrors
             + "Recompute it rather than raising a second one."),
         ["nozzle_site_matches"] = (422,
             "A nozzle, its pump and its tank must all be at the same station."),
+        ["only_a_card_terminal_names_its_bank"] = (422,
+            "Only a card terminal pays into a bank account. A mobile-money till has its own wallet."),
     };
 
     /// <summary>

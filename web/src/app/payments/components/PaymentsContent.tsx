@@ -38,15 +38,29 @@ function providerColour(name: string): string {
   return 'var(--muted-foreground)';
 }
 
-const VISA_BANKS = ['Stanbic Bank', 'Equity Bank', 'KCB Bank', 'Absa Bank', 'DFCU Bank', 'Centenary Bank', 'Other Visa/Mastercard'];
+/**
+ * Card by bank. This was VISA_BANKS: seven bank names, matched against each
+ * card terminal's NAME, so a PDQ called "Stanbic PDQ" matched none and the
+ * breakdown left it out (and a terminal named without "visa", "master" or
+ * "card" was counted as mobile money). A card terminal now names the bank
+ * account its takings are paid into (1300); the statement carries the
+ * tender's kind and that account, and the breakdown is whatever they say.
+ */
+const NO_BANK = 'No bank named';
+type TenderType = 'mobile_money' | 'visa' | 'voucher';
+const TYPE_OF: Record<string, TenderType> = { MOBILE_MONEY: 'mobile_money', CARD: 'visa', VOUCHER: 'voucher' };
+const TYPE_LABEL: Record<TenderType, string> = { mobile_money: 'Mobile Money', visa: 'Visa/Card', voucher: 'Fuel voucher' };
 
 interface PaymentRecord {
   id: string;
   date: string;
   shift: string;   // Day, Mid or Night -- the station's own shift names (570)
   site: string;
-  type: 'mobile_money' | 'visa';
+  type: TenderType;
   provider: string;
+  /** (1300) For card: the bank account the terminal pays into, or NO_BANK. */
+  bank: string;
+  bankName: string;
   transactionRef: string;
   customerPhone?: string;
   litres: number;
@@ -77,11 +91,13 @@ function toPaymentRecord(r: Record<string, unknown>): PaymentRecord {
     date: field(r, 'date'),
     shift: shiftLabelName(field(r, 'shift')),
     site: field(r, 'site'),
-    // The server records the CHANNEL -- MTN, Airtel, Visa, a fuel voucher --
-    // and this screen has two buckets. Anything that is not a card is treated
-    // as mobile money, which is true of every channel a station here takes.
-    type: /visa|master|card/i.test(channel) ? 'visa' : 'mobile_money',
+    // The tender's KIND, as the server recorded it (1300). This guessed from
+    // the channel's name -- /visa|master|card/ -- so a PDQ named "Stanbic PDQ"
+    // was counted as mobile money, and so was every fuel voucher.
+    type: TYPE_OF[field(r, 'kind')] ?? 'mobile_money',
     provider: channel,
+    bank: field(r, 'bank_account') || NO_BANK,
+    bankName: field(r, 'bank'),
     transactionRef: field(r, 'reference'),
     // Litres are not on a tender row: the money arrived, and which litres it
     // paid for is a different question the sale answers.
@@ -98,7 +114,7 @@ function toPaymentRecord(r: Record<string, unknown>): PaymentRecord {
 const emptyForm: Omit<PaymentRecord, 'id'> = {
   date: businessToday(),
   shift: 'Day', site: '', type: 'mobile_money',
-  provider: 'mtn_ug', transactionRef: '', customerPhone: '',
+  provider: 'mtn_ug', bank: '', bankName: '', transactionRef: '', customerPhone: '',
   litres: 0, amount: 0, grade: 'Petrol', attendant: '', status: 'confirmed',
 };
 
@@ -137,7 +153,7 @@ export default function PaymentsContent() {
   const [editing, setEditing] = useState<PaymentRecord | null>(null);
   const [form, setForm] = useState<Omit<PaymentRecord, 'id'>>(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
-  const [filterType, setFilterType] = useState<'all' | 'mobile_money' | 'visa'>('all');
+  const [filterType, setFilterType] = useState<'all' | TenderType>('all');
   const [filterSite, setFilterSite] = useState('all');
   // The period: this month unless chosen. One day used to be the only choice,
   // and only within this month, so last month could not be seen here at all.
@@ -167,11 +183,21 @@ export default function PaymentsContent() {
   const { visible, more: moreRows } = usePaged(sort.sorted);
   const mmTotal = filtered.filter(r => r.type === 'mobile_money').reduce((s, r) => s + r.amount, 0);
   const visaTotal = filtered.filter(r => r.type === 'visa').reduce((s, r) => s + r.amount, 0);
+  const voucherTotal = filtered.filter(r => r.type === 'voucher').reduce((s, r) => s + r.amount, 0);
+  // Card by the bank account each terminal pays into, largest first; a
+  // terminal with no bank named is shown as such, not dropped.
+  const cardByBank = Array.from(
+    filtered.filter((r) => r.type === 'visa').reduce(
+      (m, r) => m.set(r.bank, [...(m.get(r.bank) ?? []), r]), new Map<string, PaymentRecord[]>()),
+  ).map(([bank, rs]) => ({
+    bank, institution: rs[0].bankName, total: rs.reduce((t, r) => t + r.amount, 0), count: rs.length,
+    terminals: Array.from(new Set(rs.map((r) => r.provider))).sort(),
+  })).sort((a, b) => (a.bank === NO_BANK ? 1 : 0) - (b.bank === NO_BANK ? 1 : 0) || b.total - a.total);
   const totalLitres = filtered.reduce((s, r) => s + r.litres, 0);
 
-  // Provider summary
+  // Provider summary: mobile money only (card is by bank, below).
   const providerSummary = Array.from(
-    filtered.reduce(
+    filtered.filter((r) => r.type === 'mobile_money').reduce(
       (m, r) => m.set(r.provider, [...(m.get(r.provider) ?? []), r]),
       new Map<string, PaymentRecord[]>(),
     ),
@@ -333,10 +359,11 @@ export default function PaymentsContent() {
 
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Mobile money total', value: `${cur()} ${fmt(mmTotal)}`, icon: 'DevicePhoneMobileIcon', color: 'var(--warning)' },
           { label: 'Visa/Card Total', value: `${cur()} ${fmt(visaTotal)}`, icon: 'CreditCardIcon', color: 'var(--info)' },
+          { label: 'Fuel vouchers', value: `${cur()} ${fmt(voucherTotal)}`, icon: 'TicketIcon', color: 'var(--muted-foreground)' },
           { label: 'Transactions', value: String(filtered.length), icon: 'ClipboardDocumentListIcon', color: 'var(--success)' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl p-4 border" style={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}>
@@ -365,7 +392,7 @@ export default function PaymentsContent() {
       {/* Filters */}
       <div className="flex flex-wrap gap-3 items-center">
         <div className="flex gap-1 p-1 rounded-lg" style={{ backgroundColor: 'var(--muted)' }}>
-          {[{ v: 'all', l: 'All' }, { v: 'mobile_money', l: 'Mobile Money' }, { v: 'visa', l: 'Visa/Card' }].map(opt => (
+          {[{ v: 'all', l: 'All' }, { v: 'mobile_money', l: 'Mobile Money' }, { v: 'visa', l: 'Visa/Card' }, { v: 'voucher', l: 'Vouchers' }].map(opt => (
             <button key={opt.v} onClick={() => setFilterType(opt.v as typeof filterType)}
               className="px-3 py-1 rounded-md text-xs font-medium transition-all"
               style={{ backgroundColor: filterType === opt.v ? 'var(--card)' : 'transparent', color: filterType === opt.v ? 'var(--primary)' : 'var(--muted-foreground)' }}>
@@ -425,14 +452,15 @@ export default function PaymentsContent() {
                       <td className="px-4 py-3 text-xs text-foreground">{r.shift}</td>
                       <td className="px-4 py-3 text-xs text-foreground">{r.site}</td>
                       <td className="px-4 py-3">
-                        <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: r.type === 'mobile_money' ? 'color-mix(in srgb, var(--warning) 10%, transparent)' : 'color-mix(in srgb, var(--info) 10%, transparent)', color: r.type === 'mobile_money' ? 'var(--warning)' : 'var(--info)' }}>
-                          {r.type === 'mobile_money' ? 'Mobile Money' : 'Visa/Card'}
+                        <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ backgroundColor: r.type === 'mobile_money' ? 'color-mix(in srgb, var(--warning) 10%, transparent)' : r.type === 'visa' ? 'color-mix(in srgb, var(--info) 10%, transparent)' : 'var(--muted)', color: r.type === 'mobile_money' ? 'var(--warning)' : r.type === 'visa' ? 'var(--info)' : 'var(--muted-foreground)' }}>
+                          {TYPE_LABEL[r.type]}
                         </span>
                       </td>
                       <td className="px-4 py-3">
                         <span className="text-xs font-medium" style={{ color: provColor }}>
                           {r.type === 'mobile_money' ? getProviderName(r.provider) : r.provider}
                         </span>
+                        {r.type === 'visa' && <div className="text-[11px]" style={{ color: r.bank === NO_BANK ? 'var(--warning)' : 'var(--muted-foreground)' }}>{r.bank}</div>}
                       </td>
                       <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: 'var(--muted-foreground)' }}>{r.transactionRef}</td>
                       <td className="px-4 py-3 font-mono-nums text-xs" style={{ color: 'var(--muted-foreground)' }}>{r.customerPhone ?? '—'}</td>
@@ -497,30 +525,32 @@ export default function PaymentsContent() {
                 <h3 className="text-sm font-semibold text-foreground">Visa/Card by Bank</h3>
               </div>
               <div className="p-4 space-y-3">
-                {VISA_BANKS.map(bank => {
-                  const total = filtered.filter(r => r.type === 'visa' && r.provider === bank).reduce((s, r) => s + r.amount, 0);
-                  const count = filtered.filter(r => r.type === 'visa' && r.provider === bank).length;
-                  if (count === 0) return null;
-                  const maxTotal = Math.max(...VISA_BANKS.map(b => filtered.filter(r => r.type === 'visa' && r.provider === b).reduce((s, r) => s + r.amount, 0)));
+                {cardByBank.map(({ bank, institution, total, count, terminals }) => {
+                  const maxTotal = Math.max(...cardByBank.map((b) => b.total));
                   return (
-                    <div key={bank} className="flex items-center gap-3">
+                    <div key={bank} className="flex items-center gap-3" data-card-bank={bank}>
                       <div className="w-6 h-6 rounded flex items-center justify-center" style={{ backgroundColor: 'color-mix(in srgb, var(--info) 10%, transparent)' }}>
                         <Icon name="CreditCardIcon" size={12} style={{ color: 'var(--info)' } as React.CSSProperties} />
                       </div>
                       <div className="flex-1">
                         <div className="flex justify-between items-center mb-1">
-                          <span className="text-xs font-medium text-foreground">{bank}</span>
+                          <span className="text-xs font-medium" style={{ color: bank === NO_BANK ? 'var(--warning)' : 'var(--foreground)' }}>
+                            {bank}{institution ? ` · ${institution}` : ''}
+                          </span>
                           <span className="text-xs font-mono-nums font-semibold text-foreground">{cur()} {fmt(total)}</span>
                         </div>
                         <div className="w-full h-2 rounded-full" style={{ backgroundColor: 'var(--muted)' }}>
                           <div className="h-full rounded-full" style={{ width: `${maxTotal > 0 ? (total / maxTotal) * 100 : 0}%`, backgroundColor: 'var(--info)' }} />
                         </div>
-                        <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{count} transactions</span>
+                        <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                          {count} transactions · {terminals.join(', ')}
+                          {bank === NO_BANK ? ' · name the bank each terminal pays into under Administration, Payment channels' : ''}
+                        </span>
                       </div>
                     </div>
                   );
                 })}
-                {filtered.filter(r => r.type === 'visa').length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No Visa transactions</p>}
+                {cardByBank.length === 0 && <p className="text-xs text-center py-4" style={{ color: 'var(--muted-foreground)' }}>No card takings in this period</p>}
               </div>
             </div>
           </div>
@@ -555,7 +585,7 @@ export default function PaymentsContent() {
               <select value={form.provider} onChange={e => setForm(f => ({ ...f, provider: e.target.value }))} className="input-field w-full text-sm">
                 {form.type === 'mobile_money'
                   ? providerSummary.map(p => <option key={p.id} value={p.id}>{p.flag} {p.name}</option>)
-                  : VISA_BANKS.map(b => <option key={b} value={b}>{b}</option>)
+                  : cardByBank.map(b => <option key={b.bank} value={b.bank}>{b.bank}</option>)
                 }
               </select>
             </div>
@@ -632,8 +662,8 @@ export default function PaymentsContent() {
       {openRow && (
         <DetailDrawer title={String(openRow.transactionRef || openRow.provider)} onClose={() => setOpenRow(null)}
           fields={[
-            ['Date', openRow.date], ['Shift', openRow.shift], ['Site', openRow.site], ['Type', openRow.type === 'visa' ? 'Card' : 'Mobile money'],
-            ['Provider', openRow.provider], ['Reference', openRow.transactionRef], ['Customer phone', openRow.customerPhone],
+            ['Date', openRow.date], ['Shift', openRow.shift], ['Site', openRow.site], ['Type', TYPE_LABEL[openRow.type]],
+            ['Provider', openRow.provider], ...(openRow.type === 'visa' ? [['Pays into', openRow.bank] as [string, string]] : []), ['Reference', openRow.transactionRef], ['Customer phone', openRow.customerPhone],
             ['Attendant', openRow.attendant], ['Fuel', openRow.grade], ['Litres', `${Number(openRow.litres).toLocaleString()} L`],
             ['Amount', `${cur()} ${Number(openRow.amount).toLocaleString()}`], ['Status', openRow.status],
           ]} />

@@ -160,6 +160,7 @@ MIGRATIONS=(
   1190_staff_by_station.sql          # a station manager gives passwords to their own station only
   1200_source_links_by_index.sql     # a record's link is found by its key, not a text scan
   1210_history_screens.sql           # losses and the books' controls stay quick as history grows
+  1300_card_terminal_bank.sql        # a card terminal names the bank it pays into; its takings match that bank's statement
 )
 
 ensure_ledger() {

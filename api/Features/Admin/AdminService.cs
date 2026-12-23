@@ -116,7 +116,17 @@ public sealed class NozzleEditRow
 
 public record UpsertProduct(string Code, string Name, string Uom, bool IsWetStock);
 
-public record UpsertChannel(string Code, string Name, string Kind, string? TillNumber);
+// (1300) MoneyAccountId: for a card terminal, the bank account it pays into.
+public record UpsertChannel(string Code, string Name, string Kind, string? TillNumber, Guid? MoneyAccountId = null);
+
+/// <summary>Dapper target: a bank account a card terminal can pay into (1300).</summary>
+public sealed class BankAccountRef
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Institution { get; set; } = "";
+    public string? AccountRef { get; set; }
+}
 
 public record UpsertSupplier(string Code, string Name, string? Contact);
 
@@ -829,36 +839,65 @@ public sealed class AdminService
     public async Task<Guid> SaveChannelAsync(Guid? id, UpsertChannel r, CancellationToken ct)
     {
         Require("payment_channel.manage");
+        // (1300) Only a card terminal pays into a bank account; the database
+        // refuses anything else, and an account that is not a bank account.
+        var kind = r.Kind.ToUpperInvariant();
+        if (r.MoneyAccountId is not null && kind != "CARD")
+            throw new DomainException("ONLY_A_CARD_TERMINAL",
+                "Only a card terminal pays into a bank account. A mobile-money till has its own wallet.");
         var conn = await _uow.ConnectionAsync(ct);
         try
         {
             if (id is null)
                 return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
                     """
-                    INSERT INTO payment_channel (tenant_id, site_id, code, name, kind, till_number)
-                    VALUES (@tenant, @site, @code, @name, @kind::settlement_kind, @till)
+                    INSERT INTO payment_channel (tenant_id, site_id, code, name, kind, till_number, money_account_id)
+                    VALUES (@tenant, @site, @code, @name, @kind::settlement_kind, @till, @bank)
                     RETURNING id
                     """,
                     new
                     {
                         tenant = _user.TenantId, site = _user.SiteId,
                         code = r.Code.Trim().ToUpperInvariant(), name = r.Name.Trim(),
-                        kind = r.Kind.ToUpperInvariant(), till = r.TillNumber
+                        kind, till = r.TillNumber, bank = r.MoneyAccountId
                     },
                     transaction: _uow.Transaction, cancellationToken: ct));
 
-            await conn.ExecuteAsync(new CommandDefinition(
-                "UPDATE payment_channel SET code = @code, name = @name, till_number = @till " +
-                " WHERE id = @id",
+            // The kind is not changed here: a channel's past tenders were taken
+            // as that kind. Its bank is: for a card terminal, the account named
+            // (or none); anything else keeps none.
+            var n = await conn.ExecuteAsync(new CommandDefinition(
+                "UPDATE payment_channel SET code = @code, name = @name, till_number = @till, " +
+                "       money_account_id = CASE WHEN kind = 'CARD' THEN @bank END " +
+                " WHERE id = @id AND (kind = 'CARD' OR @bank::uuid IS NULL)",
                 new
                 {
                     id, code = r.Code.Trim().ToUpperInvariant(),
-                    name = r.Name.Trim(), till = r.TillNumber
+                    name = r.Name.Trim(), till = r.TillNumber, bank = r.MoneyAccountId
                 },
                 transaction: _uow.Transaction, cancellationToken: ct));
+            if (n == 0)
+                throw new DomainException("NOT_FOUND",
+                    "There is no such payment channel, or it is not a card terminal and cannot name a bank.", 404);
             return id.Value;
         }
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
+    /// <summary>(1300) The company's bank accounts, for a card terminal to pay into.</summary>
+    public async Task<List<BankAccountRef>> BankAccountsAsync(CancellationToken ct)
+    {
+        // Read by whoever sets up channels, and by head office, who sees which
+        // bank each terminal pays into on the same screen.
+        RequireAny("payment_channel.manage", "banking.record");
+        var conn = await _uow.ConnectionAsync(ct);
+        return (await conn.QueryAsync<BankAccountRef>(new CommandDefinition(
+            """
+            SELECT id AS Id, name AS Name, institution AS Institution, account_ref AS AccountRef
+              FROM money_account
+             WHERE kind = 'BANK'
+             ORDER BY institution, name
+            """, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
     }
 
     public async Task<Guid> SaveSupplierAsync(Guid? id, UpsertSupplier r, CancellationToken ct)
@@ -1187,6 +1226,10 @@ public static class AdminEndpoints
             Results.Ok(new { productId = await s.SaveProductAsync(null, r, ct) }));
         g.MapPost("/channels", async (UpsertChannel r, AdminService s, CancellationToken ct) =>
             Results.Ok(new { channelId = await s.SaveChannelAsync(null, r, ct) }));
+        g.MapPut("/channels/{id:guid}", async (Guid id, UpsertChannel r, AdminService s, CancellationToken ct) =>
+            Results.Ok(new { channelId = await s.SaveChannelAsync(id, r, ct) }));
+        g.MapGet("/bank-accounts", async (AdminService s, CancellationToken ct) =>
+            Results.Ok(await s.BankAccountsAsync(ct)));
         g.MapPost("/suppliers", async (UpsertSupplier r, AdminService s, CancellationToken ct) =>
             Results.Ok(new { supplierId = await s.SaveSupplierAsync(null, r, ct) }));
 
