@@ -1,0 +1,132 @@
+# Stress run: how much the API takes before it slows or fails, whether the
+# books still add up after a write storm, and what a year of history costs.
+# Never runs on main's pushes: push a branch named stress/<anything>, or start
+# it by hand. It writes rubbish on purpose, into a throwaway database.
+name: stress
+on:
+  push:
+    branches: ["stress/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    name: load, write storm, abuse, books (90 days of history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      POSTGRES_USER: postgres
+      PGUSER: postgres
+      PGDATABASE: fcms
+      DEMO_PASSWORD: "Demo-2026!"
+      PW: "Demo-2026!"
+      API: http://localhost:5000
+      # the production pool size (deploy/docker-compose.yml)
+      FCMS_DB: "Host=localhost;Port=5432;Database=fcms;Username=fcms_app;Password=stress-app-password;MaxPoolSize=25"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Demo -- 90 trading days to yesterday (simulated)
+        run: |
+          sudo apt-get install -y -q gcc >/dev/null
+          bash tools/sim/run.sh 90 > /tmp/sim.log 2>&1 || { tail -40 /tmp/sim.log; exit 1; }
+          grep -E "^Simulated|SHIFT MATH" /tmp/sim.log
+      - name: Database and API
+        env:
+          FCMS_APP_PASSWORD: stress-app-password
+          FCMS_DEMO_DUMP: db/sim/fcms_sim.dump
+        run: |
+          bash deploy/db/10-fcms.sh
+          psql -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql >/dev/null
+          dotnet build api -c Release -v q
+          cd api
+          export Auth__SigningKey="$(openssl rand -base64 48)" ASPNETCORE_URLS=http://localhost:5000 Proxy__TrustForwardedFor=true
+          nohup dotnet bin/Release/net8.0/Fcms.Api.dll > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs $API/health >/dev/null && break; sleep 2; done
+          curl -fsS $API/health
+      - name: Stress
+        run: |
+          nproc; free -m | head -2
+          bash tests/stress/ramp.sh
+          cat tests/stress/out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Detail
+        if: always()
+        run: |
+          cd tests/stress/out
+          for f in ramp_*.txt mixed_reads.txt storm.txt fuzz.txt race.txt open_shift.txt open_depot.txt; do
+            [ -f "$f" ] && { echo "::group::$f"; cat "$f"; echo "::endgroup::"; }
+          done
+          echo "::group::API log, errors"; grep -E -A6 "fail: |Unhandled|Exception" /tmp/api.log | head -200; echo "::endgroup::"
+
+  history:
+    name: a year of history (365 days)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      POSTGRES_USER: postgres
+      PGUSER: postgres
+      PGDATABASE: fcms
+      DEMO_PASSWORD: "Demo-2026!"
+      PW: "Demo-2026!"
+      API: http://localhost:5000
+      # the production pool size (deploy/docker-compose.yml)
+      FCMS_DB: "Host=localhost;Port=5432;Database=fcms;Username=fcms_app;Password=stress-app-password;MaxPoolSize=25"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Demo -- 365 trading days to yesterday (simulated)
+        run: |
+          sudo apt-get install -y -q gcc >/dev/null
+          start=$(date +%s)
+          bash tools/sim/run.sh 365 > /tmp/sim.log 2>&1; rc=$?
+          echo "simulator exit $rc after $(( $(date +%s) - start )) s"
+          grep -E "^Simulated|^Detected|SHIFT MATH" /tmp/sim.log
+          [ -f db/sim/fcms_sim.dump ] || { tail -60 /tmp/sim.log; exit 1; }
+      - name: Database and API
+        env:
+          FCMS_APP_PASSWORD: stress-app-password
+          FCMS_DEMO_DUMP: db/sim/fcms_sim.dump
+        run: |
+          bash deploy/db/10-fcms.sh
+          psql -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql >/dev/null
+          dotnet build api -c Release -v q
+          cd api
+          export Auth__SigningKey="$(openssl rand -base64 48)" ASPNETCORE_URLS=http://localhost:5000 Proxy__TrustForwardedFor=true
+          nohup dotnet bin/Release/net8.0/Fcms.Api.dll > /tmp/api.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs $API/health >/dev/null && break; sleep 2; done
+          curl -fsS $API/health
+      - name: Same screens, a year of history
+        run: |
+          STAGE_S=40 PHASES="books" bash tests/stress/ramp.sh
+          for u in 1 50; do
+            echo "== $u people, 40 s"
+            USERS=$u SECONDS=40 P95_LIMIT_MS=1000 node tests/load/load.mjs | tee tests/stress/out/history_$u.txt || true
+          done
+          { cat tests/stress/out/summary.txt; echo; echo '```'; cat tests/stress/out/history_50.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
