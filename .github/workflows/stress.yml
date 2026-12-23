@@ -28,7 +28,6 @@ jobs:
       PGPORT: "5432"
       POSTGRES_USER: postgres
       PGUSER: postgres
-      PGDATABASE: fcms
       DEMO_PASSWORD: "Demo-2026!"
       PW: "Demo-2026!"
       API: http://localhost:5000
@@ -51,7 +50,7 @@ jobs:
           FCMS_DEMO_DUMP: db/sim/fcms_sim.dump
         run: |
           bash deploy/db/10-fcms.sh
-          psql -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql >/dev/null
+          psql -d fcms -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql >/dev/null
           dotnet build api -c Release -v q
           cd api
           export Auth__SigningKey="$(openssl rand -base64 48)" ASPNETCORE_URLS=http://localhost:5000 Proxy__TrustForwardedFor=true
@@ -59,6 +58,8 @@ jobs:
           for i in $(seq 1 60); do curl -fs $API/health >/dev/null && break; sleep 2; done
           curl -fsS $API/health
       - name: Stress
+        # fcms exists only from the step above: deploy/db/10-fcms.sh creates it
+        env: { PGDATABASE: fcms }
         run: |
           nproc; free -m | head -2
           bash tests/stress/ramp.sh
@@ -66,7 +67,7 @@ jobs:
       - name: Detail
         if: always()
         run: |
-          cd tests/stress/out
+          mkdir -p tests/stress/out; cd tests/stress/out
           for f in ramp_*.txt mixed_reads.txt storm.txt fuzz.txt race.txt open_shift.txt open_depot.txt; do
             [ -f "$f" ] && { echo "::group::$f"; cat "$f"; echo "::endgroup::"; }
           done
@@ -89,7 +90,6 @@ jobs:
       PGPORT: "5432"
       POSTGRES_USER: postgres
       PGUSER: postgres
-      PGDATABASE: fcms
       DEMO_PASSWORD: "Demo-2026!"
       PW: "Demo-2026!"
       API: http://localhost:5000
@@ -115,7 +115,7 @@ jobs:
           FCMS_DEMO_DUMP: db/sim/fcms_sim.dump
         run: |
           bash deploy/db/10-fcms.sh
-          psql -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql >/dev/null
+          psql -d fcms -X -v pw="$DEMO_PASSWORD" -f tests/e2e/extra-roles.sql >/dev/null
           dotnet build api -c Release -v q
           cd api
           export Auth__SigningKey="$(openssl rand -base64 48)" ASPNETCORE_URLS=http://localhost:5000 Proxy__TrustForwardedFor=true
@@ -123,6 +123,7 @@ jobs:
           for i in $(seq 1 60); do curl -fs $API/health >/dev/null && break; sleep 2; done
           curl -fsS $API/health
       - name: Same screens, a year of history
+        env: { PGDATABASE: fcms }
         run: |
           STAGE_S=40 PHASES="books" bash tests/stress/ramp.sh
           for u in 1 50; do
