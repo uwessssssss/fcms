@@ -17,6 +17,24 @@ public sealed class MoneyAccountRow
     public bool IsDefault { get; set; }
     public decimal BookBalance { get; set; }
     public DateTime? LastStatement { get; set; }
+    /// <summary>(1300) Card terminals that pay into this account.</summary>
+    public int CardTerminals { get; set; }
+    /// <summary>(1300) Their takings not yet received from the bank.</summary>
+    public decimal CardTakingsDue { get; set; }
+}
+
+/// <summary>(1300) Dapper target: one terminal's card takings for one shift, not yet received.</summary>
+public sealed class CardTakingsRow
+{
+    public Guid ChannelId { get; set; }
+    public string Terminal { get; set; } = "";
+    public string? TillNumber { get; set; }
+    public DateTime OnDate { get; set; }
+    public string? Memo { get; set; }
+    public decimal Amount { get; set; }
+    public long[] GlLineIds { get; set; } = [];
+    /// <summary>The shift or record behind them (850).</summary>
+    public string? Link { get; set; }
 }
 
 /// <summary>Dapper target: the reconciliation's totals.</summary>
@@ -74,6 +92,8 @@ public record StatementIn(DateOnly PeriodFrom, DateOnly PeriodTo, decimal? Openi
                           string? SourceName, List<StatementLineIn> Lines);
 public record ManualMatch(List<Guid> StatementLineIds, List<long> BookLineIds, string? Note);
 public record PostStatementLine(string Code, string? Memo);
+/// <summary>(1300) What the bank paid in (statement lines) against the card takings it paid for.</summary>
+public record CardSettlementIn(List<Guid> StatementLineIds, List<long> TakingsLineIds, string? Note);
 
 /// <summary>
 /// Bank accounts and mobile-money wallets against their statements (630).
@@ -109,7 +129,11 @@ public sealed class MoneyAccountService
             SELECT ma.id AS Id, ma.kind AS Kind, ma.name AS Name, ma.institution AS Institution,
                    ma.account_ref AS AccountRef, pc.code AS ChannelCode, ma.is_default AS IsDefault,
                    COALESCE((SELECT SUM(amount) FROM fn_money_account_book(ma.id)), 0) AS BookBalance,
-                   (SELECT max(period_to) FROM bank_statement s WHERE s.money_account_id = ma.id) AS LastStatement
+                   (SELECT max(period_to) FROM bank_statement s WHERE s.money_account_id = ma.id) AS LastStatement,
+                   (SELECT count(*)::int FROM payment_channel t WHERE t.money_account_id = ma.id) AS CardTerminals,
+                   CASE WHEN ma.kind = 'BANK'
+                        THEN COALESCE((SELECT SUM(o.amount) FROM fn_card_takings_open(ma.id) o), 0)
+                        ELSE 0 END AS CardTakingsDue
               FROM money_account ma LEFT JOIN payment_channel pc ON pc.id = ma.channel_id
              WHERE fn_money_scope_ok(ma.id)   -- (660) a station sees its own accounts; head office all
              ORDER BY ma.kind, ma.name
@@ -336,6 +360,52 @@ public sealed class MoneyAccountService
         catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
     }
 
+    /// <summary>(1300) The card takings of the terminals paying into an account, not yet received.</summary>
+    public async Task<List<CardTakingsRow>> CardTakingsAsync(Guid accountId, DateOnly asOf, CancellationToken ct)
+    {
+        Require("report.view");
+        var conn = await _uow.ConnectionAsync(ct);
+        if (!await conn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT fn_money_scope_ok(@account) AND EXISTS (SELECT 1 FROM money_account WHERE id = @account)",
+                new { account = accountId }, transaction: _uow.Transaction, cancellationToken: ct)))
+            throw new DomainException("UNKNOWN_ACCOUNT", "No such bank or mobile-money account.", 404);
+        return (await conn.QueryAsync<CardTakingsRow>(new CommandDefinition(
+            """
+            SELECT o.channel_id AS ChannelId, o.terminal AS Terminal, o.till_number AS TillNumber,
+                   o.on_date AS OnDate, o.memo AS Memo, o.amount AS Amount, o.gl_line_ids AS GlLineIds,
+                   (SELECT fn_gl_source_link(j.source, j.source_id) FROM gl_journal j WHERE j.id = o.journal_id) AS Link
+              FROM fn_card_takings_open(@account) o
+             WHERE o.on_date <= @asOf::date
+             LIMIT 1000
+            """, new { account = accountId, asOf = asOf.ToDateTime(TimeOnly.MinValue) },
+            transaction: _uow.Transaction, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>
+    /// (1300) The bank paid card takings in: its statement lines against the
+    /// takings. What it kept is posted to bank charges; the match is made in
+    /// the same step and, like a posted statement item, is not undone alone.
+    /// </summary>
+    public async Task<Guid> SettleCardsAsync(Guid accountId, CardSettlementIn req, CancellationToken ct)
+    {
+        Require("banking.record");
+        if (req.StatementLineIds is not { Count: > 0 } || req.TakingsLineIds is not { Count: > 0 })
+            throw new DomainException("MATCH_NEEDS_BOTH", "Pick what the bank paid in and the card takings it paid for.");
+        var conn = await _uow.ConnectionAsync(ct);
+        try
+        {
+            return await conn.ExecuteScalarAsync<Guid>(new CommandDefinition(
+                "SELECT fn_card_settle(@account, @lines, @takings, @actor, @note, 'MANUAL')",
+                new
+                {
+                    account = accountId, lines = req.StatementLineIds.ToArray(), takings = req.TakingsLineIds.ToArray(),
+                    actor = _user.StaffId, note = req.Note
+                },
+                transaction: _uow.Transaction, cancellationToken: ct));
+        }
+        catch (PostgresException ex) { throw PostgresErrors.Translate(ex); }
+    }
+
     public async Task<Guid> PostLineAsync(Guid lineId, PostStatementLine req, CancellationToken ct)
     {
         Require("banking.record");
@@ -378,6 +448,10 @@ public static class MoneyAccountEndpoints
             await s.UndoMatchAsync(id, ct);
             return Results.NoContent();
         });
+        g.MapGet("/accounts/{id:guid}/card-takings", async (Guid id, DateOnly? asOf, MoneyAccountService s, CancellationToken ct) =>
+            Results.Ok(await s.CardTakingsAsync(id, asOf ?? Today(), ct)));
+        g.MapPost("/accounts/{id:guid}/card-settlements", async (Guid id, CardSettlementIn req, MoneyAccountService s, CancellationToken ct) =>
+            Results.Ok(new { settlementId = await s.SettleCardsAsync(id, req, ct) }));
         g.MapPost("/statement-lines/{id:guid}/post", async (Guid id, PostStatementLine req, MoneyAccountService s, CancellationToken ct) =>
             Results.Ok(new { journalId = await s.PostLineAsync(id, req, ct) }));
     }

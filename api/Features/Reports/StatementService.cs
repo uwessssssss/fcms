@@ -91,17 +91,23 @@ public sealed class StatementService
                    t.shift_label            AS "shift",
                    t.attendant_name         AS "attendant",
                    COALESCE(t.channel_name, t.settlement) AS "channel",
+                   t.settlement             AS "kind",
                    t.till_number            AS "till",
+                   -- (1300) The bank a card terminal pays into, if named.
+                   ma.institution           AS "bank",
+                   ma.name                  AS "bank_account",
                    t.reference              AS "reference",
                    t.amount                 AS "amount"
               FROM v_attendant_tender t
+              LEFT JOIN payment_channel pc ON pc.site_id = t.site_id AND pc.code = t.channel_code
+              LEFT JOIN money_account ma ON ma.id = pc.money_account_id
              WHERE (@site::uuid IS NULL OR t.site_id = @site)
                AND t.business_date BETWEEN @from AND @to
                AND t.settlement IN ('MOBILE_MONEY','CARD','VOUCHER')
              ORDER BY t.business_date DESC, t.attendant_name, t.channel_name
             """,
             [C("date", "Date", "date"), C("shift", "Shift"), C("attendant", "Attendant"),
-             C("channel", "Channel"), C("till", "Till", "figure"),
+             C("channel", "Channel"), C("till", "Till", "figure"), C("bank_account", "Pays into"),
              C("reference", "Reference"), C("amount", "Amount", "money")],
             ["amount"]),
 

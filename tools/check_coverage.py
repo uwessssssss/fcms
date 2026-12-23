@@ -42,6 +42,8 @@ INTERNAL_TABLES = {
     "schema_migration":   "written by migrate.sh",
     "tenant":             "created at provisioning, not in the app",
     "tenant_policy":      "created at provisioning, not in the app",
+    "card_settlement":    "written by fn_card_settle (1300); read through the reconciliation's matches",
+    "card_settlement_takings": "written by fn_card_settle (1300); read through fn_card_takings_open",
 }
 
 INTERNAL_FUNCTIONS = {

@@ -18,6 +18,10 @@ public sealed class ChannelRef
     public string Name { get; set; } = "";
     public string Kind { get; set; } = "";
     public string? TillNumber { get; set; }
+    /// <summary>(1300) For a card terminal: the bank account its takings are paid into.</summary>
+    public Guid? MoneyAccountId { get; set; }
+    /// <summary>(1300) That account's name, as the reconciliation lists it.</summary>
+    public string? BankAccountName { get; set; }
 }
 
 public record AtgReading(string TankCode, decimal ProductLitres, decimal? TcLitres,
@@ -107,10 +111,12 @@ public sealed class SetupService
         var conn = await _uow.ConnectionAsync(ct);
         return (await conn.QueryAsync<ChannelRef>(new CommandDefinition(
             """
-            SELECT id, code, name, kind::text AS Kind, till_number AS TillNumber
-              FROM payment_channel
-             WHERE site_id = @site AND is_active
-             ORDER BY name
+            SELECT pc.id, pc.code, pc.name, pc.kind::text AS Kind, pc.till_number AS TillNumber,
+                   pc.money_account_id AS MoneyAccountId, ma.name AS BankAccountName
+              FROM payment_channel pc
+              LEFT JOIN money_account ma ON ma.id = pc.money_account_id
+             WHERE pc.site_id = @site AND pc.is_active
+             ORDER BY pc.name
             """,
             new { site = _user.SiteId },
             transaction: _uow.Transaction, cancellationToken: ct))).ToList();

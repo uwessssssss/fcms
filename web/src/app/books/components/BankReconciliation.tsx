@@ -10,11 +10,16 @@ import EscapeCloses from '@/components/ui/EscapeCloses';
  * (charges, interest, a standing order) to the books from here. The account
  * reconciles when nothing is left open but deposits still in transit.
  * Withdrawals from a MoMo wallet to the bank are recorded here too.
+ *
+ * Card takings (1300): a bank account that card terminals pay into lists
+ * their takings not yet paid in. Pick the bank's credit and the takings it
+ * paid for, and receive them: what the bank kept is posted to bank charges.
+ * The automatic match receives a terminal's day when the credit is exactly it.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
-import type { AccountRow, BankMatchRow, BankReconciliation, BankRecItem, MoneyAccountRow } from '@/types/api';
+import type { AccountRow, BankMatchRow, BankReconciliation, BankRecItem, CardTakingsRow, MoneyAccountRow } from '@/types/api';
 import { useCan } from '@/lib/useCan';
 import { usePaged } from '@/lib/usePaged';
 import { dateOnly, dateTime } from '@/lib/format';
@@ -270,8 +275,14 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [post, setPost] = useState<{ item: BankRecItem; code: string; memo: string } | null>(null);
   const [modal, setModal] = useState<'' | 'import' | 'transfer' | 'account'>('');
+  // (1300) Card takings of the terminals paying into this account, not yet paid in.
+  const [cards, setCards] = useState<CardTakingsRow[]>([]);
+  const [pickedCards, setPickedCards] = useState<Set<string>>(new Set());
+  const [cardNote, setCardNote] = useState('');
   const account = accounts.find((a) => a.id === id) ?? null;
   const loading = useRef(false);
+  const accountsRef = useRef<MoneyAccountRow[]>([]);
+  accountsRef.current = accounts;
 
   const loadAccounts = useCallback(async () => {
     try {
@@ -297,18 +308,46 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
     try {
       setRec(await api.get<BankReconciliation>(`/api/money/accounts/${id}/reconciliation?asOf=${asOf}`)); setError(''); setPicked(new Set());
       setMatches(await api.get<BankMatchRow[]>(`/api/money/accounts/${id}/matches`)); setConfirmUndo('');
+      const a = accountsRef.current.find((x) => x.id === id);
+      setCards(a && a.kind === 'BANK' && a.cardTerminals > 0
+        ? await api.get<CardTakingsRow[]>(`/api/money/accounts/${id}/card-takings?asOf=${asOf}`) : []);
+      setPickedCards(new Set()); setCardNote('');
     }
     catch (e) { setError((e as ApiError).message); }
     finally { loading.current = false; }
   }, [id, asOf]);
   useEffect(() => { void loadAccounts(); }, [loadAccounts]);
-  useEffect(() => { void loadRec(); }, [loadRec]);
+  useEffect(() => { void loadRec(); }, [loadRec, accounts.length]);
 
   const items = rec?.items ?? [];
   const sel = items.filter((i) => picked.has(i.side + i.id));
   const selBook = sel.filter((i) => i.side === 'BOOK').reduce((s, i) => s + i.amount, 0);
   const selStmt = sel.filter((i) => i.side === 'STATEMENT').reduce((s, i) => s + i.amount, 0);
   const canMatch = sel.some((i) => i.side === 'BOOK') && sel.some((i) => i.side === 'STATEMENT') && Math.abs(selBook - selStmt) < 0.005;
+  // (1300) Receiving card takings: the bank's credits picked on the statement
+  // side, the takings picked below. What arrived may be less: the bank's charge.
+  const cardKey = (c: CardTakingsRow) => `${c.channelId}:${c.glLineIds[0]}`;
+  const selCards = cards.filter((c) => pickedCards.has(cardKey(c)));
+  const selCardTotal = selCards.reduce((t, c) => t + c.amount, 0);
+  const selCredits = sel.filter((i) => i.side === 'STATEMENT');
+  const kept = selCardTotal - selStmt;
+  const canReceive = selCards.length > 0 && selCredits.length > 0 && !sel.some((i) => i.side === 'BOOK')
+    && selCredits.every((i) => i.amount > 0) && kept > -0.005;
+  const receive = async () => {
+    try {
+      await api.post(`/api/money/accounts/${id}/card-settlements`, {
+        statementLineIds: selCredits.map((i) => i.id),
+        takingsLineIds: selCards.flatMap((c) => c.glLineIds), note: cardNote.trim() || null,
+      }, { submission: `card-settle:${[...picked].join(',')}:${[...pickedCards].join(',')}` });
+      showToast(kept > 0.005 ? `Card takings received; ${n2(kept)} kept by the bank posted to bank charges` : 'Card takings received', 'success');
+      await loadAccounts(); await loadRec();
+    } catch (e) { showToast((e as ApiError).message, 'error'); }
+  };
+  const toggleCard = (c: CardTakingsRow) => setPickedCards((p) => {
+    const n = new Set(p); const k = cardKey(c);
+    if (n.has(k)) n.delete(k); else n.add(k);
+    return n;
+  });
   const postable = chart.filter((a) => !a.control && !['1010', '1020'].includes(a.code));
   const stale = (i: BankRecItem) => i.side === 'BOOK' && rec?.summary.statementDate
     && (new Date(rec.summary.statementDate).getTime() - new Date(i.onDate).getTime()) / 86400_000 > 5;
@@ -412,6 +451,45 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
         </>
       )}
       {account && !items.length && rec && <p className="text-xs" style={muted}>Nothing open.{account.lastStatement ? '' : ' Import a statement to begin.'}</p>}
+
+      {account && account.kind === 'BANK' && account.cardTerminals > 0 && (
+        <div className="rounded-xl border" style={card} data-card-takings>
+          <div className="px-3 py-2 text-xs font-semibold flex flex-wrap gap-2 items-center">
+            <span>Card takings not yet paid in ({cards.length}{cards.length === 1000 ? ', first 1,000' : ''}): {n2(cards.reduce((t, c) => t + c.amount, 0))}</span>
+            <span className="font-normal" style={muted}>
+              {account.cardTerminals} card terminal(s) pay into this account. Pick the bank&apos;s credit on the statement and the takings it paid for.
+            </span>
+          </div>
+          {cards.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full"><tbody>
+                {cards.map((c) => (
+                  <tr key={cardKey(c)} className="border-t cursor-pointer" data-card-row
+                      style={{ borderColor: 'var(--border)', background: pickedCards.has(cardKey(c)) ? 'var(--muted)' : undefined }}
+                      onClick={(e) => { if (!(e.target as HTMLElement).closest('input, button, a')) toggleCard(c); }}>
+                    <td className={td}><input type="checkbox" checked={pickedCards.has(cardKey(c))} onChange={() => toggleCard(c)} aria-label={`Pick ${c.terminal} ${c.onDate.slice(0, 10)}`} /></td>
+                    <td className={td}>{c.onDate.slice(0, 10)}</td>
+                    <td className={td}>{c.terminal}{c.tillNumber ? ` · till ${c.tillNumber}` : ''}<div style={muted}>{c.memo}</div>
+                      {c.link && <a href={c.link} className="text-[11px] font-semibold" style={{ color: 'var(--primary)' }}>Open the record</a>}</td>
+                    <td className={td + ' text-right tabular-nums'}>{n2(c.amount)}</td>
+                  </tr>
+                ))}
+              </tbody></table>
+            </div>
+          )}
+          {(selCards.length > 0 || selCredits.length > 0) && (
+            <div className="px-3 py-2 border-t text-xs flex flex-wrap gap-3 items-center" style={{ borderColor: 'var(--border)' }}>
+              <span style={muted}>Takings {n2(selCardTotal)} · paid in {n2(selStmt)}{kept > 0.005 ? ` · the bank kept ${n2(kept)}, posted to bank charges (6100)` : ''}</span>
+              {kept < -0.005 && <span style={{ color: 'var(--warning)' }}>The bank paid in more than the takings picked: pick the rest of the takings it paid for.</span>}
+              <input aria-label="Note on the card takings received" className="input-field text-xs" placeholder="Note (optional)" value={cardNote} onChange={(e) => setCardNote(e.target.value)} />
+              {can('banking.record') && (
+                <button disabled={!canReceive} onClick={() => void receive()} className="px-3 py-1 rounded-lg font-semibold disabled:opacity-40"
+                        style={{ background: 'color-mix(in srgb, var(--primary) 12%, transparent)', color: 'var(--primary)' }}>Receive card takings</button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {account && matches.length > 0 && (
         <details className="rounded-xl border" style={card} data-matches>

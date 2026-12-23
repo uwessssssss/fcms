@@ -423,6 +423,18 @@ export interface ChannelRef {
   kind: string;
   /** The merchant till an attendant quotes to a customer. */
   tillNumber: string | null;
+  /** (1300) A card terminal: the bank account its takings are paid into. */
+  moneyAccountId: string | null;
+  /** (1300) That account's name. */
+  bankAccountName: string | null;
+}
+
+/** (1300) A bank account a card terminal can pay into. */
+export interface BankAccountRef {
+  id: string;
+  name: string;
+  institution: string;
+  accountRef: string | null;
 }
 
 // --- shift closure ----------------------------------------------------------
@@ -1458,6 +1470,21 @@ export interface MoneyAccountRow {
   isDefault: boolean;
   bookBalance: number;
   lastStatement: string | null;
+  /** (1300) Card terminals that pay into this account. */
+  cardTerminals: number;
+  /** (1300) Their takings not yet received from the bank. */
+  cardTakingsDue: number;
+}
+/** (1300) One terminal's card takings for one shift, not yet received. */
+export interface CardTakingsRow {
+  channelId: string;
+  terminal: string;
+  tillNumber: string | null;
+  onDate: string;
+  memo: string | null;
+  amount: number;
+  glLineIds: number[];
+  link: string | null;
 }
 export interface BankRecSummary {
   statementBalance: number;
