@@ -440,20 +440,22 @@ INSERT INTO audit
 SELECT 'J3', 'journal', 'shift ' || j.shift_id || ' tank ' || t.code, d.product_litres,
        (SELECT SUM(l.qty) FROM gl_line l JOIN gl_journal gj ON gj.id = l.journal_id JOIN gl_account a ON a.id = l.account_id
          WHERE a.code = '1200' AND l.tank_id = t.id
-           AND (gj.posted_at, gj.id) <= (SELECT posted_at, id FROM gl_journal WHERE id = j.journal_id)
-           AND gj.event_at <= (SELECT event_at FROM gl_journal WHERE id = j.journal_id)),
+           AND gj.posted_at <= (SELECT posted_at FROM gl_journal WHERE id = j.journal_id)),
        'ledger litres after the shift''s journal'
   FROM j_shift j JOIN shift s ON s.id = j.shift_id
   JOIN tank t ON t.site_id = s.site_id
   JOIN dip_reading d ON d.shift_id = j.shift_id AND d.tank_id = t.id AND d.context = 'SHIFT_CLOSE'
  WHERE j.shift_id = (SELECT s2.id FROM s_closed s2 WHERE s2.site_id = s.site_id ORDER BY s2.closed_at DESC LIMIT 1)
-   -- The same figure as shown: the ledger AS OF the shift's journal. Against the
-   -- all-time total, any sale on the next, still open day "differed" (stress
-   -- run of 23 Dec 2026: a depot day trading while the audit ran).
+   -- The ledger as POSTED by the time the shift's journal was: every load of
+   -- the day is in, a sale on the next, still open day is not. Not the
+   -- all-time total (any sale after the close "differed" -- stress run of
+   -- 23 Dec 2026), and not by event time: a depot day's own loads carry
+   -- event times after the journal's, so that dropped them depending on the
+   -- hour the check ran (CI on main, 24 Dec 2026). Posting time only: within
+   -- one transaction everything is posted at once and counts.
    AND abs(d.product_litres - COALESCE((SELECT SUM(l.qty) FROM gl_line l JOIN gl_journal gj ON gj.id = l.journal_id JOIN gl_account a ON a.id = l.account_id
                                          WHERE a.code = '1200' AND l.tank_id = t.id
-                                           AND (gj.posted_at, gj.id) <= (SELECT posted_at, id FROM gl_journal WHERE id = j.journal_id)
-                                           AND gj.event_at <= (SELECT event_at FROM gl_journal WHERE id = j.journal_id)), 0)) >= 0.001;
+                                           AND gj.posted_at <= (SELECT posted_at FROM gl_journal WHERE id = j.journal_id)), 0)) >= 0.001;
 
 -- ---------------------------------------------------------------------------
 -- 8. DEPOTS: each depot day's tank movement, independently
