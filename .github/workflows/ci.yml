@@ -82,6 +82,10 @@ jobs:
       # Last on fcms_check: the load that wins stays (the ledger is append-only).
       - name: Two loads from one tank at once (concurrency)
         run: PGDATABASE=fcms_check bash db/test/concurrent_stock.sh
+      - name: Database -- the earlier-started load commits last (1310)
+        run: PGDATABASE=fcms_check bash db/test/concurrent_stock_late.sh
+      - name: Database -- two sales of one shop item at once (1310)
+        run: PGDATABASE=fcms_check bash db/test/concurrent_dry.sh
       - name: 14 simulated trading days, every control checked
         env:
           SIM_NO_DUMP: "1"

@@ -35,6 +35,8 @@ step "1d1 shift math, recomputed"         bash -c '
   done && psql -d fcms_check -X -q -v ON_ERROR_STOP=1 -f tools/audit/shift_math.sql'
 step "1d2 attacks that must fail (security)" psql -d fcms_check -X -v ON_ERROR_STOP=1 -f db/test/security.sql
 step "1d3 two loads from one tank at once" bash -c 'PGDATABASE=fcms_check bash db/test/concurrent_stock.sh'
+step "1d4 the earlier-started load commits last" bash -c 'PGDATABASE=fcms_check bash db/test/concurrent_stock_late.sh'
+step "1d5 two sales of one shop item at once" bash -c 'PGDATABASE=fcms_check bash db/test/concurrent_dry.sh'
 step "1e 14 simulated days, detection"   bash -c 'SIM_NO_DUMP=1 tools/sim/run.sh 14'
 step "2 static checks (18)"               ./verify.sh
 step "3 web: install"                     bash -c 'cd web && npm install --no-audit --no-fund'

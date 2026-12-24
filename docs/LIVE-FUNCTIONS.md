@@ -37,6 +37,7 @@ copies it -- never an older copy.
 | `fn_record_bulk_credit` | function | `880_depot_load_billed_once.sql` | 3 |
 | `fn_set_password` | function | `1020_sign_in_by_company.sql` | 3 |
 | `fn_transfer_stock` | function | `1250_depot_transfers_and_daily_close.sql` | 3 |
+| `trg_fuel_stock_not_negative` | function | `1310_stock_check_after_later_rows.sql` | 3 |
 | `trg_gl_post` | function | `650_security_hardening.sql` | 3 |
 | `trg_staff_appointment_rule` | function | `1110_staff_identity_rule.sql` | 3 |
 | `trg_tenant_chart` | function | `810_truck_gain_or_loss.sql` | 3 |
@@ -68,7 +69,7 @@ copies it -- never an older copy.
 | `fn_station_scope_ok` | function | `1150_station_lock.sql` | 2 |
 | `trg_credential_revoke_rule` | function | `510_app_can_delete.sql` | 2 |
 | `trg_credit_allowed` | function | `480_credit_trigger_per_table.sql` | 2 |
-| `trg_fuel_stock_not_negative` | function | `950_stock_check_locks_tank.sql` | 2 |
+| `trg_dry_no_negative_stock` | function | `1310_stock_check_after_later_rows.sql` | 2 |
 | `trg_gl_shift` | function | `650_security_hardening.sql` | 2 |
 | `trg_nozzle_site_matches` | function | `1280_shared_tank.sql` | 2 |
 | `trg_shortage_carry_warn` | function | `1180_alerts_that_matter.sql` | 2 |
@@ -195,7 +196,6 @@ copies it -- never an older copy.
 | `trg_delivery_received_once` | function | `1170_closed_is_closed.sql` | 1 |
 | `trg_dip_litres_plausible` | function | `190_dips_in_litres.sql` | 1 |
 | `trg_disposition_balances` | function | `050_fuel_ledger.sql` | 1 |
-| `trg_dry_no_negative_stock` | function | `045_dry_stock.sql` | 1 |
 | `trg_dry_sale_totals` | function | `045_dry_stock.sql` | 1 |
 | `trg_dry_writeoff_approved` | function | `1270_dry_stock_custody.sql` | 1 |
 | `trg_entry_needs_open_shift` | function | `1170_closed_is_closed.sql` | 1 |
