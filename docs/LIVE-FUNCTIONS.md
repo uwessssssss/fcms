@@ -85,6 +85,7 @@ copies it -- never an older copy.
 | `fn_business_day_end` | function | `1010_opening_balances.sql` | 1 |
 | `fn_card_settle` | function | `1300_card_terminal_bank.sql` | 1 |
 | `fn_card_takings_open` | function | `1300_card_terminal_bank.sql` | 1 |
+| `fn_channel_cutoff_of` | function | `1320_channel_cutoff.sql` | 1 |
 | `fn_check_credit_headroom` | function | `210_credit_limit_race.sql` | 1 |
 | `fn_company_scope_ok` | function | `660_money_scope.sql` | 1 |
 | `fn_count_dry_custody` | function | `1270_dry_stock_custody.sql` | 1 |
@@ -165,9 +166,11 @@ copies it -- never an older copy.
 | `fn_role_permission_no_director` | function | `690_station_records.sql` | 1 |
 | `fn_session_check` | function | `1120_session_rules.sql` | 1 |
 | `fn_session_is_live` | function | `020_people.sql` | 1 |
+| `fn_set_channel_cutoff` | function | `1320_channel_cutoff.sql` | 1 |
 | `fn_set_floor_price` | function | `1260_depot_floor_price.sql` | 1 |
 | `fn_settle_transporter` | function | `1240_offloading_and_transporters.sql` | 1 |
 | `fn_share_tank` | function | `1280_shared_tank.sql` | 1 |
+| `fn_shift_channel_cutoffs` | function | `1320_channel_cutoff.sql` | 1 |
 | `fn_shift_price` | function | `042_pricing.sql` | 1 |
 | `fn_sign_in_code_for` | function | `1020_sign_in_by_company.sql` | 1 |
 | `fn_site_clock` | function | `920_site_clock.sql` | 1 |
@@ -220,6 +223,7 @@ copies it -- never an older copy.
 | `trg_recovery_within_debt` | function | `280_controls_closed.sql` | 1 |
 | `trg_rtt_not_by_attendant` | function | `270_return_to_tank.sql` | 1 |
 | `trg_shift_approval_segregation` | function | `240_org_rules.sql` | 1 |
+| `trg_shift_channel_cutoff_fixed` | function | `1320_channel_cutoff.sql` | 1 |
 | `trg_shift_dry_counted` | function | `1270_dry_stock_custody.sql` | 1 |
 | `trg_site_manager_belongs_here` | function | `220_site_details.sql` | 1 |
 | `trg_station_scope` | function | `530_station_scope.sql` | 1 |

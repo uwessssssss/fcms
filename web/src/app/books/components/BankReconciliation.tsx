@@ -265,6 +265,21 @@ function NewAccount({ onDone, onClose }: { onDone: () => void; onClose: () => vo
   );
 }
 
+/**
+ * (1320) Where a shift's card or mobile-money takings sit on the statement:
+ * the lines after the previous shift's last transaction, up to this one's.
+ */
+function Cutoff({ r }: { r: { lastTxnRef: string | null; lastTxnAmount: number | null; previousRef: string | null } }) {
+  if (!r.lastTxnRef) return null;
+  return (
+    <div className="text-[11px]" style={{ color: 'var(--muted-foreground)' }} data-rec-cutoff="">
+      On the statement: {r.previousRef ? <>after <span className="font-mono-nums">{r.previousRef}</span>, </> : ''}up to{' '}
+      <span className="font-mono-nums" style={{ color: 'var(--foreground)' }}>{r.lastTxnRef}</span>
+      {r.lastTxnAmount !== null ? ` (${n2(r.lastTxnAmount)})` : ''}
+    </div>
+  );
+}
+
 export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }) {
   const { showToast } = useToast();
   const [accounts, setAccounts] = useState<MoneyAccountRow[]>([]);
@@ -438,6 +453,7 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
                         <td className={td}><input type="checkbox" checked={picked.has(i.side + i.id)} onChange={() => toggle(i)} aria-label={`Pick ${i.description ?? 'this item'}`} /></td>
                         <td className={td} style={{ color: stale(i) ? 'var(--danger)' : undefined }}>{i.onDate.slice(0, 10)}</td>
                         <td className={td}>{i.description}<div style={muted}>{i.reference}</div>
+                          <Cutoff r={i} />
                           {i.link && <a href={i.link} className="text-[11px] font-semibold" style={{ color: 'var(--primary)' }}>Open the record</a>}</td>
                         <td className={td + ' text-right tabular-nums'}>{n2(i.amount)}</td>
                         <td className={td}>{side === 'STATEMENT' && <button className="underline" style={muted} onClick={() => setPost({ item: i, code: '6100', memo: i.description ?? '' })}>post</button>}</td>
@@ -470,6 +486,7 @@ export default function BankReconciliationTab({ chart }: { chart: AccountRow[] }
                     <td className={td}><input type="checkbox" checked={pickedCards.has(cardKey(c))} onChange={() => toggleCard(c)} aria-label={`Pick ${c.terminal} ${c.onDate.slice(0, 10)}`} /></td>
                     <td className={td}>{c.onDate.slice(0, 10)}</td>
                     <td className={td}>{c.terminal}{c.tillNumber ? ` · till ${c.tillNumber}` : ''}<div style={muted}>{c.memo}</div>
+                      <Cutoff r={c} />
                       {c.link && <a href={c.link} className="text-[11px] font-semibold" style={{ color: 'var(--primary)' }}>Open the record</a>}</td>
                     <td className={td + ' text-right tabular-nums'}>{n2(c.amount)}</td>
                   </tr>

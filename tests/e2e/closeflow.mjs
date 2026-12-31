@@ -246,6 +246,22 @@ try {
   check('with everything in, the screen says the shift can close', /The shift can close/.test(progress), progress.slice(0, 80));
   await shot('7-statements-balanced');
 
+  // ---- (1320) the last transaction on a till, typed on the close screen ----------
+  {
+    const box = page.locator('[data-channel-cutoffs]');
+    const row = box.locator('tr[data-cutoff]').filter({ hasText: /MTN/i }).first();
+    check('the close screen asks for the last transaction on each terminal and till',
+      await box.count() === 1 && await box.locator('tr[data-cutoff]').count() > 0, `${await box.locator('tr[data-cutoff]').count()} rows`);
+    await row.getByLabel(/last transaction ID/).fill('CF-MP-0042');
+    await row.getByLabel(/amount of the last transaction/).fill('7500');
+    await row.getByRole('button', { name: 'Save' }).click();
+    check('saving it says so', await toast(/last transaction saved/i));
+    const saved = sql(`SELECT c.last_txn_ref || '|' || c.last_txn_amount FROM shift_channel_cutoff c
+                         JOIN payment_channel pc ON pc.id = c.channel_id WHERE c.shift_id = '${shiftId}' AND pc.code = 'MTN_MOMO'`);
+    check('the till\'s last transaction is in the database as typed', saved === 'CF-MP-0042|7500.00', saved || 'nothing saved');
+    await shot('7b-last-transactions'); await phoneShot('7b-last-transactions');
+  }
+
   // ---- close ----------------------------------------------------------------------
   await page.getByRole('button', { name: 'Close shift' }).first().click();
   await page.waitForTimeout(500);

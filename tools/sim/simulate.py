@@ -155,7 +155,7 @@ class Sim:
         self.receipt = 1
         self.dn = 1
         self.slip = 1
-        self.stats = {k: 0 for k in ("shifts", "drops", "credit_sales", "shop_sales", "deliveries",
+        self.stats = {k: 0 for k in ("shifts", "cutoffs", "drops", "credit_sales", "shop_sales", "deliveries",
                                      "price_changes", "shortages", "losses", "over_cap", "pump_tests",
                                      "bankings", "payments", "expenses", "restocks",
                                      "agreed_price_sales", "supplier_invoices", "supplier_payments",
@@ -174,6 +174,7 @@ class Sim:
         # Statements as the bank and the networks would issue them (630).
         self.bank_lines: list[tuple] = []                       # (date, amount, text, ref)
         self.momo_lines: dict[str, list] = {"MTN_MOMO": [], "AIRTEL": []}   # (at, amount, text, ref)
+        self.card_seq = 0          # (1320) the PDQ's running receipt number
         self.accounts: dict[str, str] = {}
         self.short_banked = False
 
@@ -439,6 +440,10 @@ SELECT 'price', p.code, fn_shift_price({q(shift_id)}, p.id) FROM product p WHERE
         owed = {a: 0.0 for a in pair}          # value of everything they sold (unrounded running)
         credit = {a: 0.0 for a in pair}
         tenders = {a: {"MTN_MOMO": 0.0, "AIRTEL": 0.0, "VISA_MC": 0.0} for a in pair}
+        # (1320) Where this shift's lines start on each network's statement,
+        # and the PDQ's last receipt this shift.
+        momo_from = {ch: len(lines) for ch, lines in self.momo_lines.items()}
+        last_card = None
         shop = {a: 0.0 for a in pair}
         dropped = {a: 0.0 for a in pair}
         held = {a: 0.0 for a in pair}
@@ -552,6 +557,9 @@ VALUES ({q(T)}, {q(SITE)}, {q(item)}, {q(shift_id)}, 'SALE_OUT', {qty}, -{qty}, 
                     left = round(left - part, 2)
                 card = round(hour_sales[a] * 0.03, -3) if rng.random() < 0.1 else 0.0
                 tenders[a]["VISA_MC"] += card
+                if card > 0:
+                    self.card_seq += 1
+                    last_card = (f"RRN{self.card_seq:06d}", card)
                 held[a] += hour_sales[a] - momo - card
 
             # The delivery, mid-morning (DeliveryService create + receive).
@@ -629,6 +637,22 @@ VALUES ({q(T)}, {q(SITE)}, {q(item)}, {q(shift_id)}, 'SALE_OUT', {qty}, -{qty}, 
                             "tenders": [{"channel_code": c, "amount": v, "reference": f"{c}-{d:%m%d}-{a[-2:]}"}
                                         for c, v in tenders[a].items() if v > 0],
                             **({"shortage_reason": reason} if reason else {})})
+        # (1320) Before closing, the supervisor records each till's and the
+        # PDQ's last transaction: the network's own last payment this shift
+        # (its reference and amount, as on the statement) and the last receipt.
+        cutoffs = {}
+        for ch, lines in self.momo_lines.items():
+            paid = [ln for ln in lines[momo_from[ch]:] if ln[2] == 'MERCHANT PAYMENT']
+            if paid:
+                last = max(paid, key=lambda ln: ln[0])
+                cutoffs[ch] = (last[3], last[1])
+        if last_card:
+            cutoffs["VISA_MC"] = last_card
+        for ch, (ref, amt) in cutoffs.items():
+            db.run(sup, f"SELECT fn_set_channel_cutoff({q(shift_id)}, "
+                        f"(SELECT id FROM payment_channel WHERE site_id = {q(SITE)} AND code = {q(ch)}), "
+                        f"{q(ref)}, {amt}, {q(sup)});")
+            self.stats["cutoffs"] += 1
         db.one(sup, f"SELECT fn_close_shift({q(shift_id)}, {q(sup)}, 'SCHEDULED', {q(json.dumps(readings))}::jsonb, "
                     f"{q(json.dumps(close_dips))}::jsonb, {q(json.dumps(cashups))}::jsonb)::text;")
         self.stats["shifts"] += 1

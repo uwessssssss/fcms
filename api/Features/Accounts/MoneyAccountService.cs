@@ -35,6 +35,11 @@ public sealed class CardTakingsRow
     public long[] GlLineIds { get; set; } = [];
     /// <summary>The shift or record behind them (850).</summary>
     public string? Link { get; set; }
+    /// <summary>(1320) The terminal's last transaction that shift: where its takings end on the statement.</summary>
+    public string? LastTxnRef { get; set; }
+    public decimal? LastTxnAmount { get; set; }
+    /// <summary>(1320) The last transaction the shift before recorded: where they start.</summary>
+    public string? PreviousRef { get; set; }
 }
 
 /// <summary>Dapper target: the reconciliation's totals.</summary>
@@ -63,6 +68,11 @@ public sealed class BankRecItem
     public string? Reference { get; set; }
     /// <summary>For a books item, the record behind it (850): what to check before matching.</summary>
     public string? Link { get; set; }
+    /// <summary>(1320) For a shift's card or mobile-money takings: the channel's last transaction that shift.</summary>
+    public string? LastTxnRef { get; set; }
+    public decimal? LastTxnAmount { get; set; }
+    /// <summary>(1320) The last transaction the shift before recorded: the takings are the lines after it.</summary>
+    public string? PreviousRef { get; set; }
 }
 
 public record BankReconciliation(BankRecSummary Summary, List<BankRecItem> Items);
@@ -290,8 +300,14 @@ public sealed class MoneyAccountService
                    CASE WHEN u.side = 'BOOK' THEN
                      (SELECT fn_gl_source_link(j.source, j.source_id)
                         FROM gl_line l JOIN gl_journal j ON j.id = l.journal_id WHERE l.id = (SELECT u.id::bigint))
-                   END AS Link
+                   END AS Link,
+                   co.last_txn_ref AS LastTxnRef, co.last_txn_amount AS LastTxnAmount, co.previous_ref AS PreviousRef
               FROM fn_bank_unmatched(@account, @asOf::date) u
+              -- (1320) A shift's takings line: where they end and start on the
+              -- statement. The line by its key first, then its cut-off: written
+              -- as one lateral the planner scanned the ledger for every row.
+              LEFT JOIN gl_line bl ON bl.id = CASE WHEN u.side = 'BOOK' THEN u.id::bigint END
+              LEFT JOIN LATERAL fn_channel_cutoff_of(bl.journal_id, bl.channel_id) co ON bl.channel_id IS NOT NULL
              LIMIT 1000
             """, new { account = accountId, asOf = day }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
         return new BankReconciliation(summary, items);
@@ -373,8 +389,11 @@ public sealed class MoneyAccountService
             """
             SELECT o.channel_id AS ChannelId, o.terminal AS Terminal, o.till_number AS TillNumber,
                    o.on_date AS OnDate, o.memo AS Memo, o.amount AS Amount, o.gl_line_ids AS GlLineIds,
-                   (SELECT fn_gl_source_link(j.source, j.source_id) FROM gl_journal j WHERE j.id = o.journal_id) AS Link
+                   (SELECT fn_gl_source_link(j.source, j.source_id) FROM gl_journal j WHERE j.id = o.journal_id) AS Link,
+                   co.last_txn_ref AS LastTxnRef, co.last_txn_amount AS LastTxnAmount, co.previous_ref AS PreviousRef
               FROM fn_card_takings_open(@account) o
+              -- (1320) The terminal's last transaction that shift, and the one before.
+              LEFT JOIN LATERAL fn_channel_cutoff_of(o.journal_id, o.channel_id) co ON TRUE
              WHERE o.on_date <= @asOf::date
              LIMIT 1000
             """, new { account = accountId, asOf = asOf.ToDateTime(TimeOnly.MinValue) },
