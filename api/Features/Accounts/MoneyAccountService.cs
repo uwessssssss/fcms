@@ -303,11 +303,11 @@ public sealed class MoneyAccountService
                    END AS Link,
                    co.last_txn_ref AS LastTxnRef, co.last_txn_amount AS LastTxnAmount, co.previous_ref AS PreviousRef
               FROM fn_bank_unmatched(@account, @asOf::date) u
-              -- (1320) A shift's takings line: where they end and start on the statement.
-              LEFT JOIN LATERAL (
-                SELECT c.* FROM gl_line l, fn_channel_cutoff_of(l.journal_id, l.channel_id) c
-                 WHERE l.id = CASE WHEN u.side = 'BOOK' THEN u.id::bigint END AND l.channel_id IS NOT NULL
-              ) co ON TRUE
+              -- (1320) A shift's takings line: where they end and start on the
+              -- statement. The line by its key first, then its cut-off: written
+              -- as one lateral the planner scanned the ledger for every row.
+              LEFT JOIN gl_line bl ON bl.id = CASE WHEN u.side = 'BOOK' THEN u.id::bigint END
+              LEFT JOIN LATERAL fn_channel_cutoff_of(bl.journal_id, bl.channel_id) co ON bl.channel_id IS NOT NULL
              LIMIT 1000
             """, new { account = accountId, asOf = day }, transaction: _uow.Transaction, cancellationToken: ct))).ToList();
         return new BankReconciliation(summary, items);
