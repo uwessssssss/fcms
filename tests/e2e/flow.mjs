@@ -131,12 +131,35 @@ check('each preview statement adds up, meters to cash', cus.length > 0 && cus.ev
   cus.map((c) => `${c.fullName}: ${c.soldLitres} L, expects ${c.expectedCash}`).join('; '));
 check('the preview left nothing behind', sql(`SELECT state FROM shift WHERE id = '${shiftId}'`) === 'OPEN');
 
+// ---- (1320) the last transaction on each terminal and till ------------------
+// Optional, recorded while the shift is open, fixed once it is closed.
+const momoCh = sql(`SELECT id FROM payment_channel WHERE site_id = '${site}' AND kind = 'MOBILE_MONEY' AND is_active ORDER BY code LIMIT 1`);
+{
+  const list = await sup.get(`/api/shifts/${shiftId}/channel-cutoffs`);
+  const active = sql(`SELECT count(*) FROM payment_channel WHERE site_id = '${site}' AND is_active`);
+  check('cut-off: the open shift lists every terminal and till of the station', list.status === 200 && String(list.data?.length) === active,
+    `${list.status} ${list.data?.length} of ${active}`);
+  const noAmount = await sup.put(`/api/shifts/${shiftId}/channel-cutoffs/${momoCh}`, { lastTxnRef: 'FLOW-MP-1', lastTxnAmount: null });
+  check('cut-off: an ID without its amount is refused', noAmount.status === 422 && noAmount.code === 'CUTOFF_AMOUNT', `${noAmount.status} ${noAmount.code}`);
+  const put = await sup.put(`/api/shifts/${shiftId}/channel-cutoffs/${momoCh}`, { lastTxnRef: ' FLOW-MP-1 ', lastTxnAmount: 12500 });
+  check('cut-off: the supervisor records the till\'s last transaction',
+    put.status === 204 && sql(`SELECT last_txn_ref || '|' || last_txn_amount FROM shift_channel_cutoff WHERE shift_id = '${shiftId}' AND channel_id = '${momoCh}'`) === 'FLOW-MP-1|12500.00',
+    `${put.status} ${put.code ?? ''}`);
+}
+
 r = await sup.post(`/api/shifts/${shiftId}/close`, body(0, null, null));
 check('a close with shortages unexplained is refused', r.status === 422 && r.code === 'SHORTAGE_NEEDS_REASON', `${r.status} ${r.code}`);
 r = await sup.post(`/api/shifts/${shiftId}/close`, body(3, null, 'Flow test: nothing handed in'));
 check('a close with the meters 3 L apart and no reason is refused', r.status === 422 && r.code === 'METER_PAIR_DISAGREES', `${r.status} ${r.code}`);
 r = await sup.post(`/api/shifts/${shiftId}/close`, body(3, 'Electronic head sticking, technician called', 'Flow test: nothing handed in'));
 check('with the reasons given, it closes', r.status === 200, `${r.status} ${r.code ?? ''} ${r.data?.message ?? ''}`);
+{
+  const late = await sup.put(`/api/shifts/${shiftId}/channel-cutoffs/${momoCh}`, { lastTxnRef: 'FLOW-MP-2', lastTxnAmount: 100 });
+  const after = await sup.get(`/api/shifts/${shiftId}/channel-cutoffs`);
+  check('cut-off: once the shift is closed it is fixed, and still shown',
+    late.status === 422 && late.code === 'SHIFT_CLOSED' && (after.data ?? []).some((x) => x.channelId === momoCh && x.lastTxnRef === 'FLOW-MP-1'),
+    `${late.status} ${late.code}`);
+}
 // The dips fell by what the meters let out, so the loss screen shows this
 // shift's own few litres -- not the tank's history since the demo began.
 const dayLoss = sql(`SELECT string_agg(tank_code || ' ' || round(loss_litres, 1), ', ' ORDER BY tank_code)

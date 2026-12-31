@@ -1,5 +1,6 @@
 'use client';
 import DryCustody from '@/app/shift-operations/components/DryCustody';
+import ChannelCutoffs from './ChannelCutoffs';
 import Term from '@/components/ui/Term';
 import EscapeCloses from '@/components/ui/EscapeCloses';
 import { rowOpen } from '@/lib/rowOpen';
@@ -1621,6 +1622,8 @@ export default function ShiftClosureContent() {
                 )}
               </div>
             </div>
+            {/* (1320) Where this shift ends on each statement: optional. */}
+            {shiftId && <ChannelCutoffs shiftId={shiftId} editable />}
           </div>
         )}
 

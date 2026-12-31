@@ -1352,6 +1352,26 @@ export interface DropWitness {
   role: string;
 }
 
+/**
+ * GET /api/shifts/{id}/channel-cutoffs (1320): each card terminal, mobile-money
+ * till and voucher channel of the station, with the shift's last transaction
+ * on it and the one the shift before recorded.
+ */
+export interface ChannelCutoffRow {
+  channelId: string;
+  code: string;
+  name: string;
+  kind: string;
+  tillNumber: string | null;
+  lastTxnRef: string | null;
+  lastTxnAmount: number | null;
+  recordedBy: string | null;
+  recordedAt: string | null;
+  previousRef: string | null;
+  previousAmount: number | null;
+  previousShiftId: string | null;
+}
+
 /** GET /api/shifts/{id}/cash-drops */
 export interface CashDropList {
   cap: number;
@@ -1495,6 +1515,11 @@ export interface CardTakingsRow {
   amount: number;
   glLineIds: number[];
   link: string | null;
+  /** (1320) The channel's last transaction that shift: where its takings end on the statement. */
+  lastTxnRef: string | null;
+  lastTxnAmount: number | null;
+  /** (1320) The last transaction the shift before recorded: where they start. */
+  previousRef: string | null;
 }
 export interface BankRecSummary {
   statementBalance: number;
@@ -1517,6 +1542,11 @@ export interface BankRecItem {
   reference: string | null;
   /** For a books item, the record behind it. */
   link: string | null;
+  /** (1320) The channel's last transaction that shift: where its takings end on the statement. */
+  lastTxnRef: string | null;
+  lastTxnAmount: number | null;
+  /** (1320) The last transaction the shift before recorded: where they start. */
+  previousRef: string | null;
 }
 export interface BankReconciliation {
   summary: BankRecSummary;

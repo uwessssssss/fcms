@@ -7,6 +7,7 @@ import { cur, moneyPlaces } from '@/lib/currency';
 import { shiftLabelName } from '@/lib/shiftLabel';
 import type { AttendantTenderRow, CashUpView, ShiftActivity, ShiftDetail } from '@/types/api';
 import { dateTime, timeOnly } from '@/lib/format';
+import ChannelCutoffs from '../../components/ChannelCutoffs';
 
 /**
  * One shift, read whole: the same four parts the close works through --
@@ -265,6 +266,11 @@ export default function ShiftView({
             </table>
           </section>
         )}
+
+        {/* (1320) Where the shift ends on each statement, and the one before. */}
+        <section id="sv-cutoffs" className="scroll-mt-4">
+          <ChannelCutoffs shiftId={id} editable={detail?.shift.state === 'OPEN' || detail?.shift.state === 'COUNTING'} />
+        </section>
 
         {activity && (
           <section id="sv-timeline" className="space-y-1 scroll-mt-4">

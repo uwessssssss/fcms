@@ -19,6 +19,20 @@ BEGIN
   SELECT count(*) INTO n FROM (SELECT cash_up_id FROM money_movement GROUP BY 1 HAVING abs(SUM(amount)) > 0.005) x;
   IF n > 0 THEN RAISE EXCEPTION 'SIM: % cash-up(s) do not balance', n; END IF;
 
+  -- (1320) Each shift's last mobile-money transaction is on the network's
+  -- statement: one line, that amount, inside the shift. That line is where
+  -- the shift's takings end when the account is reconciled.
+  SELECT count(*) INTO n FROM shift_channel_cutoff;
+  IF n = 0 THEN RAISE EXCEPTION 'SIM: no shift recorded its last transactions'; END IF;
+  SELECT count(*) INTO n
+    FROM shift_channel_cutoff c
+    JOIN payment_channel pc ON pc.id = c.channel_id AND pc.kind = 'MOBILE_MONEY'
+    JOIN shift s ON s.id = c.shift_id
+   WHERE (SELECT count(*) FROM bank_statement_line sl JOIN money_account ma ON ma.id = sl.money_account_id
+           WHERE ma.channel_id = c.channel_id AND sl.reference = c.last_txn_ref AND sl.amount = c.last_txn_amount
+             AND sl.txn_at BETWEEN s.opened_at AND s.closed_at) <> 1;
+  IF n > 0 THEN RAISE EXCEPTION 'SIM: % last mobile-money transaction(s) are not one statement line of that amount in the shift', n; END IF;
+
   -- Every live drop settled as cash, once.
   SELECT abs((SELECT COALESCE(SUM(amount), 0) FROM cash_drop WHERE voided_at IS NULL)
            + (SELECT COALESCE(SUM(amount), 0) FROM money_movement WHERE reference LIKE 'DROP %'))

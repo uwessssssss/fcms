@@ -169,6 +169,7 @@ MIGRATIONS=(
   1280_shared_tank.sql               # a kerosene tank a depot owns and a station draws from
   1300_card_terminal_bank.sql        # a card terminal names the bank it pays into; its takings match that bank's statement
   1310_stock_check_after_later_rows.sql # stock check reads every row after the movement; dry stock locked per item
+  1320_channel_cutoff.sql            # last transaction ID and amount per terminal and till, per shift
 )
 
 ensure_ledger() {
